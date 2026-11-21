@@ -37,6 +37,14 @@ export default function CCTimeSelections(props: {
       coffeeOptions,
     ).then((res) => {
       if (res.isConfirmed) {
+        const digits = String(res.value || "").replace(/\D/g, "");
+        if (digits.length !== 10) {
+          Swal.fire({
+            icon: "error",
+            text: "Please enter a valid 10-digit phone number.",
+          });
+          return;
+        }
         Swal.fire({
           icon: "info",
           text: "Please wait while your timeslot is reserved...",
@@ -45,10 +53,6 @@ export default function CCTimeSelections(props: {
           allowEnterKey: false,
         });
         Swal.showLoading();
-        if (res.value.length == 0) {
-          Swal.close();
-          return;
-        }
         firebase
           .functions()
           .httpsCallable("reserveCCTime")({
@@ -57,7 +61,7 @@ export default function CCTimeSelections(props: {
             i2: time.i,
             j2: time.j,
             name: props.userDBEntry.fullName,
-            phone: res.value,
+            phone: digits,
           })
           .then((res: any) => {
             if (res.data) {

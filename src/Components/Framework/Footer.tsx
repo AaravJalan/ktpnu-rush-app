@@ -65,15 +65,15 @@ const navigation: { name: string; href: string; icon: any }[] = [
 ];
 export default function Footer() {
   return (
-    <footer className="bg-gray-50 w-screen">
+    <footer className="ktp-rush rush-footer w-screen">
       <div className="mx-auto max-w-7xl py-6 px-4 sm:px-6 lg:flex lg:items-center lg:justify-between lg:px-8">
         <div className="flex justify-center space-x-6 lg:order-3">
-          <p className="text-center text-base text-gray-700">Contact Us</p>
+          <p className="text-center text-base text-[#e9e4ef]">Contact Us</p>
           {navigation.map((item) => (
             <a
               key={item.name}
               href={item.href}
-              className="text-gray-700 transition hover:text-gray-300"
+              className="text-[#d8c4ff] transition hover:text-white"
             >
               <span className="sr-only ">{item.name}</span>
               <item.icon className="h-6 w-6" />
@@ -81,15 +81,15 @@ export default function Footer() {
           ))}
         </div>
         <div className="mt-8 lg:order-1 lg:mt-0">
-          <p className="text-center text-base text-gray-700">
+          <p className="text-center text-base text-[#e9e4ef]">
             &copy; 2026 Kappa Theta Pi Kappa Chapter. All Rights Reserved.
           </p>
         </div>
         <div className="lg:order-2 lg:mt-0 mt-8">
-          <p className="text-base text-center text-gray-700">
+          <p className="text-base text-center text-[#e9e4ef]">
             Website made by{" "}
             <a
-              className="text-gray-900 underline"
+              className="text-[#d8c4ff] underline hover:text-white"
               target="_blank"
               rel="noreferrer"
               href="https://www.linkedin.com/in/steven-ewald/"
