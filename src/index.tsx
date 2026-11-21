@@ -16,6 +16,7 @@ import Footer from "@framework/Footer";
 import PortalContainer from "@portal/PortalContainer";
 import Login from "@login/Login";
 import DelibPortal from "@delib/DelibPortal";
+import VoteRound from "@delib/VoteRound";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBQDOEtzaF6scLyRpJN9doutxYNaZyuHNc",
@@ -31,6 +32,8 @@ const firebaseConfig = {
 const app = firebase.initializeApp(firebaseConfig);
 var provider = new firebase.auth.GoogleAuthProvider();
 provider.addScope("https://www.googleapis.com/auth/userinfo.profile");
+// Prefer Northwestern Google accounts for rush + delibs voting.
+provider.setCustomParameters({ hd: "u.northwestern.edu" });
 var database: any;
 var storage: any;
 
@@ -65,6 +68,7 @@ function Full() {
         <Route path="/" element={<><CheckLogin setUser={setUser} delibs={false}/><PortalContainer user={user}/><Footer /></>} />
         <Route path="/login" element={<Login/>} />
         <Route path="/delibs" element={<><CheckLogin setUser={setUser} delibs={true}/><DelibPortal user={user}/></>} />
+        <Route path="/vote/:roundId" element={<><CheckLogin setUser={setUser} delibs={true}/><VoteRound user={user}/></>} />
         <Route path="/*" element={<RedirectToLogin />} />
       </Routes>
     </Router>

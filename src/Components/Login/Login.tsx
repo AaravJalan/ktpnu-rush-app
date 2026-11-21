@@ -9,6 +9,10 @@ export default function Login() {
   const firebase = useContext(FirebaseContext).firebase;
   const provider = useContext(FirebaseContext).provider;
   const hasRedirected = useRef(false);
+  const isDelibs =
+    typeof window !== "undefined" &&
+    (window.location.hash.includes("delibs") ||
+      window.location.href.includes("delibs"));
 
   useEffect(() => {
     const unsubscribe = firebase.auth().onAuthStateChanged((user: any) => {
@@ -57,7 +61,9 @@ export default function Login() {
                 </div>
                 <div className="relative flex justify-center text-sm">
                   <span className="rush-login-chip px-2 text-gray-500">
-                    If you&apos;re ready to apply
+                    {isDelibs
+                      ? "Members: sign in to vote"
+                      : "If you're ready to apply"}
                   </span>
                 </div>
               </div>
@@ -80,8 +86,9 @@ export default function Login() {
                         .signOut()
                         .then(() => {
                           Swal.fire({
-                            title:
-                              "Use a Northwestern gmail account to sign up",
+                            title: isDelibs
+                              ? "Use a Northwestern gmail account to sign in"
+                              : "Use a Northwestern gmail account to sign up",
                           }).then(() => {
                             window.location.reload();
                           });
@@ -114,7 +121,7 @@ export default function Login() {
                   }}
                   className="rush-login-cta flex w-full justify-center rounded-md py-2 px-4 text-sm font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-[#b695e3] focus:ring-offset-2"
                 >
-                  Sign up
+                  {isDelibs ? "Sign in" : "Sign up"}
                 </button>
               </div>
             </div>

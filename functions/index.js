@@ -366,6 +366,15 @@ exports.publishResults = functions.https.onCall(async (data, context) => {
           if (!user.email || !user.fullName) {
             continue;
           }
+          // Never email seeded mock applicants.
+          if (
+            String(uid).startsWith("fake_") ||
+            user.mock === true ||
+            /@(example\.com)$/i.test(user.email)
+          ) {
+            console.log("Skipping mock user email: " + uid);
+            continue;
+          }
           try {
             const mailOptions = {
               from: "KTP Northwestern <rush@ktpnu.com>",

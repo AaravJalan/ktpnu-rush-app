@@ -320,7 +320,7 @@ export default function Application(props: {
                 <div className="md:grid md:grid-cols-3 md:gap-6">
                   <div className="md:col-span-3">
                     <h1 className="text-lg font-bold text-blue-900">
-                      Welcome to KTP's Winter 2027 Rush Application!
+                      Welcome to KTP's Spring 2026 Rush Application!
                     </h1>
                     <p className="mt-3 text-sm text-gray-700">
                       We are Northwestern's premiere pre-professional technical fraternity and offer the best opportunities for students pursuing tech careers. We look forward to getting to know you and potentially welcoming you to our organization.
