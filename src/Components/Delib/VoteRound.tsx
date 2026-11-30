@@ -1,5 +1,6 @@
 import { useContext, useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
+import { signOut } from "firebase/auth";
 import { child, get, onValue, ref, set } from "firebase/database";
 import { FirebaseContext } from "@framework/FirebaseContext";
 import Swal from "sweetalert2";
@@ -63,8 +64,8 @@ function StarPicker(props: {
 
 export default function VoteRound(props: { user: any }) {
   const { roundId } = useParams();
-  const firebase = useContext(FirebaseContext).firebase;
-  const database = useContext(FirebaseContext).database;
+  const navigate = useNavigate();
+  const { auth, database } = useContext(FirebaseContext);
   const round = getDelibRound(roundId);
   const voterKey = emailKey((props.user?.email || "").trim().toLowerCase());
   const [applicants, setApplicants] = useState<Applicant[]>([]);
@@ -301,10 +302,7 @@ export default function VoteRound(props: { user: any }) {
           <button
             type="button"
             onClick={() =>
-              firebase
-                .auth()
-                .signOut()
-                .then(() => (window.location.href = "/login#delibs"))
+              signOut(auth).then(() => navigate("/login#delibs", { replace: true }))
             }
             className="text-sm font-medium text-[#4e2a84] underline"
           >

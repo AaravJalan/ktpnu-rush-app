@@ -1,11 +1,12 @@
 import TimeSelections from "@portal/TimeSelections";
 import { useContext, useEffect, useState } from "react";
+import { httpsCallable } from "firebase/functions";
 import { FirebaseContext } from "@framework/FirebaseContext";
 import { CheckCircleIcon, ClockIcon } from "@heroicons/react/24/outline";
 import Swal from "sweetalert2";
 
 export default function CoffeeChatContent(props: { userDBEntry: ProfileType }) {
-  const firebase = useContext(FirebaseContext).firebase;
+  const { functions } = useContext(FirebaseContext);
   const [times, setTimes]: [
     {
       time: string;
@@ -42,9 +43,7 @@ export default function CoffeeChatContent(props: { userDBEntry: ProfileType }) {
     }
     setLoadFailed(false);
     setIsLoadingTimes(true);
-    firebase
-      .functions()
-      .httpsCallable("getCCTimes")()
+    httpsCallable(functions, "getCCTimes")()
       .then((res: any) => {
         setTimes(res.data);
         setIsLoadingTimes(false);
@@ -53,7 +52,7 @@ export default function CoffeeChatContent(props: { userDBEntry: ProfileType }) {
         setLoadFailed(true);
         setIsLoadingTimes(false);
       });
-  }, [firebase, props.userDBEntry]);
+  }, [functions, props.userDBEntry]);
 
   return (
     <div className="bg-transparent">
@@ -72,7 +71,7 @@ export default function CoffeeChatContent(props: { userDBEntry: ProfileType }) {
 
             {!props.userDBEntry?.selected_cc_timeslot && (
               <div className="mt-8 space-y-6">
-                <p className="text-lg leading-8 text-slate-700">
+                <p className="text-base leading-7 text-slate-700">
                   The coffee chats are meant to be a <strong>casual and relaxed two-way conversation</strong> (20 minutes) for us to get to know you better, and for you to get to know us! This is an informal chance to connect with our members.
                 </p>
 

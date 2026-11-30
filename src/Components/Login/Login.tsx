@@ -1,4 +1,10 @@
 import { useContext, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+} from "firebase/auth";
 import GroupPic from "@images/groupPC-min.jpg";
 import Logo from "@images/Logo.png";
 import { FirebaseContext } from "@framework/FirebaseContext";
@@ -6,8 +12,8 @@ import SpaceshipBackground from "@framework/SpaceshipBackground";
 import Swal from "sweetalert2";
 
 export default function Login() {
-  const firebase = useContext(FirebaseContext).firebase;
-  const provider = useContext(FirebaseContext).provider;
+  const { auth, provider } = useContext(FirebaseContext);
+  const navigate = useNavigate();
   const hasRedirected = useRef(false);
   const isDelibs =
     typeof window !== "undefined" &&
@@ -15,17 +21,22 @@ export default function Login() {
       window.location.href.includes("delibs"));
 
   useEffect(() => {
-    const unsubscribe = firebase.auth().onAuthStateChanged((user: any) => {
+    const unsubscribe = onAuthStateChanged(auth, async (user: any) => {
       if (user) {
-        if (!hasRedirected.current) {
-          hasRedirected.current = true;
-          setTimeout(() => {
-            if (window.location.hash.includes("delibs")) {
-              window.location.href = "/delibs";
-            } else {
-              window.location.href = "/";
-            }
-          }, 100);
+        try {
+          await user.getIdToken(true);
+          if (!hasRedirected.current) {
+            hasRedirected.current = true;
+            setTimeout(() => {
+              if (window.location.hash.includes("delibs")) {
+                navigate("/delibs", { replace: true });
+              } else {
+                navigate("/", { replace: true });
+              }
+            }, 100);
+          }
+        } catch {
+          await signOut(auth);
         }
       } else {
         console.log("DEBUG: signed out");
@@ -34,7 +45,7 @@ export default function Login() {
     });
 
     return () => unsubscribe();
-  }, [firebase]);
+  }, [auth, navigate]);
 
   return (
     <div className="ktp-rush rush-login flex min-h-full">
@@ -75,47 +86,24 @@ export default function Login() {
                   onClick={() => {
                     const goHome = () => {
                       if (window.location.href.includes("delibs")) {
-                        window.location.href = "/delibs";
+                        navigate("/delibs", { replace: true });
                       } else {
-                        window.location.href = "/";
+                        navigate("/", { replace: true });
                       }
                     };
                     const onAuthError = () => {
-                      firebase
-                        .auth()
-                        .signOut()
-                        .then(() => {
-                          Swal.fire({
-                            title: isDelibs
-                              ? "Use a Northwestern gmail account to sign in"
-                              : "Use a Northwestern gmail account to sign up",
-                          }).then(() => {
-                            window.location.reload();
-                          });
+                      signOut(auth).then(() => {
+                        Swal.fire({
+                          title: isDelibs
+                            ? "Use a Northwestern gmail account to sign in"
+                            : "Use a Northwestern gmail account to sign up",
+                        }).then(() => {
+                          window.location.reload();
                         });
+                      });
                     };
 
-                    // Auth emulator: Google popup often fails once accounts are cleared.
-                    // Use a fake Google credential so localhost sign-in stays reliable.
-                    if (window.location.hostname === "localhost") {
-                      const cred = firebase.auth.GoogleAuthProvider.credential(
-                        JSON.stringify({
-                          sub: "oPhZQw3y32loJTqUP4iLyxIlISvT",
-                          email: "aarav@u.northwestern.edu",
-                          email_verified: true,
-                        })
-                      );
-                      firebase
-                        .auth()
-                        .signInWithCredential(cred)
-                        .then(goHome)
-                        .catch(onAuthError);
-                      return;
-                    }
-
-                    firebase
-                      .auth()
-                      .signInWithPopup(provider)
+                    signInWithPopup(auth, provider)
                       .then(goHome)
                       .catch(onAuthError);
                   }}

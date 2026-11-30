@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { FirebaseContext } from "@framework/FirebaseContext";
+import { RUSH_CONFIG } from "@/config/rushConfig";
 import { ref, update } from "firebase/database";
 import { getDownloadURL, ref as sRef, uploadBytes } from "firebase/storage";
 import Swal from "sweetalert2";
@@ -66,12 +67,11 @@ export default function Application(props: {
   }, [props.user]);
 
   useEffect(() => {
-    // Winter 2027 deadline
-    if (new Date() > new Date(2027, 0, 11, 7) && !props.readonly) {
+    if (new Date() > RUSH_CONFIG.applicationDeadline && !props.readonly) {
       Swal.fire({
         icon: "error",
         title: "Applications are closed!",
-        text: "Applications for Winter 2027 are closed.",
+        text: `Applications for ${RUSH_CONFIG.cycleName} are closed.`,
       }).then(() => {
         window.location.href = "https://ktpnu.com";
       });
@@ -142,12 +142,14 @@ export default function Application(props: {
     ps.brandCompany = brandCompanyRef.current.value;
     ps.passion = passionRef.current.value;
     ps.funFact = funFactRef.current.value;
-    if (!emailRef.current.value) {
+    const lockedEmail = (props.user?.email || props.userEntry?.email || "").trim();
+    ps.email = lockedEmail;
+    if (!lockedEmail || !/@(u\.)?northwestern\.edu$/i.test(lockedEmail)) {
       emailRef.current.classList.add("bg-red-100");
       skip = true;
       Swal.fire({
         icon: "error",
-        text: "An email address is required to submit your application.",
+        text: "A Northwestern email address (@northwestern.edu or @u.northwestern.edu) is required to submit your application.",
       });
     }
     if (!ps.fullName) {
@@ -249,15 +251,11 @@ export default function Application(props: {
             text: "Processing profile...",
             timer: 1500,
             timerProgressBar: true,
-          }).then(() => {
-            window.location.reload();
           }).catch(() => {
             Swal.fire({
               icon: "error",
               title: "Error submitting application",
               text: "Please email help@ktpnu.com if this issue persists.",
-            }).then(() => {
-              window.location.reload();
             });
           });
         }
@@ -320,7 +318,7 @@ export default function Application(props: {
                 <div className="md:grid md:grid-cols-3 md:gap-6">
                   <div className="md:col-span-3">
                     <h1 className="text-lg font-bold text-blue-900">
-                      Welcome to KTP's Spring 2026 Rush Application!
+                      Welcome to KTP's {RUSH_CONFIG.cycleName} Rush Application!
                     </h1>
                     <p className="mt-3 text-sm text-gray-700">
                       We are Northwestern's premiere pre-professional technical fraternity and offer the best opportunities for students pursuing tech careers. We look forward to getting to know you and potentially welcoming you to our organization.
@@ -380,14 +378,13 @@ export default function Application(props: {
                       </label>
                       <input
                         readOnly={true}
+                        disabled={true}
+                        value={props.user?.email || props.userEntry?.email || ""}
                         type="text"
                         name="email-address"
                         id="email-address"
                         ref={emailRef}
-                        className={classNames(
-                          props.readonly ? "bg-gray-100" : "",
-                          "mt-2 block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 bg-gray-100 placeholder:text-gray-400 sm:text-sm sm:leading-6",
-                        )}
+                        className="rush-locked-input mt-2 block w-full cursor-not-allowed rounded-md border-0 py-1.5 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 sm:text-sm sm:leading-6"
                       />
                     </div>
                     <div className="col-span-6 sm:col-span-3">
@@ -711,7 +708,7 @@ export default function Application(props: {
                         <span
                           className={classNames(
                             props.readonly ? "bg-gray-100" : "",
-                            "inline-flex items-center rounded-l-md border border-r-0 border-gray-300 px-3 text-gray-500 sm:text-sm",
+                            "inline-flex items-center rounded-l-md border border-r-0 border-gray-300 px-3 text-gray-700 sm:text-sm",
                           )}
                         >
                           linkedin.com/in/

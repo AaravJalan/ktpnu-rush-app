@@ -1,4 +1,5 @@
 import { FirebaseContext } from "@framework/FirebaseContext";
+import { httpsCallable } from "firebase/functions";
 import { useContext } from "react";
 import Swal from "sweetalert2";
 
@@ -9,19 +10,17 @@ export default function TimeSelections(props: {
   name: string;
   layout?: "table" | "grid";
 }) {
-  const firebase = useContext(FirebaseContext).firebase;
+  const { functions } = useContext(FirebaseContext);
   const layout = props.layout || "table";
 
   function handleReservationResult(res: any) {
     if (res.data) {
-      window.location.reload();
+      Swal.close();
     } else {
       Swal.fire({
         icon: "error",
         text:
-          "This time slot is no longer available. Please refresh the page and try again.",
-      }).then(() => {
-        window.location.reload();
+          "This time slot is no longer available. Please try again.",
       });
     }
   }
@@ -98,44 +97,36 @@ export default function TimeSelections(props: {
         });
         Swal.showLoading();
         if (props.selectMethod === "coffee_chats") {
-          firebase
-            .functions()
-            .httpsCallable("reserveCCTime")({
-              i: time.i,
-              name: props.userDBEntry.fullName,
-              phone,
-            })
+          httpsCallable(functions, "reserveCCTime")({
+            i: time.i,
+            name: props.userDBEntry.fullName,
+            phone,
+          })
             .then(handleReservationResult)
             .catch(handleReservationError);
         } else if (props.selectMethod === "group_interviews") {
-          firebase
-            .functions()
-            .httpsCallable("reserveGITime")({
-              i: time.i,
-              name: props.userDBEntry.fullName,
-              type: "group",
-            })
+          httpsCallable(functions, "reserveGITime")({
+            i: time.i,
+            name: props.userDBEntry.fullName,
+            type: "group",
+          })
             .then(handleReservationResult)
             .catch(handleReservationError);
         } else if (props.selectMethod === "social_interviews") {
-          firebase
-            .functions()
-            .httpsCallable("reserveGITime")({
-              i: time.i,
-              name: props.userDBEntry.fullName,
-              type: "social",
-            })
+          httpsCallable(functions, "reserveGITime")({
+            i: time.i,
+            name: props.userDBEntry.fullName,
+            type: "social",
+          })
             .then(handleReservationResult)
             .catch(handleReservationError);
         } else {
-          firebase
-            .functions()
-            .httpsCallable("reserveIndivTime")({
-              i: time.i,
-              j: time.j,
-              name: props.userDBEntry.fullName,
-              phone,
-            })
+          httpsCallable(functions, "reserveIndivTime")({
+            i: time.i,
+            j: time.j,
+            name: props.userDBEntry.fullName,
+            phone,
+          })
             .then(handleReservationResult)
             .catch(handleReservationError);
         }

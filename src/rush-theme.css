@@ -130,6 +130,13 @@ textarea {
 .ktp-rush textarea.bg-gray-100 {
   background: #f1edf5 !important;
 }
+.ktp-rush input#email-address.rush-locked-input {
+  background: #f3f4f6 !important;
+  background-color: #f3f4f6 !important;
+  color: #4b5563 !important;
+  border-color: #d1d5db !important;
+  cursor: not-allowed !important;
+}
 
 .ktp-rush label {
   color: #3d3150;
@@ -145,8 +152,7 @@ textarea {
   .text-gray-400,
   .text-slate-500,
   .text-slate-600,
-  .text-slate-400,
-  .placeholder\:text-gray-400
+  .text-slate-400
 ) {
   color: var(--rush-muted) !important;
 }
@@ -491,11 +497,42 @@ textarea {
   0%, 100% { opacity: 0.35; }
   50% { opacity: 0.95; }
 }
+.ktp-rush .rush-nebula {
+  animation: rush-nebula-pulse 6s ease-in-out infinite;
+}
+.ktp-rush .rush-planet {
+  animation: rush-planet-float 9s ease-in-out infinite alternate;
+}
+.ktp-rush .rush-moon {
+  animation: rush-planet-float 11s ease-in-out -3s infinite alternate;
+}
+.ktp-rush .rush-drone--one {
+  animation: rush-drone-bob 4.5s ease-in-out infinite alternate;
+}
+.ktp-rush .rush-drone--two {
+  animation: rush-drone-bob 5.5s ease-in-out -2s infinite alternate;
+}
+@keyframes rush-nebula-pulse {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+@keyframes rush-planet-float {
+  from { transform: translateY(0px); }
+  to { transform: translateY(-6px); }
+}
+@keyframes rush-drone-bob {
+  from { transform: translate(0px, 0px); }
+  to { transform: translate(6px, -5px); }
+}
 @media (prefers-reduced-motion: reduce) {
   .ktp-rush .rush-starfield span,
   .ktp-rush .rush-ship,
   .ktp-rush .rush-ship-flame,
-  .ktp-rush .rush-starfield i {
+  .ktp-rush .rush-starfield i,
+  .ktp-rush .rush-nebula,
+  .ktp-rush .rush-planet,
+  .ktp-rush .rush-moon,
+  .ktp-rush .rush-drone {
     animation: none;
   }
   .ktp-rush .rush-starfield span { opacity: 0.25; }

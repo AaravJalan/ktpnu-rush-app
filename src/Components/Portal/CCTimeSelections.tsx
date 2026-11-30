@@ -1,4 +1,5 @@
 import { FirebaseContext } from "@framework/FirebaseContext";
+import { httpsCallable } from "firebase/functions";
 import { useContext, useState } from "react";
 import Swal from "sweetalert2";
 
@@ -53,26 +54,22 @@ export default function CCTimeSelections(props: {
           allowEnterKey: false,
         });
         Swal.showLoading();
-        firebase
-          .functions()
-          .httpsCallable("reserveCCTime")({
-            i1: selectedTime.time.i,
-            j1: selectedTime.time.j,
-            i2: time.i,
-            j2: time.j,
-            name: props.userDBEntry.fullName,
-            phone: digits,
-          })
+        httpsCallable(functions, "reserveCCTime")({
+          i1: selectedTime.time.i,
+          j1: selectedTime.time.j,
+          i2: time.i,
+          j2: time.j,
+          name: props.userDBEntry.fullName,
+          phone: digits,
+        })
           .then((res: any) => {
             if (res.data) {
-              window.location.reload();
+              Swal.close();
             } else {
               Swal.fire({
                 icon: "error",
                 text:
-                  "This time slot is no longer available. Please refresh the page and try again.",
-              }).then(() => {
-                window.location.reload();
+                  "This time slot is no longer available. Please try again.",
               });
             }
           });
@@ -120,7 +117,7 @@ export default function CCTimeSelections(props: {
     any,
   ] = useState({});
 
-  const firebase = useContext(FirebaseContext).firebase;
+  const { functions } = useContext(FirebaseContext);
   return (
     <div className="flex justify-center">
       <div className="px-4 sm:px-6 lg:px-8">

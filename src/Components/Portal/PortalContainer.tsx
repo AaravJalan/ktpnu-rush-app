@@ -1,9 +1,10 @@
-import { Fragment, useContext, useEffect, useState } from "react";
+import { Fragment, lazy, Suspense, useContext, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Disclosure, Menu, Transition } from "@headlessui/react";
 import { Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline";
 
 import CoffeeChatContent from "@portal/CoffeeChatContent";
-import Congrats from "@portal/Congrats";
+const Congrats = lazy(() => import("@portal/Congrats"));
 import NetworkingNightContent from "@portal/NetworkingNightContent";
 import GroupInterviewContent from "@portal/GroupInterviewContent";
 import IndivInterviewContent from "@portal/IndivInterviewContent";
@@ -13,7 +14,8 @@ import Logo from "@images/Logo.png";
 import Dropped from "@portal/Dropped";
 import { FirebaseContext } from "@framework/FirebaseContext";
 import SpaceshipBackground from "@framework/SpaceshipBackground";
-import { ref, child, get } from "firebase/database";
+import { signOut } from "firebase/auth";
+import { ref, child, onValue } from "firebase/database";
 
 var smallNav:any = {
   'rush':{ name: "Rush Process", href: "#"},
@@ -29,44 +31,44 @@ function classNames(...classes: string[]) {
 }
 
 export default function PortalContainer(props: { user: any }) {
-  const firebase = useContext(FirebaseContext).firebase;
-  const database = useContext(FirebaseContext).database;
+  const { auth, database } = useContext(FirebaseContext);
+  const navigate = useNavigate();
   const [userDBEntry, setUserDBEntry]: [ProfileType, any] = useState(null);
   const [userStage, setUserStage]: [number, any] = useState(-1);
   const [activeNav, setActiveNav]:[string, any] = useState("rush");
   const [nav, setNav] = useState(smallNav);
   const [dropped, setDropped] = useState(false);
   useEffect(() => {
-    if (props.user) {
-      get(child(ref(database), "rush_users/" + props.user.uid)).then(
-        (snapshot) => {
-          const dbEntry = snapshot.val();
-          if (dbEntry) {
-            if(dbEntry?.dropped) {
-              setDropped(true);
-            }
-            setUserDBEntry(dbEntry);
-            if (!dbEntry.completed_application) {
-              setUserStage(0);
-            } else if (dbEntry.completed_application && !dbEntry.stage) {
-              setUserStage(1);
-              setNav(fullNav);
-            } else {
-              setUserStage(dbEntry.stage);
-              setNav(fullNav);
-            }
-          } else {
-            // User not found in database, create initial entry
+    if (!props.user) return undefined;
+    const unsubscribe = onValue(
+      child(ref(database), "rush_users/" + props.user.uid),
+      (snapshot) => {
+        const dbEntry = snapshot.val();
+        if (dbEntry) {
+          setDropped(!!dbEntry?.dropped);
+          setUserDBEntry(dbEntry);
+          if (!dbEntry.completed_application) {
             setUserStage(0);
-            setUserDBEntry({});
+          } else if (dbEntry.completed_application && !dbEntry.stage) {
+            setUserStage(1);
+            setNav(fullNav);
+          } else {
+            setUserStage(dbEntry.stage);
+            setNav(fullNav);
           }
+        } else {
+          // User not found in database, create initial entry
+          setUserStage(0);
+          setUserDBEntry({});
         }
-      ).catch((error) => {
+      },
+      (error) => {
         console.error("Error fetching user data:", error);
         setUserStage(0);
         setUserDBEntry({});
-      });
-    }
+      }
+    );
+    return () => unsubscribe();
   }, [props.user, database]);
   return (
     <>
@@ -140,10 +142,8 @@ export default function PortalContainer(props: { user: any }) {
                           <Menu.Item key="signout">
                             <button
                               onClick={() =>
-                                firebase
-                                  .auth()
-                                  .signOut()
-                                  .then(() => (window.location.href = "/"))
+                                signOut(auth)
+                                  .then(() => navigate("/login", { replace: true }))
                               }
                               className="rush-menu-item block w-full px-4 py-2 text-left text-sm text-gray-900"
                             >
@@ -221,8 +221,8 @@ export default function PortalContainer(props: { user: any }) {
                       as="a"
                       href="#"
                       onClick={() =>
-                        firebase.auth().signOut().then(() => {
-                          window.location.href = "/";
+                        signOut(auth).then(() => {
+                          navigate("/login", { replace: true });
                         })
                       }
                       className="block px-4 py-2 text-base font-medium text-[#d3c6e4] hover:bg-[#352052] hover:text-white"
@@ -259,7 +259,11 @@ export default function PortalContainer(props: { user: any }) {
               {userStage === 2 && <CoffeeChatContent userDBEntry={userDBEntry}/>}
               {userStage === 3 && <GroupInterviewContent userDBEntry={userDBEntry}/>}
               {userStage === 4 && <IndivInterviewContent userDBEntry={userDBEntry} />}
-              {userStage === 5 && <Congrats/>}
+              {userStage === 5 && (
+                <Suspense fallback={null}>
+                  <Congrats />
+                </Suspense>
+              )}
             </main>
           )}
           {!dropped && activeNav==="application" && (

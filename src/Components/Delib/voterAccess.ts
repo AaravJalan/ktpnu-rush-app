@@ -7,3 +7,11 @@ export function isNorthwesternEmail(email: string | null | undefined) {
   if (!email) return false;
   return /@(u\.)?northwestern\.edu$/i.test(email.trim());
 }
+
+export function isGoogleSignedIn(user: any) {
+  if (!user) return false;
+  return (
+    Array.isArray(user.providerData) &&
+    user.providerData.some((p: any) => p?.providerId === "google.com")
+  );
+}

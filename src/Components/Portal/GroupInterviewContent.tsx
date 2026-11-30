@@ -1,7 +1,9 @@
 import TimeSelections from "@portal/TimeSelections";
 import { useContext, useEffect, useState } from "react";
+import { httpsCallable } from "firebase/functions";
 import { FirebaseContext } from "@framework/FirebaseContext";
 import { CheckCircleIcon, ClockIcon } from "@heroicons/react/24/outline";
+import { RUSH_CONFIG } from "@/config/rushConfig";
 
 type Slot = {
   time: string;
@@ -14,7 +16,7 @@ type Slot = {
 export default function GroupInterviewContent(props: {
   userDBEntry: ProfileType;
 }) {
-  const firebase = useContext(FirebaseContext).firebase;
+  const { functions } = useContext(FirebaseContext);
   const [groupTimes, setGroupTimes] = useState<Slot[]>([]);
   const [socialTimes, setSocialTimes] = useState<Slot[]>([]);
   const [isLoadingGroupTimes, setIsLoadingGroupTimes] = useState(false);
@@ -24,9 +26,7 @@ export default function GroupInterviewContent(props: {
     if (!props.userDBEntry) return;
     if (!props.userDBEntry.selected_gi_timeslot) {
       setIsLoadingGroupTimes(true);
-      firebase
-        .functions()
-        .httpsCallable("getGITimes")({ type: "group" })
+      httpsCallable(functions, "getGITimes")({ type: "group" })
         .then((res: any) => {
           setGroupTimes(res.data);
           setIsLoadingGroupTimes(false);
@@ -38,9 +38,7 @@ export default function GroupInterviewContent(props: {
     }
     if (!props.userDBEntry.selected_social_timeslot) {
       setIsLoadingSocialTimes(true);
-      firebase
-        .functions()
-        .httpsCallable("getGITimes")({ type: "social" })
+      httpsCallable(functions, "getGITimes")({ type: "social" })
         .then((res: any) => {
           setSocialTimes(res.data);
           setIsLoadingSocialTimes(false);
@@ -50,7 +48,7 @@ export default function GroupInterviewContent(props: {
           setIsLoadingSocialTimes(false);
         });
     }
-  }, [firebase, props.userDBEntry]);
+  }, [functions, props.userDBEntry]);
 
   const needsGroupSelection = !props.userDBEntry?.selected_gi_timeslot;
   const needsSocialSelection = !props.userDBEntry?.selected_social_timeslot;
@@ -101,7 +99,7 @@ export default function GroupInterviewContent(props: {
                     Social Night
                   </p>
                   <p className="text-lg font-bold text-slate-900">Tech F281</p>
-                  <p className="text-xs text-slate-600 mt-1">Wednesday, April 8th</p>
+                  <p className="text-xs text-slate-600 mt-1">{RUSH_CONFIG.dates.socialNightFull}</p>
                 </div>
                 <div className="rounded-xl bg-blue-50 px-4 py-3 border border-blue-100">
                   <p className="text-sm font-semibold text-blue-600 uppercase tracking-wide mb-1">
@@ -109,7 +107,7 @@ export default function GroupInterviewContent(props: {
                   </p>
                   <p className="text-lg font-bold text-slate-900">Tech M345</p>
                   <p className="text-xs text-slate-600 mt-1">
-                    Thursday, April 9th · Laptop required
+                    {RUSH_CONFIG.dates.groupInterviewsFull} · Laptop required
                   </p>
                 </div>
                 <div className="rounded-xl bg-blue-50 px-4 py-3 border border-blue-100">
@@ -195,7 +193,7 @@ export default function GroupInterviewContent(props: {
             {needsSocialSelection && socialTimes.length > 0 && (
               <div className="mt-8 text-left">
                 <p className="text-sm font-semibold text-blue-700 uppercase tracking-wide mb-1">
-                  Social Night · Wednesday, April 8th
+                  Social Night · {RUSH_CONFIG.dates.socialNightFull}
                 </p>
                 <p className="text-sm text-slate-600 mb-2">
                   Tech F281 · choose one of two times
@@ -213,7 +211,7 @@ export default function GroupInterviewContent(props: {
             {needsGroupSelection && groupTimes.length > 0 && (
               <div className="mt-8 text-left">
                 <p className="text-sm font-semibold text-blue-700 uppercase tracking-wide mb-1">
-                  Group Interview · Thursday, April 9th
+                  Group Interview · {RUSH_CONFIG.dates.groupInterviewsFull}
                 </p>
                 <p className="text-sm text-slate-600 mb-2">
                   Tech M345 · choose one of two times

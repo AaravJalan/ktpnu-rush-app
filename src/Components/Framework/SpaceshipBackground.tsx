@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { RUSH_CONFIG } from "@/config/rushConfig";
 
 const STAR_CHARS = ["+", "·", "*", ".", "1", "0", "✦", "+", ".", "0", "1"];
 
@@ -58,11 +59,40 @@ export default function SpaceshipBackground({
           focusable="false"
           shapeRendering="crispEdges"
         >
-          <g fill="#836eaa" opacity=".2">
+          <defs>
+            <radialGradient id="rush-nebula-grad" cx="50%" cy="52%" r="42%">
+              <stop offset="0%" stopColor="#9b6dff" stopOpacity="0.24" />
+              <stop offset="60%" stopColor="#654095" stopOpacity="0.08" />
+              <stop offset="100%" stopColor="#211235" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          <circle className="rush-nebula" cx="176" cy="92" r="88" fill="url(#rush-nebula-grad)" />
+          {/* Pixel ringed planet */}
+          <g className="rush-planet" opacity=".78">
+            <rect x="44" y="34" width="20" height="20" fill="#4e2a84" />
+            <rect x="48" y="30" width="12" height="4" fill="#654095" />
+            <rect x="48" y="54" width="12" height="4" fill="#30194d" />
+            <rect x="40" y="38" width="4" height="12" fill="#4e2a84" />
+            <rect x="64" y="38" width="4" height="12" fill="#352052" />
+            <rect x="48" y="36" width="8" height="4" fill="#9b84b8" opacity=".6" />
+            <rect x="32" y="42" width="44" height="4" fill="#d8c4ff" opacity=".55" />
+            <rect x="28" y="44" width="8" height="2" fill="#b695e3" opacity=".65" />
+            <rect x="72" y="44" width="8" height="2" fill="#b695e3" opacity=".65" />
+          </g>
+          {/* Pixel crescent moon */}
+          <g className="rush-moon" opacity=".68">
+            <rect x="296" y="26" width="14" height="14" fill="#d8c4ff" />
+            <rect x="292" y="30" width="4" height="6" fill="#d8c4ff" />
+            <rect x="302" y="28" width="10" height="10" fill="#211235" />
+          </g>
+          {/* Twinkling pixel stars */}
+          <g fill="#d8c4ff" opacity=".45">
             <rect x="24" y="28" width="4" height="4" />
-            <rect x="300" y="40" width="4" height="4" />
+            <rect x="300" y="58" width="4" height="4" />
             <rect x="80" y="120" width="2" height="2" />
             <rect x="260" y="130" width="2" height="2" />
+            <rect x="148" y="22" width="3" height="3" />
+            <rect x="234" y="32" width="3" height="3" />
           </g>
           <g fill="#a18aba" opacity=".4">
             <rect x="36" y="148" width="14" height="2" />
@@ -70,6 +100,17 @@ export default function SpaceshipBackground({
             <rect x="200" y="150" width="24" height="2" />
             <rect x="260" y="160" width="16" height="2" />
             <rect x="120" y="164" width="10" height="2" />
+          </g>
+          {/* Escort pixel drones */}
+          <g className="rush-drone rush-drone--one">
+            <rect x="88" y="42" width="14" height="6" fill="#654095" />
+            <rect x="92" y="40" width="6" height="2" fill="#d8c4ff" />
+            <rect x="82" y="44" width="6" height="2" fill="#d8c4ff" opacity=".7" />
+          </g>
+          <g className="rush-drone rush-drone--two">
+            <rect x="266" y="64" width="12" height="5" fill="#7955a3" />
+            <rect x="270" y="62" width="4" height="2" fill="#d8c4ff" />
+            <rect x="260" y="66" width="6" height="2" fill="#cab0f3" opacity=".7" />
           </g>
           <g className="rush-ship">
             <path fill="#160e27" d="M58 90h190v22H58zM78 72h150v18H78zM108 56h90v16H108zM128 44h50v12h-50z" />
@@ -90,7 +131,7 @@ export default function SpaceshipBackground({
             fontFamily="JetBrains Mono, monospace"
             fontSize="11"
           >
-            KTP // WINTER RUSH 2027
+            {RUSH_CONFIG.bannerText}
           </text>
         </svg>
       )}

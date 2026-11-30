@@ -1,5 +1,6 @@
 import { CheckIcon } from "@heroicons/react/24/solid";
 import { useEffect, useState } from "react";
+import { RUSH_CONFIG } from "@/config/rushConfig";
 
 interface Step {
   id: string;
@@ -16,7 +17,7 @@ const steps_default: Step[] = [
     name: "Networking Night", 
     href: "#", 
     status: "upcoming",
-    date: "April 6th",
+    date: RUSH_CONFIG.dates.networkingNight,
     time: "7:00 PM"
   },
   { 
@@ -24,7 +25,7 @@ const steps_default: Step[] = [
     name: "Coffee Chats", 
     href: "#", 
     status: "upcoming",
-    date: "April 7th",
+    date: RUSH_CONFIG.dates.coffeeChats,
     time: "Various Times"
   },
   { 
@@ -32,7 +33,7 @@ const steps_default: Step[] = [
     name: "Social Night", 
     href: "#", 
     status: "upcoming",
-    date: "April 8th",
+    date: RUSH_CONFIG.dates.socialNight,
     time: "Times TBD"
   },
   { 
@@ -40,7 +41,7 @@ const steps_default: Step[] = [
     name: "Group Interviews", 
     href: "#", 
     status: "upcoming",
-    date: "April 9th",
+    date: RUSH_CONFIG.dates.groupInterviews,
     time: "Times TBD"
   },
   { 
@@ -48,7 +49,7 @@ const steps_default: Step[] = [
     name: "Individual Interviews", 
     href: "#", 
     status: "upcoming",
-    date: "April 10th",
+    date: RUSH_CONFIG.dates.individualInterviews,
     time: "Various Times"
   },
 ];

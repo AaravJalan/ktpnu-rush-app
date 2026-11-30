@@ -1,13 +1,15 @@
 import TimeSelections from "@portal/TimeSelections";
 import { useEffect, useState, useContext } from "react";
+import { httpsCallable } from "firebase/functions";
 import { FirebaseContext } from "@framework/FirebaseContext";
+import { RUSH_CONFIG } from "@/config/rushConfig";
 import { CheckCircleIcon, ClockIcon } from "@heroicons/react/24/outline";
 import Swal from "sweetalert2";
 
 export default function IndivInterviewContent(props: {
   userDBEntry: ProfileType;
 }) {
-  const firebase = useContext(FirebaseContext).firebase;
+  const { functions } = useContext(FirebaseContext);
   const [times, setTimes]: [
     { time: string; i: number; j: number; location: string; date?: string }[],
     any,
@@ -23,9 +25,7 @@ export default function IndivInterviewContent(props: {
     }
     setLoadFailed(false);
     setIsLoadingTimes(true);
-    firebase
-      .functions()
-      .httpsCallable("getIndivTimes")({ cs: props.userDBEntry.cs })
+    httpsCallable(functions, "getIndivTimes")({ cs: props.userDBEntry.cs })
       .then((res: any) => {
         setTimes(res.data);
         setIsLoadingTimes(false);
@@ -33,7 +33,7 @@ export default function IndivInterviewContent(props: {
           Swal.fire({
             icon: "error",
             title: "No more available timeslots",
-            text: "Please contact Romir (786-637-3059) to let him know. Thank you!",
+            text: `Please contact ${RUSH_CONFIG.vpTechContact} to let him know. Thank you!`,
           });
         }
       })
@@ -41,7 +41,7 @@ export default function IndivInterviewContent(props: {
         setLoadFailed(true);
         setIsLoadingTimes(false);
       });
-  }, [firebase, props.userDBEntry]);
+  }, [functions, props.userDBEntry]);
 
   const needsSelection = !props.userDBEntry?.selected_indiv_timeslot;
 

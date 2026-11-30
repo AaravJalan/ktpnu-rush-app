@@ -1,6 +1,9 @@
 import { Fragment, useContext, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Disclosure, Menu, Transition } from "@headlessui/react";
-import { update, child, ref, onValue, set } from "firebase/database";
+import { signOut } from "firebase/auth";
+import { update, child, ref, onValue, set, get } from "firebase/database";
+import { httpsCallable } from "firebase/functions";
 import withReactContent from "sweetalert2-react-content";
 import Swal from "sweetalert2";
 import ApplicantDetails from "@delib/ApplicantDetails";
@@ -15,6 +18,7 @@ import {
 import { Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline";
 import Logo from "@images/Logo.png";
 import { FirebaseContext } from "@framework/FirebaseContext";
+import { RUSH_CONFIG } from "@/config/rushConfig";
 import {
   DELIB_ROUNDS,
   StarScore,
@@ -26,6 +30,10 @@ import {
   scoresFromRoundVotes,
 } from "@delib/delibRounds";
 import StarIcon from "@delib/StarIcon";
+import {
+  isNorthwesternEmail,
+  isGoogleSignedIn,
+} from "@delib/voterAccess";
 
 const navigation = [
   { name: "Deliberations", href: "#", current: true },
@@ -43,8 +51,8 @@ function classNames(...classes: string[]) {
 }
 
 export default function DelibPortal(props: { user: any }) {
-  const firebase = useContext(FirebaseContext).firebase;
-  const database = useContext(FirebaseContext).database;
+  const { auth, database, functions } = useContext(FirebaseContext);
+  const navigate = useNavigate();
   const swalReact = withReactContent(Swal);
   //@ts-ignore
   const [userGroups, setUserGroups]: [any, any] = useState([{}, {}, {}]); //Under Consideration, flagged for review, dropped
@@ -61,11 +69,57 @@ export default function DelibPortal(props: { user: any }) {
   const [scoresByRound, setScoresByRound] = useState<
     Record<string, Record<string, StarScore>>
   >({});
-  const [profPicImg, setProfPicImg] = useState(
-    "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Windows_10_Default_Profile_Picture.svg/1200px-Windows_10_Default_Profile_Picture.svg.png"
-  );
+  const DEFAULT_PFP =
+    "data:image/svg+xml;utf8," +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#d3c6e4"><circle cx="12" cy="12" r="12" fill="#4e2a84"/><circle cx="12" cy="9" r="3.5" fill="#d3c6e4"/><path d="M5.5 19.5c1.5-3 4-4.5 6.5-4.5s5 1.5 6.5 4.5" fill="#d3c6e4"/></svg>'
+    );
+  const [profPicImg, setProfPicImg] = useState(DEFAULT_PFP);
+  const [adminChecked, setAdminChecked] = useState(false);
+  const [hasPortalAccess, setHasPortalAccess] = useState(false);
+
   useEffect(() => {
     if (props.user == null) return undefined;
+    let cancelled = false;
+    setAdminChecked(false);
+
+    const validLogin =
+      isNorthwesternEmail(props.user.email) &&
+      (window.location.hostname === "localhost" || isGoogleSignedIn(props.user));
+
+    if (!validLogin) {
+      setIsAdmin(false);
+      setHasPortalAccess(false);
+      setAdminChecked(true);
+      return undefined;
+    }
+
+    get(child(ref(database), `rush_users/${props.user.uid}`))
+      .then((snap) => {
+        if (cancelled) return;
+        const currUser: ProfileType | null = snap.val();
+        const allowed = !!currUser?.admin;
+        setIsAdmin(allowed);
+        setHasPortalAccess(allowed);
+        if (currUser?.PfpURL) {
+          setProfPicImg(currUser.PfpURL);
+        }
+        setAdminChecked(true);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setIsAdmin(false);
+        setHasPortalAccess(false);
+        setAdminChecked(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [database, props.user]);
+
+  useEffect(() => {
+    if (props.user == null || !hasPortalAccess) return undefined;
 
     const usersUnsub = onValue(
       child(ref(database), "rush_users"),
@@ -77,7 +131,9 @@ export default function DelibPortal(props: { user: any }) {
           if (currUser.admin) {
             setIsAdmin(true);
           }
-          setProfPicImg(currUser.PfpURL);
+          if (currUser.PfpURL) {
+            setProfPicImg(currUser.PfpURL);
+          }
         }
       },
       (err) => {
@@ -85,7 +141,7 @@ export default function DelibPortal(props: { user: any }) {
           Swal.fire({
             icon: "error",
             title: "You do not have permission to view this page",
-            text: "Contact Romir (786-637-3059) if you believe this is in error",
+            text: `Contact ${RUSH_CONFIG.vpTechContact} if you believe this is in error`,
           });
         }
       }
@@ -226,9 +282,7 @@ export default function DelibPortal(props: { user: any }) {
     }
 
     console.log("Sending email\n");
-    await firebase
-      .functions()
-      .httpsCallable("publishResults")({})
+    await httpsCallable(functions, "publishResults")({})
       .then(() => {
         Swal.fire({
           icon: "success",
@@ -360,16 +414,41 @@ export default function DelibPortal(props: { user: any }) {
       voteUrl
     )}`;
     Swal.fire({
-      title: `${round.name} voting`,
-      html: `<p style="margin-bottom:12px;word-break:break-all;">${voteUrl}</p>
+      title: `Share ${round.name} voting`,
+      html: `<p style="margin-bottom:8px;font-size:13px;color:#5c4a72;">Share this link or QR with members so they can rate rushees.</p>
+        <p style="margin-bottom:12px;word-break:break-all;font-weight:600;">${voteUrl}</p>
         <img alt="QR code" src="${qrUrl}" width="220" height="220" style="margin:0 auto;display:block;" />
-        <p style="margin-top:12px;font-size:13px;color:#5c4a72;">KTP members sign in with their Northwestern email. Only rushees in this round appear on the vote page.</p>`,
-      confirmButtonText: "Copy link",
+        <p style="margin-top:12px;font-size:13px;color:#5c4a72;">Northwestern emails only. Only rushees in this round appear on the vote page.</p>`,
+      confirmButtonText: "Copy share link",
+      showDenyButton: true,
+      denyButtonText: "Share…",
       showCancelButton: true,
       cancelButtonText: "Close",
-    }).then((res) => {
+    }).then(async (res) => {
       if (res.isConfirmed) {
-        navigator.clipboard?.writeText(voteUrl);
+        await navigator.clipboard?.writeText(voteUrl);
+        Swal.fire({ icon: "success", title: "Link copied", timer: 1400, showConfirmButton: false });
+        return;
+      }
+      if (res.isDenied && typeof navigator.share === "function") {
+        try {
+          await navigator.share({
+            title: `KTP ${round.name} voting`,
+            text: `Rate rush applicants for ${round.name}`,
+            url: voteUrl,
+          });
+        } catch {
+          /* cancelled */
+        }
+        return;
+      }
+      if (res.isDenied) {
+        await navigator.clipboard?.writeText(voteUrl);
+        Swal.fire({
+          icon: "info",
+          title: "Link copied",
+          text: "This browser has no Share sheet — paste the link instead.",
+        });
       }
     });
   }
@@ -458,9 +537,39 @@ export default function DelibPortal(props: { user: any }) {
     );
   }
 
+  if (props.user && !adminChecked) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#f7f3fb] text-[#211235]">
+        <p className="text-sm font-medium text-[#5c4a72]">Checking access...</p>
+      </div>
+    );
+  }
+
+  if (props.user && !hasPortalAccess) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#f7f3fb] px-4 text-[#211235]">
+        <div className="max-w-md w-full rounded-2xl border border-[#c4b4d8] bg-white p-8 text-center shadow-sm">
+          <h1 className="text-xl font-bold">Delibs Access Restricted</h1>
+          <p className="mt-2 text-sm text-[#5c4a72]">
+            Only authorized exec/tech members signed in with their Northwestern Google account can access the Delibs portal.
+          </p>
+          <button
+            type="button"
+            onClick={() =>
+              signOut(auth).then(() => navigate("/login#delibs", { replace: true }))
+            }
+            className="mt-6 inline-flex items-center rounded-md bg-[#4e2a84] px-4 py-2 text-sm font-semibold text-white hover:bg-[#654095]"
+          >
+            Sign out
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <>
-      <div className="min-h-full bg-[#f7f3fb] text-[#211235]">
+      <div className="min-h-screen flex flex-col bg-[#f7f3fb] text-[#211235]">
         {/* Navbar */}
         <Disclosure as="nav" className="bg-[#30194d]">
           {({ open }) => (
@@ -549,7 +658,10 @@ export default function DelibPortal(props: { user: any }) {
                             <span className="sr-only">Open user menu</span>
                             <img
                               className="h-8 w-8 rounded-full object-cover"
-                              src={profPicImg}
+                              src={profPicImg || DEFAULT_PFP}
+                              onError={(e) => {
+                                e.currentTarget.src = DEFAULT_PFP;
+                              }}
                               alt=""
                             />
                           </Menu.Button>
@@ -569,12 +681,9 @@ export default function DelibPortal(props: { user: any }) {
                                 {({ active }) => (
                                   <a
                                     onClick={() =>
-                                      firebase
-                                        .auth()
-                                        .signOut()
-                                        .then(
-                                          () => (window.location.href = "/")
-                                        )
+                                      signOut(auth).then(
+                                        () => navigate("/login#delibs", { replace: true })
+                                      )
                                     }
                                     href={item.href}
                                     className={classNames(
@@ -622,10 +731,7 @@ export default function DelibPortal(props: { user: any }) {
                         as="a"
                         href={item.href}
                         onClick={() =>
-                          firebase
-                            .auth()
-                            .signOut()
-                            .then(() => (window.location.href = "/"))
+                          signOut(auth).then(() => navigate("/login#delibs", { replace: true }))
                         }
                         className="block rounded-md py-2 px-3 text-base font-medium text-slate-900 hover:bg-blue-100"
                       >
@@ -656,7 +762,7 @@ export default function DelibPortal(props: { user: any }) {
                     className="inline-flex items-center gap-x-2 rounded-md bg-white py-2.5 px-3.5 text-sm font-semibold text-[#4e2a84] shadow-sm ring-1 ring-inset ring-[#c4b4d8] hover:bg-[#f3edf8]"
                   >
                     <QrCodeIcon className="-ml-0.5 h-5 w-5" aria-hidden="true" />
-                    Show QR
+                    Share / QR
                   </button>
                   <button
                     type="button"
@@ -727,7 +833,7 @@ export default function DelibPortal(props: { user: any }) {
           </div>
         </header>
 
-        <main className="bg-[#f7f3fb] pt-8 pb-16">
+        <main className="flex-1 bg-[#f7f3fb] pt-8 pb-16">
           <div className="mx-auto max-w-7xl sm:px-6 lg:px-8">
             <div className="px-4 sm:px-0">
               {currSearch === "" && (

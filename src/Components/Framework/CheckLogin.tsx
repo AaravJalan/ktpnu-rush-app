@@ -1,33 +1,41 @@
 import { FirebaseContext } from "@framework/FirebaseContext";
+import { onAuthStateChanged, signOut } from "firebase/auth";
 import { useContext, useEffect, useState, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 
 export default function CheckLogin(props: { setUser: any; delibs: boolean }) {
-  const firebase = useContext(FirebaseContext).firebase;
+  const { auth } = useContext(FirebaseContext);
+  const navigate = useNavigate();
   const { setUser, delibs } = props;
   const [loading, setLoading] = useState(true);
   const hasRedirected = useRef(false);
 
   useEffect(() => {
-    const unsubscribe = firebase.auth().onAuthStateChanged((user: any) => {
-      setLoading(false);
+    const unsubscribe = onAuthStateChanged(auth, async (user: any) => {
       if (user) {
-        console.log("User is logged in\n");
-        setUser(user);
-        hasRedirected.current = false;
+        try {
+          await user.getIdToken(true);
+          setLoading(false);
+          setUser(user);
+          hasRedirected.current = false;
+        } catch {
+          await signOut(auth);
+        }
       } else {
+        setLoading(false);
         if (!hasRedirected.current) {
           hasRedirected.current = true;
           if (delibs) {
-            window.location.href = "/login#delibs";
+            navigate("/login#delibs", { replace: true });
           } else {
-            window.location.href = "/login";
+            navigate("/login", { replace: true });
           }
         }
       }
     });
 
     return () => unsubscribe();
-  }, [delibs, firebase, setUser]);
+  }, [auth, delibs, navigate, setUser]);
 
   if (loading) {
     return (
