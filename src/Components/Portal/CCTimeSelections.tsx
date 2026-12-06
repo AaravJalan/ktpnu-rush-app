@@ -1,4 +1,5 @@
 import { FirebaseContext } from "@framework/FirebaseContext";
+import { httpsCallable } from "firebase/functions";
 import { useContext, useState } from "react";
 import Swal from "sweetalert2";
 
@@ -37,6 +38,14 @@ export default function CCTimeSelections(props: {
       coffeeOptions,
     ).then((res) => {
       if (res.isConfirmed) {
+        const digits = String(res.value || "").replace(/\D/g, "");
+        if (digits.length !== 10) {
+          Swal.fire({
+            icon: "error",
+            text: "Please enter a valid 10-digit phone number.",
+          });
+          return;
+        }
         Swal.fire({
           icon: "info",
           text: "Please wait while your timeslot is reserved...",
@@ -45,30 +54,22 @@ export default function CCTimeSelections(props: {
           allowEnterKey: false,
         });
         Swal.showLoading();
-        if (res.value.length == 0) {
-          Swal.close();
-          return;
-        }
-        firebase
-          .functions()
-          .httpsCallable("reserveCCTime")({
-            i1: selectedTime.time.i,
-            j1: selectedTime.time.j,
-            i2: time.i,
-            j2: time.j,
-            name: props.userDBEntry.fullName,
-            phone: res.value,
-          })
+        httpsCallable(functions, "reserveCCTime")({
+          i1: selectedTime.time.i,
+          j1: selectedTime.time.j,
+          i2: time.i,
+          j2: time.j,
+          name: props.userDBEntry.fullName,
+          phone: digits,
+        })
           .then((res: any) => {
             if (res.data) {
-              window.location.reload();
+              Swal.close();
             } else {
               Swal.fire({
                 icon: "error",
                 text:
-                  "This time slot is no longer available. Please refresh the page and try again.",
-              }).then(() => {
-                window.location.reload();
+                  "This time slot is no longer available. Please try again.",
               });
             }
           });
@@ -116,7 +117,7 @@ export default function CCTimeSelections(props: {
     any,
   ] = useState({});
 
-  const firebase = useContext(FirebaseContext).firebase;
+  const { functions } = useContext(FirebaseContext);
   return (
     <div className="flex justify-center">
       <div className="px-4 sm:px-6 lg:px-8">
