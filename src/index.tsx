@@ -6,6 +6,7 @@ import {
   Navigate,
 } from "react-router-dom";
 import "./index.css";
+import "./rush-theme.css";
 import { initializeApp } from "firebase/app";
 import {
   getAuth,

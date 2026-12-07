@@ -1,13 +1,33 @@
 import useWindowSize from "react-use/lib/useWindowSize";
 import Confetti from "react-confetti";
 import { useState } from "react";
-import Swal from "sweetalert2";
+import { RUSH_CONFIG } from "@/config/rushConfig";
+import Swal, { SweetAlertOptions } from "sweetalert2";
 import "animate.css";
 import { useRushConfig } from "@framework/RushConfigContext";
 
 function classNames(...classes: string[]) {
   return classes.filter(Boolean).join(" ");
 }
+
+const rushSwal: SweetAlertOptions = {
+  customClass: {
+    container: "rush-swal-container",
+    popup: "rush-swal",
+    confirmButton: "rush-swal-confirm",
+    cancelButton: "rush-swal-cancel",
+  },
+  buttonsStyling: false,
+  allowEnterKey: false,
+  allowEscapeKey: false,
+  allowOutsideClick: false,
+  showClass: {
+    popup: "animate__animated animate__fadeIn",
+  },
+  hideClass: {
+    popup: "animate__animated animate__fadeOut",
+  },
+};
 
 export default function Congrats() {
   const { width, height } = useWindowSize();
@@ -24,13 +44,14 @@ export default function Congrats() {
       >
         <div
           onClick={() => {
-            document.getElementById("wrapper").classList.add("started");
+            document.getElementById("wrapper")?.classList.add("started");
             startAudio(true);
             setTimeout(() => {
               setEnvelopeInvisible(true);
             }, 8000);
             setTimeout(() => {
               Swal.fire({
+                ...rushSwal,
                 title: "Bid Decision",
                 html: `On behalf of KTP Exec, it is with great pleasure to extend our warmest congratulations to you for being offered a bid to join Kappa Theta Pi. We were impressed by your commitment, enthusiasm, and values during the rush process, and we are thrilled to have you join our organization.
 <br><br>
@@ -40,29 +61,24 @@ Once again, congratulations on your bid acceptance, and we cannot wait to offici
                 confirmButtonText: "I'm ready, I accept the bid!",
                 cancelButtonText: "No, I need time",
                 showCancelButton: true,
-                allowEnterKey:false,
-                allowEscapeKey:false,
-                allowOutsideClick:false,
-                showClass: {
-                  popup: "animate__animated animate__fadeIn",
-                },
-                hideClass: {
-                  popup: "animate__animated animate__fadeOut",
-                },
               }).then((res) => {
                 if (res.isConfirmed) {
                   Swal.fire({
+                    ...rushSwal,
                     icon: "success",
                     title: "Welcome to KTP!",
                     text: "Your bid has been confirmed! Please create an account on the KTP member portal. You will be emailed instructions within the next 24 hours.",
-                      showConfirmButton: false,
+                    showConfirmButton: false,
+                    timer: 3500,
+                    timerProgressBar: true,
                   }).then(() => {
                     window.location.href = "https://ktpnu.com/signup";
                   });
                 } else {
                   Swal.fire({
+                    ...rushSwal,
                     title: "We understand",
-                    html: `We know that this is a big decision, and we are happy to give you time to think about it.<br><br>Please reach out to us if you have any questions or concerns. Let us know by 2pm on Monday with your decision at ktpnorthwestern@gmail.com.<br><br>We hope you'll join us for our next pledge class, and if not, thank you for joining us for ${cycleName} rush! We hope you enjoyed it as much as we did.`,
+                    html: `We know that this is a big decision, and we are happy to give you time to think about it.<br><br>Please reach out to us if you have any questions or concerns. Let us know by 2pm on Monday with your decision at ktpnorthwestern@gmail.com.<br><br>We hope you'll join us for our next pledge class, and if not, thank you for joining us for ${RUSH_CONFIG.cycleName} rush! We hope you enjoyed it as much as we did.`,
                     confirmButtonText: "I'll let you know soon!",
                   }).then(() => {
                     window.location.href = "https://ktpnu.com";
