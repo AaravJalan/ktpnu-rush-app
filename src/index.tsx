@@ -31,6 +31,7 @@ import Footer from "@framework/Footer";
 const PortalContainer = lazy(() => import("@portal/PortalContainer"));
 const Login = lazy(() => import("@login/Login"));
 const DelibPortal = lazy(() => import("@delib/DelibPortal"));
+const VoteRound = lazy(() => import("@delib/VoteRound"));
 
 const firebaseConfig = {
   apiKey: "AIzaSyDbjH0UAEJRoOzFKhj9mcuTEeAFtPfilnw",
@@ -51,6 +52,8 @@ const functions = getFunctions(app);
 
 const provider = new GoogleAuthProvider();
 provider.addScope("https://www.googleapis.com/auth/userinfo.profile");
+// Prefer Northwestern Google accounts for rush + delibs voting.
+provider.setCustomParameters({ hd: "u.northwestern.edu" });
 
 if (window.location.hostname === "localhost") {
   connectDatabaseEmulator(database, "localhost", 9000);
@@ -85,35 +88,42 @@ function Full() {
     <FirebaseContext.Provider
       value={{ auth, database, storage, functions, provider }}
     >
-      <RushConfigContext.Provider value={rushConfig}>
-        <Router>
-          <Suspense fallback={<RouteFallback />}>
-            <Routes>
-              <Route
-                path="/"
-                element={
-                  <>
-                    <CheckLogin setUser={setUser} delibs={false} />
-                    <PortalContainer user={user} />
-                    <Footer />
-                  </>
-                }
-              />
-              <Route path="/login" element={<Login />} />
-              <Route
-                path="/delibs"
-                element={
-                  <>
-                    <CheckLogin setUser={setUser} delibs={true} />
-                    <DelibPortal user={user} />
-                  </>
-                }
-              />
-              <Route path="/*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </Suspense>
-        </Router>
-      </RushConfigContext.Provider>
+      <Router>
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <>
+                  <CheckLogin setUser={setUser} delibs={false} />
+                  <PortalContainer user={user} />
+                  <Footer />
+                </>
+              }
+            />
+            <Route path="/login" element={<Login />} />
+            <Route
+              path="/delibs"
+              element={
+                <>
+                  <CheckLogin setUser={setUser} delibs={true} />
+                  <DelibPortal user={user} />
+                </>
+              }
+            />
+            <Route
+              path="/vote/:roundId"
+              element={
+                <>
+                  <CheckLogin setUser={setUser} delibs={true} />
+                  <VoteRound user={user} />
+                </>
+              }
+            />
+            <Route path="/*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </Router>
     </FirebaseContext.Provider>
   );
 }
