@@ -1,3 +1,4 @@
+import { httpsCallable } from "firebase/functions";
 import { FirebaseContext } from "@framework/FirebaseContext";
 import { useContext } from "react";
 import Swal from "sweetalert2";
@@ -7,7 +8,7 @@ export default function TimeSelections(props: {
   selectMethod: string;
   name: string;
 }) {
-  const firebase = useContext(FirebaseContext).firebase;
+  const { functions } = useContext(FirebaseContext);
 
   function handleReservationResult(res: any) {
     if (res.data) {
@@ -145,9 +146,7 @@ export default function TimeSelections(props: {
                                   });
                                   Swal.showLoading();
                                   if (props.selectMethod === "coffee_chats") {
-                                    firebase
-                                      .functions()
-                                      .httpsCallable("reserveCCTime")({
+                                    httpsCallable(functions, "reserveCCTime")({
                                         i: time.i,
                                         name: props.userDBEntry.fullName,
                                         phone: res.value,
@@ -157,9 +156,7 @@ export default function TimeSelections(props: {
                                   } else if (
                                     props.selectMethod === "group_interviews"
                                   ) {
-                                    firebase
-                                      .functions()
-                                      .httpsCallable("reserveGITime")({
+                                    httpsCallable(functions, "reserveGITime")({
                                         i: time.i,
                                         name: props.userDBEntry.fullName,
                                           type:"group"
@@ -169,9 +166,7 @@ export default function TimeSelections(props: {
                                   } else if (
                                     props.selectMethod === "social_interviews"
                                   ) {
-                                    firebase
-                                      .functions()
-                                      .httpsCallable("reserveGITime")({
+                                    httpsCallable(functions, "reserveGITime")({
                                         i: time.i,
                                         name: props.userDBEntry.fullName,
                                           type:"social"
@@ -179,9 +174,7 @@ export default function TimeSelections(props: {
                                       .then(handleReservationResult)
                                       .catch(handleReservationError);
                                   } else {
-                                    firebase
-                                      .functions()
-                                      .httpsCallable("reserveIndivTime")({
+                                    httpsCallable(functions, "reserveIndivTime")({
                                         i: time.i,
                                         j: time.j,
                                         name: props.userDBEntry.fullName,

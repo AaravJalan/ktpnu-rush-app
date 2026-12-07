@@ -1,3 +1,5 @@
+import { httpsCallable } from "firebase/functions";
+import { signOut } from "firebase/auth";
 import { Fragment, useContext, useEffect, useState } from "react";
 import { Disclosure, Menu, Transition } from "@headlessui/react";
 import { update, get, child, ref } from "firebase/database";
@@ -32,7 +34,7 @@ function classNames(...classes: string[]) {
 }
 
 export default function DelibPortal(props: { user: any }) {
-  const firebase = useContext(FirebaseContext).firebase;
+  const { auth, functions } = useContext(FirebaseContext);
   const database = useContext(FirebaseContext).database;
   const swalReact = withReactContent(Swal);
   //@ts-ignore
@@ -101,9 +103,7 @@ export default function DelibPortal(props: { user: any }) {
       await update(child(ref(database), `rush_users/${uid}`), user);
     }
     console.log("Sending email\n");
-    await firebase
-      .functions()
-      .httpsCallable("publishResults")({})
+    await httpsCallable(functions, "publishResults")({})
       .then(() => {
         Swal.fire({
           icon: "success",
@@ -329,9 +329,7 @@ export default function DelibPortal(props: { user: any }) {
                                 {({ active }) => (
                                   <a
                                     onClick={() =>
-                                      firebase
-                                        .auth()
-                                        .signOut()
+                                      signOut(auth)
                                         .then(
                                           () => (window.location.href = "/")
                                         )
@@ -382,9 +380,7 @@ export default function DelibPortal(props: { user: any }) {
                         as="a"
                         href={item.href}
                         onClick={() =>
-                          firebase
-                            .auth()
-                            .signOut()
+                          signOut(auth)
                             .then(() => (window.location.href = "/"))
                         }
                         className="block rounded-md py-2 px-3 text-base font-medium text-slate-900 hover:bg-blue-100"

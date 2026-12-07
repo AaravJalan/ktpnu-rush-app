@@ -1,3 +1,4 @@
+import { httpsCallable } from "firebase/functions";
 import TimeSelections from "@portal/TimeSelections";
 import { useContext, useEffect, useState } from "react";
 import { FirebaseContext } from "@framework/FirebaseContext";
@@ -6,7 +7,7 @@ import { CheckCircleIcon, ClockIcon } from "@heroicons/react/24/outline";
 export default function GroupInterviewContent(
   props: { userDBEntry: ProfileType },
 ) {
-  const firebase = useContext(FirebaseContext).firebase;
+  const { functions } = useContext(FirebaseContext);
   const [groupTimes, setGroupTimes]: [
     { time: string; i: number; j: number; location: string }[],
     any,
@@ -22,9 +23,7 @@ export default function GroupInterviewContent(
     if (!props.userDBEntry) return;
     if (!props.userDBEntry.selected_gi_timeslot) {
       setIsLoadingGroupTimes(true);
-      firebase
-        .functions()
-        .httpsCallable("getGITimes")({ type: "group" })
+      httpsCallable(functions, "getGITimes")({ type: "group" })
         .then((res: any) => {
           setGroupTimes(res.data);
           setIsLoadingGroupTimes(false);
@@ -36,9 +35,7 @@ export default function GroupInterviewContent(
     }
     if (!props.userDBEntry.selected_social_timeslot) {
       setIsLoadingSocialTimes(true);
-      firebase
-        .functions()
-        .httpsCallable("getGITimes")({ type: "social" })
+      httpsCallable(functions, "getGITimes")({ type: "social" })
         .then((res: any) => {
           setSocialTimes(res.data);
           setIsLoadingSocialTimes(false);
@@ -48,7 +45,7 @@ export default function GroupInterviewContent(
           setIsLoadingSocialTimes(false);
         });
     }
-  }, [firebase, props.userDBEntry]);
+  }, [functions, props.userDBEntry]);
 
   const needsGroupSelection = !props.userDBEntry?.selected_gi_timeslot;
   const needsSocialSelection = !props.userDBEntry?.selected_social_timeslot;

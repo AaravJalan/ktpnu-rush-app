@@ -1,3 +1,4 @@
+import { signOut } from "firebase/auth";
 import { Fragment, useContext, useEffect, useState } from "react";
 import { Disclosure, Menu, Transition } from "@headlessui/react";
 import { Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline";
@@ -28,7 +29,7 @@ function classNames(...classes: string[]) {
 }
 
 export default function PortalContainer(props: { user: any }) {
-  const firebase = useContext(FirebaseContext).firebase;
+  const { auth } = useContext(FirebaseContext);
   const database = useContext(FirebaseContext).database;
   const [userDBEntry, setUserDBEntry]: [ProfileType, any] = useState(null);
   const [userStage, setUserStage]: [number, any] = useState(-1);
@@ -138,9 +139,7 @@ export default function PortalContainer(props: { user: any }) {
                           <Menu.Item key="signout">
                             <button
                               onClick={() =>
-                                firebase
-                                  .auth()
-                                  .signOut()
+                                signOut(auth)
                                   .then(() => (window.location.href = "/"))
                               }
                               className={
@@ -221,7 +220,7 @@ export default function PortalContainer(props: { user: any }) {
                       as="a"
                       href="#"
                       onClick={() =>
-                        firebase.auth().signOut().then(() => {
+                        signOut(auth).then(() => {
                           window.location.href = "/";
                         })
                       }

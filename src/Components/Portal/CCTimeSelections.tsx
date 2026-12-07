@@ -1,3 +1,4 @@
+import { httpsCallable } from "firebase/functions";
 import { FirebaseContext } from "@framework/FirebaseContext";
 import { useContext, useState } from "react";
 import Swal from "sweetalert2";
@@ -49,9 +50,7 @@ export default function CCTimeSelections(props: {
           Swal.close();
           return;
         }
-        firebase
-          .functions()
-          .httpsCallable("reserveCCTime")({
+        httpsCallable(functions, "reserveCCTime")({
             i1: selectedTime.time.i,
             j1: selectedTime.time.j,
             i2: time.i,
@@ -116,7 +115,7 @@ export default function CCTimeSelections(props: {
     any,
   ] = useState({});
 
-  const firebase = useContext(FirebaseContext).firebase;
+  const { functions } = useContext(FirebaseContext);
   return (
     <div className="flex justify-center">
       <div className="px-4 sm:px-6 lg:px-8">

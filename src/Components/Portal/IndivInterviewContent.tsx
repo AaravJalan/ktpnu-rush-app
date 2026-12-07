@@ -1,3 +1,4 @@
+import { httpsCallable } from "firebase/functions";
 import TimeSelections from "@portal/TimeSelections";
 import { useEffect, useState, useContext } from "react";
 import { FirebaseContext } from "@framework/FirebaseContext";
@@ -5,7 +6,7 @@ import { CheckCircleIcon, ClockIcon } from "@heroicons/react/24/outline";
 import Swal from 'sweetalert2';
 
 export default function IndivInterviewContent(props:{userDBEntry:ProfileType}) {
-  const firebase = useContext(FirebaseContext).firebase;
+  const { functions } = useContext(FirebaseContext);
   const [times, setTimes]: [{time:string, i:number,j:number,location:string}[], any] = useState([]);
   const [isLoadingTimes, setIsLoadingTimes] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -18,9 +19,7 @@ export default function IndivInterviewContent(props:{userDBEntry:ProfileType}) {
     }
     setLoadFailed(false);
     setIsLoadingTimes(true);
-    firebase
-      .functions()
-      .httpsCallable("getIndivTimes")({cs: props.userDBEntry.cs})
+    httpsCallable(functions, "getIndivTimes")({cs: props.userDBEntry.cs})
       .then((res: any) => {
         setTimes(res.data);
         setIsLoadingTimes(false);
@@ -32,7 +31,7 @@ export default function IndivInterviewContent(props:{userDBEntry:ProfileType}) {
         setLoadFailed(true);
         setIsLoadingTimes(false);
       });
-  }, [firebase, props.userDBEntry]);
+  }, [functions, props.userDBEntry]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
