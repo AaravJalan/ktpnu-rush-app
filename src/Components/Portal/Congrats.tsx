@@ -1,6 +1,5 @@
 import useWindowSize from "react-use/lib/useWindowSize";
 import Confetti from "react-confetti";
-import ReactAudioPlayer from "react-audio-player";
 import { useState } from "react";
 import Swal from "sweetalert2";
 import "animate.css";
@@ -83,7 +82,7 @@ Once again, congratulations on your bid acceptance, and we cannot wait to offici
       </div>
       {start && (
         <>
-          <ReactAudioPlayer
+          <audio
             src="https://rushktp.s3.us-east-2.amazonaws.com/dancingqueen.mp3#t=00:00:02"
             autoPlay
           />
