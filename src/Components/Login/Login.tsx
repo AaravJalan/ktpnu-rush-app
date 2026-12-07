@@ -1,3 +1,4 @@
+import { onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
 import { useContext, useEffect, useRef } from "react";
 import GroupPic from "@images/groupPC-min.jpg";
 import Logo from "@images/Logo.png";
@@ -5,12 +6,11 @@ import { FirebaseContext } from "@framework/FirebaseContext";
 import Swal from "sweetalert2";
 
 export default function Login() {
-  const firebase = useContext(FirebaseContext).firebase;
-  const provider = useContext(FirebaseContext).provider;
+  const { auth, provider } = useContext(FirebaseContext);
   const hasRedirected = useRef(false);
 
   useEffect(() => {
-    const unsubscribe = firebase.auth().onAuthStateChanged((user: any) => {
+    const unsubscribe = onAuthStateChanged(auth, (user: any) => {
       if (user) {
         // Only redirect once and if we haven't already redirected
         if (!hasRedirected.current) {
@@ -31,7 +31,7 @@ export default function Login() {
     });
 
     return () => unsubscribe();
-  }, [firebase]);
+  }, [auth]);
 
   return (
     <div className="flex min-h-full">
@@ -68,9 +68,7 @@ export default function Login() {
               <div>
                 <button
                   onClick={() => {
-                    firebase
-                      .auth()
-                      .signInWithPopup(provider)
+                    signInWithPopup(auth, provider)
                       .then(() => {
                         if(window.location.href.includes("delibs")) {
                           window.location.href = "/delibs";
@@ -79,9 +77,7 @@ export default function Login() {
                         }
                       })
                       .catch(() => {
-                        firebase
-                          .auth()
-                          .signOut()
+                        signOut(auth)
                           .then(() => {
                             Swal.fire({
                               title:
