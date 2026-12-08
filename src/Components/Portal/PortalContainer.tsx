@@ -257,9 +257,7 @@ export default function PortalContainer(props: { user: any }) {
               {userStage === 2 && <CoffeeChatContent userDBEntry={userDBEntry}/>}
               {userStage === 3 && <GroupInterviewContent userDBEntry={userDBEntry}/>}
               {userStage === 4 && <IndivInterviewContent userDBEntry={userDBEntry} />}
-              {userStage === 5 && (
-                <Congrats />
-              )}
+              {userStage === 5 && <Congrats/>}
             </main>
           )}
           {!dropped && activeNav==="application" && (
