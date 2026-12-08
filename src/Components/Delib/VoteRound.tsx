@@ -13,16 +13,17 @@ import { emailKey, isNorthwesternEmail } from "@delib/voterAccess";
 import ApplicantDetails from "@delib/ApplicantDetails";
 import PortalNav from "@framework/PortalNav";
 import { ROLE_TABS, useRole } from "@framework/roles";
-import { CheckCircle2Icon } from "lucide-react";
+import { CheckCircle2Icon, EyeOffIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/Components/ui/button";
 import { Textarea } from "@/Components/ui/textarea";
+import { Toggle } from "@/Components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/Components/ui/toggle-group";
 import { Alert, AlertDescription } from "@/Components/ui/alert";
 import { ApplicantRow, RoundSelect, SearchInput } from "@delib/Sidebar";
 
 type Applicant = ProfileType & { uid: string };
-type Vote = { stars: number; note?: string };
+type Vote = { stars: number; note?: string; anonymous?: boolean };
 
 function VotePanel(props: {
   applicant: Applicant;
@@ -31,6 +32,7 @@ function VotePanel(props: {
 }) {
   const [stars, setStars] = useState(props.vote?.stars || 0);
   const [note, setNote] = useState(props.vote?.note || "");
+  const [anonymous, setAnonymous] = useState(!!props.vote?.anonymous);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -40,7 +42,7 @@ function VotePanel(props: {
       onSubmit={async (e) => {
         e.preventDefault();
         setSaving(true);
-        const ok = await props.onSubmit({ stars, note: note.trim() });
+        const ok = await props.onSubmit({ stars, note: note.trim(), anonymous });
         setSaving(false);
         if (!ok) return;
         setSaved(true);
@@ -69,6 +71,10 @@ function VotePanel(props: {
         maxLength={500}
         placeholder="Brief justification"
       />
+      <Toggle variant="outline" pressed={anonymous} onPressedChange={setAnonymous}>
+        <EyeOffIcon data-icon="inline-start" />
+        Anonymous
+      </Toggle>
       <Button
         type="submit"
         disabled={!stars || saving}
