@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { FirebaseContext } from "@framework/FirebaseContext";
+import { useRushConfig } from "@framework/RushConfigContext";
 import { ref, update } from "firebase/database";
 import { getDownloadURL, ref as sRef, uploadBytes } from "firebase/storage";
 import Swal from "sweetalert2";
@@ -36,6 +37,7 @@ export default function Application(props: {
 
   const database = useContext(FirebaseContext).database;
   const storage = useContext(FirebaseContext).storage;
+  const { applicationDeadline, cycleName } = useRushConfig();
 
   const [showFailureNotif, setFailureNotif] = useState(false);
   const [resumeAdded, setResumeAdded] = useState(false);
@@ -47,16 +49,16 @@ export default function Application(props: {
   }, [props.user]);
 
   useEffect(() => {
-    if (new Date() > new Date(2026, 4, 6, 7) && !props.readonly) {
+    if (new Date() > new Date(applicationDeadline) && !props.readonly) {
       Swal.fire({
         icon: "error",
         title: "Applications are closed!",
-        text: "Applications for Spring 2026 are closed.",
+        text: `Applications for ${cycleName} are closed.`,
       }).then(() => {
         window.location.href = "https://ktpnu.com";
       });
     }
-  }, [props.readonly]);
+  }, [props.readonly, applicationDeadline, cycleName]);
 
   useEffect(() => {
     if (props.userEntry.fullName) {
@@ -291,7 +293,7 @@ export default function Application(props: {
                 <div className="md:grid md:grid-cols-3 md:gap-6">
                   <div className="md:col-span-3">
                     <h1 className="text-lg font-bold text-blue-900">
-                      Welcome to KTP's Spring 2026 Rush Application!
+                      Welcome to KTP's {cycleName} Rush Application!
                     </h1>
                     <p className="mt-3 text-sm text-gray-700">
                       We are Northwestern's premiere pre-professional technical fraternity and offer the best opportunities for students pursuing tech careers. We look forward to getting to know you and potentially welcoming you to our organization.

@@ -1,5 +1,8 @@
 {
   "rules": {
+    "rush_config": {
+      ".read": true
+    },
     "rush_users": {
       ".read":"root.child('rush_users').child(auth.uid).child('admin').val() === true || root.child('rush_users').child(auth.uid).child('readonly').val() === true",
       ".write":"root.child('rush_users').child(auth.uid).child('admin').val() === true",
