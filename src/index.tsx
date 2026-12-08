@@ -31,6 +31,7 @@ import Footer from "@framework/Footer";
 const PortalContainer = lazy(() => import("@portal/PortalContainer"));
 const Login = lazy(() => import("@login/Login"));
 const DelibPortal = lazy(() => import("@delib/DelibPortal"));
+const VoteRound = lazy(() => import("@delib/VoteRound"));
 
 const firebaseConfig = {
   apiKey: "AIzaSyDbjH0UAEJRoOzFKhj9mcuTEeAFtPfilnw",
@@ -51,6 +52,8 @@ const functions = getFunctions(app);
 
 const provider = new GoogleAuthProvider();
 provider.addScope("https://www.googleapis.com/auth/userinfo.profile");
+// Prefer Northwestern Google accounts for rush + delibs voting.
+provider.setCustomParameters({ hd: "u.northwestern.edu" });
 
 if (window.location.hostname === "localhost") {
   connectDatabaseEmulator(database, "localhost", 9000);
@@ -109,6 +112,15 @@ function Full() {
                   </>
                 }
               />
+              <Route
+                path="/vote/:roundId"
+                element={
+                  <>
+                    <CheckLogin setUser={setUser} delibs={true} />
+                    <VoteRound user={user} />
+                  </>
+                }
+              />
               <Route path="/*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
@@ -119,6 +131,6 @@ function Full() {
 }
 
 const root = ReactDOM.createRoot(
-  document.getElementById("root") as HTMLElement,
+  document.getElementById("root") as HTMLElement
 );
 root.render(<Full />);

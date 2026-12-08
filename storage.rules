@@ -2,13 +2,23 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     match /rush_resumes/{objName} {
-      allow read: if true;
-      allow write: if request.resource.size < 10 * 1024 * 1024 && objName.matches("^" + request.auth.uid + ".pdf$") || objName.matches("^" + request.auth.uid + ".PDF$");
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+        && request.resource.size < 10 * 1024 * 1024
+        && (objName.matches("^" + request.auth.uid + "\\.pdf$")
+          || objName.matches("^" + request.auth.uid + "\\.PDF$"));
     }
 
     match /rush_pfps/{objName} {
-      allow read: if true;
-      allow write: if request.resource.size < 10 * 1024 * 1024 && (objName.matches("^" + request.auth.uid + ".png$") || objName.matches("^" + request.auth.uid + ".PNG$") || objName.matches("^" + request.auth.uid + ".jpg$") || objName.matches("^" + request.auth.uid + ".JPG$")  || objName.matches("^" + request.auth.uid + ".jpeg$") || objName.matches("^" + request.auth.uid + ".JPEG$"));
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+        && request.resource.size < 10 * 1024 * 1024
+        && (objName.matches("^" + request.auth.uid + "\\.png$")
+          || objName.matches("^" + request.auth.uid + "\\.PNG$")
+          || objName.matches("^" + request.auth.uid + "\\.jpg$")
+          || objName.matches("^" + request.auth.uid + "\\.JPG$")
+          || objName.matches("^" + request.auth.uid + "\\.jpeg$")
+          || objName.matches("^" + request.auth.uid + "\\.JPEG$"));
     }
   }
 }
