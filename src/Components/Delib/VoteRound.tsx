@@ -1,6 +1,5 @@
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { signOut } from "firebase/auth";
 import { child, get, onValue, ref, set } from "firebase/database";
 import { FirebaseContext } from "@framework/FirebaseContext";
 import Swal from "sweetalert2";
@@ -12,49 +11,45 @@ import {
 } from "@delib/delibRounds";
 import { emailKey, isNorthwesternEmail } from "@delib/voterAccess";
 import StarIcon from "@delib/StarIcon";
+import ApplicantDetails from "@delib/ApplicantDetails";
+import PortalNav from "@framework/PortalNav";
+import { ROLE_TABS, useRole } from "@framework/roles";
+import { CheckCircleIcon } from "@heroicons/react/20/solid";
 
-type Applicant = {
-  uid: string;
-  fullName: string;
-  major?: string;
-  grade?: string;
-  PfpURL?: string;
-};
-
-const DEFAULT_STARS = 3;
+type Applicant = ProfileType & { uid: string };
+type Vote = { stars: number; note?: string };
 
 const STAR_THEME: Record<number, { fill: string; empty: string }> = {
-  1: { fill: "#ef4444", empty: "#fecaca" }, // red
-  2: { fill: "#f97316", empty: "#fed7aa" }, // orange
-  3: { fill: "#eab308", empty: "#fef08a" }, // yellow
-  4: { fill: "#38bdf8", empty: "#bae6fd" }, // light blue
-  5: { fill: "#39ff14", empty: "#bbf7d0" }, // neon green
+  0: { fill: "#e5e7eb", empty: "#e5e7eb" },
+  1: { fill: "#ef4444", empty: "#fecaca" },
+  2: { fill: "#f97316", empty: "#fed7aa" },
+  3: { fill: "#eab308", empty: "#fef08a" },
+  4: { fill: "#38bdf8", empty: "#bae6fd" },
+  5: { fill: "#39ff14", empty: "#bbf7d0" },
 };
 
 function StarPicker(props: {
   value: number;
   onChange: (stars: number) => void;
-  disabled?: boolean;
 }) {
-  const theme = STAR_THEME[props.value] || STAR_THEME[DEFAULT_STARS];
+  const theme = STAR_THEME[props.value];
   return (
-    <div className="flex shrink-0 items-center gap-0.5">
+    <div className="flex items-center gap-1">
       {[1, 2, 3, 4, 5].map((n) => {
         const active = n <= props.value;
         return (
           <button
             key={n}
             type="button"
-            disabled={props.disabled}
             onClick={() => props.onChange(n)}
-            className="flex h-8 w-8 items-center justify-center rounded-md transition hover:opacity-90 disabled:opacity-60"
+            className="flex h-10 w-10 items-center justify-center rounded-md transition hover:opacity-90"
             style={{
               backgroundColor: active ? theme.fill : theme.empty,
               color: active ? "#111827" : "#9ca3af",
             }}
             aria-label={`${n} star${n === 1 ? "" : "s"}`}
           >
-            <StarIcon className="h-4 w-4" />
+            <StarIcon className="h-5 w-5" />
           </button>
         );
       })}
@@ -62,20 +57,67 @@ function StarPicker(props: {
   );
 }
 
+function VotePanel(props: {
+  applicant: Applicant;
+  vote?: Vote;
+  onSubmit: (vote: Vote) => Promise<boolean>;
+}) {
+  const [stars, setStars] = useState(props.vote?.stars || 0);
+  const [note, setNote] = useState(props.vote?.note || "");
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  return (
+    <form
+      className="flex w-80 shrink-0 flex-col gap-4 border-l border-[#c4b4d8] bg-white p-5"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setSaving(true);
+        const ok = await props.onSubmit({ stars, note: note.trim() });
+        setSaving(false);
+        if (!ok) return;
+        setSaved(true);
+        setTimeout(() => setSaved(false), 1500);
+      }}
+    >
+      <h2 className="text-lg font-bold">{props.applicant.fullName}</h2>
+      <StarPicker value={stars} onChange={setStars} />
+      <textarea
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        rows={8}
+        maxLength={500}
+        placeholder="Brief justification"
+        className="block w-full rounded-md border-[#c4b4d8] text-sm focus:border-[#4e2a84] focus:ring-[#4e2a84]"
+      />
+      <button
+        type="submit"
+        disabled={!stars || saving}
+        className={`rounded-md px-4 py-2 text-sm font-semibold text-white transition-colors disabled:opacity-50 ${
+          saved ? "bg-green-600" : "bg-[#4e2a84]"
+        }`}
+      >
+        {saved ? "Saved" : props.vote ? "Update vote" : "Submit vote"}
+      </button>
+    </form>
+  );
+}
+
 export default function VoteRound(props: { user: any }) {
   const { roundId } = useParams();
   const navigate = useNavigate();
-  const { auth, database } = useContext(FirebaseContext);
+  const { database } = useContext(FirebaseContext);
+  const role = useRole(props.user);
   const round = getDelibRound(roundId);
   const voterKey = emailKey((props.user?.email || "").trim().toLowerCase());
   const [applicants, setApplicants] = useState<Applicant[]>([]);
-  const [myVotes, setMyVotes] = useState<Record<string, number>>({});
-  const [votesReady, setVotesReady] = useState(false);
+  const [myVotes, setMyVotes] = useState<Record<string, Vote>>({});
   const [canVote, setCanVote] = useState(false);
   const [denyReason, setDenyReason] = useState<string | null>(null);
   const [unlocked, setUnlocked] = useState(false);
-  const [saving, setSaving] = useState<string | null>(null);
-
+  const [published, setPublished] = useState<Record<string, boolean>>({});
+  const [search, setSearch] = useState("");
+  const [selectedUid, setSelectedUid] = useState<string | null>(null);
   useEffect(() => {
     if (!props.user || !roundId || !round || !voterKey) return undefined;
 
@@ -120,6 +162,7 @@ export default function VoteRound(props: { user: any }) {
       DELIB_ROUNDS.forEach((r) => {
         published[r.id] = !!data[r.id]?.published;
       });
+      setPublished(published);
       setUnlocked(isRoundUnlocked(roundId, published));
     });
 
@@ -127,31 +170,15 @@ export default function VoteRound(props: { user: any }) {
       const users = snap.val() || {};
       const list: Applicant[] = Object.keys(users)
         .filter((uid) => isInDelibRound(users[uid], roundId))
-        .map((uid) => {
-          const u = users[uid];
-          return {
-            uid,
-            fullName: u.fullName,
-            major: u.major,
-            grade: u.grade,
-            PfpURL: u.PfpURL,
-          };
-        });
+        .map((uid) => ({ ...users[uid], uid }));
       list.sort((a, b) => a.fullName.localeCompare(b.fullName));
       setApplicants(list);
     });
 
-    // Key votes by NU email so each person gets exactly one ballot (not per auth uid).
     const votesUnsub = onValue(
       child(ref(database), `delib_votes/${roundId}/${voterKey}`),
       (snap) => {
-        const votes = snap.val() || {};
-        const mapped: Record<string, number> = {};
-        Object.keys(votes).forEach((applicantUid) => {
-          mapped[applicantUid] = Number(votes[applicantUid].stars) || 0;
-        });
-        setMyVotes(mapped);
-        setVotesReady(true);
+        setMyVotes(snap.val() || {});
       }
     );
 
@@ -163,58 +190,43 @@ export default function VoteRound(props: { user: any }) {
     };
   }, [database, props.user, round, roundId, voterKey]);
 
-  // Persist default 3★ for anyone not yet rated (overwrite only).
-  useEffect(() => {
-    if (!props.user || !roundId || !voterKey || !canVote || !unlocked || !votesReady)
-      return;
-    const missing = applicants.filter((a) => !(myVotes[a.uid] > 0));
-    if (missing.length === 0) return;
-
-    missing.forEach((a) => {
-      set(
-        child(ref(database), `delib_votes/${roundId}/${voterKey}/${a.uid}`),
-        { stars: DEFAULT_STARS, updatedAt: Date.now() }
-      ).catch(() => {});
-    });
-  }, [
-    applicants,
-    canVote,
-    database,
-    myVotes,
-    props.user,
-    roundId,
-    unlocked,
-    votesReady,
-    voterKey,
-  ]);
-
-  const ratedCount = useMemo(
-    () => applicants.filter((a) => (myVotes[a.uid] || 0) > 0).length,
-    [applicants, myVotes]
+  const selected = applicants.find((a) => a.uid === selectedUid);
+  const visible = applicants.filter((a) =>
+    a.fullName.toLowerCase().includes(search.trim().toLowerCase())
   );
 
-  async function saveVote(applicantUid: string, stars: number) {
-    if (!props.user || !roundId || !voterKey || !canVote || !unlocked) return;
-    const next = Math.min(5, Math.max(1, Math.round(stars)));
-    setSaving(applicantUid);
+  async function saveVote(applicantUid: string, vote: Vote) {
     try {
       await set(
         child(
           ref(database),
           `delib_votes/${roundId}/${voterKey}/${applicantUid}`
         ),
-        { stars: next, updatedAt: Date.now() }
+        { ...vote, updatedAt: Date.now() }
       );
+      return true;
     } catch (e: any) {
       Swal.fire({
         icon: "error",
         title: "Could not save vote",
         text: e?.message || "Check your permissions and try again.",
       });
-    } finally {
-      setSaving(null);
+      return false;
     }
   }
+
+  useEffect(() => {
+    if (roundId || !props.user) return;
+    get(child(ref(database), "delib_rounds")).then((snap) => {
+      const rounds = snap.val() || {};
+      const open =
+        DELIB_ROUNDS.find((r) => !rounds[r.id]?.published) ||
+        DELIB_ROUNDS[DELIB_ROUNDS.length - 1];
+      navigate(`/vote/${open.id}`, { replace: true });
+    });
+  }, [database, navigate, props.user, roundId]);
+
+  if (!roundId) return null;
 
   if (!round) {
     return (
@@ -224,92 +236,123 @@ export default function VoteRound(props: { user: any }) {
     );
   }
 
+  const field =
+    "block w-full rounded-md border-[#c4b4d8] py-1.5 text-sm focus:border-[#4e2a84] focus:ring-[#4e2a84]";
+  const notice = !unlocked
+    ? "This round unlocks after the previous round’s results are published."
+    : denyReason;
+
   return (
-    <div className="min-h-screen bg-[#f7f3fb] text-[#211235]">
-      <header className="border-b border-[#c4b4d8] bg-white">
-        <div className="mx-auto max-w-3xl px-4 py-4 sm:px-6">
+    <div className="flex h-screen flex-col bg-[#f7f3fb] text-[#211235]">
+      <PortalNav
+        tabs={ROLE_TABS[role === "admin" ? "admin" : "voter"]}
+        active="vote"
+        onSelect={(key) => key === "delibs" && navigate("/delibs")}
+        email={props.user?.email}
+      />
+      <div className="flex min-h-0 flex-1">
+      <aside className="flex w-80 shrink-0 flex-col border-r border-[#c4b4d8] bg-white">
+        <div className="space-y-2 border-b border-[#c4b4d8] p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-[#4e2a84]">
-            Deliberations vote
+            Voting
           </p>
-          <h1 className="mt-0.5 text-2xl font-bold tracking-tight sm:text-3xl">
-            {round.name}
-          </h1>
-          <p className="mt-1 text-sm text-[#5c4a72]">
-            Rate each applicant 1–5 stars (default 3). Progress: {ratedCount}/
-            {applicants.length}
-          </p>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-3xl px-4 py-4 sm:px-6">
-        {!unlocked && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            This round unlocks after the previous round’s results are published.
-          </div>
-        )}
-
-        {denyReason && (
-          <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            {denyReason}
-          </div>
-        )}
-
-        <ul className="mt-3 space-y-2">
-          {unlocked &&
-            canVote &&
-            applicants.map((a) => {
-              const stars = myVotes[a.uid] || DEFAULT_STARS;
+          <select
+            value={roundId}
+            onChange={(e) => {
+              setSelectedUid(null);
+              navigate(`/vote/${e.target.value}`);
+            }}
+            className={field}
+          >
+            {DELIB_ROUNDS.map((r) => {
+              const open = isRoundUnlocked(r.id, published);
               return (
-                <li
-                  key={a.uid}
-                  className="rounded-xl border border-[#c4b4d8] bg-white px-3.5 py-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <img
-                      src={
-                        a.PfpURL ||
-                        "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Windows_10_Default_Profile_Picture.svg/1200px-Windows_10_Default_Profile_Picture.svg.png"
-                      }
-                      alt=""
-                      className="h-10 w-10 shrink-0 rounded-full object-cover"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold leading-tight text-[#211235]">
-                        {a.fullName}
-                      </p>
-                      <p className="truncate text-xs leading-snug text-[#5c4a72]">
-                        {[a.major, a.grade].filter(Boolean).join(" · ") || "—"}
-                      </p>
-                    </div>
-                    <StarPicker
-                      value={stars}
-                      disabled={saving === a.uid}
-                      onChange={(next) => saveVote(a.uid, next)}
-                    />
-                  </div>
-                </li>
+                <option key={r.id} value={r.id} disabled={!open}>
+                  {r.name}
+                  {!open ? " (locked)" : published[r.id] ? " (published)" : ""}
+                </option>
               );
             })}
-        </ul>
-
-        {unlocked && canVote && applicants.length === 0 && (
-          <p className="mt-8 text-center text-sm text-[#5c4a72]">
-            No applicants in this round yet.
-          </p>
-        )}
-
-        <div className="mt-6 text-center">
-          <button
-            type="button"
-            onClick={() =>
-              signOut(auth).then(() => navigate("/login#delibs", { replace: true }))
-            }
-            className="text-sm font-medium text-[#4e2a84] underline"
-          >
-            Sign out
-          </button>
+          </select>
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search"
+            className={field}
+          />
         </div>
-      </main>
+        <ul className="flex-1 overflow-y-auto">
+          {unlocked &&
+            canVote &&
+            visible.map((a) => (
+              <li key={a.uid}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedUid(a.uid)}
+                  className={`flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-[#f7f3fb] ${
+                    a.uid === selectedUid ? "bg-[#ede5f7]" : ""
+                  }`}
+                >
+                  <img
+                    src={
+                      a.PfpURL ||
+                      "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Windows_10_Default_Profile_Picture.svg/1200px-Windows_10_Default_Profile_Picture.svg.png"
+                    }
+                    alt=""
+                    className="h-9 w-9 shrink-0 rounded-full object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">
+                      {a.fullName}
+                    </p>
+                    <p className="truncate text-xs text-[#5c4a72]">
+                      {[a.major, a.grade].filter(Boolean).join(" · ") || "—"}
+                    </p>
+                  </div>
+                  {myVotes[a.uid] && (
+                    <CheckCircleIcon className="h-5 w-5 shrink-0 text-green-600" />
+                  )}
+                </button>
+              </li>
+            ))}
+        </ul>
+      </aside>
+
+      {notice || !selected ? (
+        <main className="flex-1 p-6">
+          {notice ? (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              {notice}
+            </div>
+          ) : (
+            <p className="mt-8 text-center text-sm text-[#5c4a72]">
+              {applicants.length
+                ? "Select an applicant."
+                : "No applicants in this round yet."}
+            </p>
+          )}
+        </main>
+      ) : (
+        <>
+          <main className="flex-1 overflow-y-auto bg-white">
+            <ApplicantDetails
+              isAdmin={false}
+              user={selected}
+              uid={selected.uid}
+              database={null}
+              swapTech={null}
+            />
+          </main>
+          <VotePanel
+            key={selected.uid}
+            applicant={selected}
+            vote={myVotes[selected.uid]}
+            onSubmit={(vote) => saveVote(selected.uid, vote)}
+          />
+        </>
+      )}
+      </div>
     </div>
   );
 }
