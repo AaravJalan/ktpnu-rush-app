@@ -88,47 +88,49 @@ function Full() {
     <FirebaseContext.Provider
       value={{ auth, database, storage, functions, provider }}
     >
-      <Router>
-        <Suspense fallback={<RouteFallback />}>
-          <Routes>
-            <Route
-              path="/"
-              element={
-                <>
-                  <CheckLogin setUser={setUser} delibs={false} />
-                  <PortalContainer user={user} />
-                  <Footer />
-                </>
-              }
-            />
-            <Route path="/login" element={<Login />} />
-            <Route
-              path="/delibs"
-              element={
-                <>
-                  <CheckLogin setUser={setUser} delibs={true} />
-                  <DelibPortal user={user} />
-                </>
-              }
-            />
-            <Route
-              path="/vote/:roundId"
-              element={
-                <>
-                  <CheckLogin setUser={setUser} delibs={true} />
-                  <VoteRound user={user} />
-                </>
-              }
-            />
-            <Route path="/*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
-      </Router>
+      <RushConfigContext.Provider value={rushConfig}>
+        <Router>
+          <Suspense fallback={<RouteFallback />}>
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <>
+                    <CheckLogin setUser={setUser} delibs={false} />
+                    <PortalContainer user={user} />
+                    <Footer />
+                  </>
+                }
+              />
+              <Route path="/login" element={<Login />} />
+              <Route
+                path="/delibs"
+                element={
+                  <>
+                    <CheckLogin setUser={setUser} delibs={true} />
+                    <DelibPortal user={user} />
+                  </>
+                }
+              />
+              <Route
+                path="/vote/:roundId"
+                element={
+                  <>
+                    <CheckLogin setUser={setUser} delibs={true} />
+                    <VoteRound user={user} />
+                  </>
+                }
+              />
+              <Route path="/*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </Router>
+      </RushConfigContext.Provider>
     </FirebaseContext.Provider>
   );
 }
 
 const root = ReactDOM.createRoot(
-  document.getElementById("root") as HTMLElement,
+  document.getElementById("root") as HTMLElement
 );
 root.render(<Full />);

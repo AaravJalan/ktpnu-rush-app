@@ -18,7 +18,7 @@ import {
 import { Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline";
 import Logo from "@images/Logo.png";
 import { FirebaseContext } from "@framework/FirebaseContext";
-import { RUSH_CONFIG } from "@/config/rushConfig";
+import { useRushConfig } from "@framework/RushConfigContext";
 import {
   DELIB_ROUNDS,
   StarScore,
@@ -52,6 +52,7 @@ function classNames(...classes: string[]) {
 
 export default function DelibPortal(props: { user: any }) {
   const { auth, database, functions } = useContext(FirebaseContext);
+  const { vpTechContact } = useRushConfig();
   const navigate = useNavigate();
   const swalReact = withReactContent(Swal);
   //@ts-ignore
@@ -141,7 +142,7 @@ export default function DelibPortal(props: { user: any }) {
           Swal.fire({
             icon: "error",
             title: "You do not have permission to view this page",
-            text: `Contact ${RUSH_CONFIG.vpTechContact} if you believe this is in error`,
+            text: `Contact ${vpTechContact} if you believe this is in error`,
           });
         }
       }
