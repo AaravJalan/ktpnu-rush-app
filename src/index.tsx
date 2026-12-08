@@ -32,14 +32,14 @@ const Login = lazy(() => import("@login/Login"));
 const DelibPortal = lazy(() => import("@delib/DelibPortal"));
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBQDOEtzaF6scLyRpJN9doutxYNaZyuHNc",
-  authDomain: "rush.ktpnu.com",
-  databaseURL: "https://rush-ktp-default-rtdb.firebaseio.com",
-  projectId: "rush-ktp",
-  storageBucket: "rush-ktp.appspot.com",
-  messagingSenderId: "801440217518",
-  appId: "1:801440217518:web:e38305fb52e27b7b66f03f",
-  measurementId: "G-YK29FJ5ZLY",
+  apiKey: "AIzaSyDbjH0UAEJRoOzFKhj9mcuTEeAFtPfilnw",
+  authDomain: "rush-ktp-903f6.firebaseapp.com",
+  databaseURL: "https://rush-ktp-903f6-default-rtdb.firebaseio.com",
+  projectId: "rush-ktp-903f6",
+  storageBucket: "rush-ktp-903f6.firebasestorage.app",
+  messagingSenderId: "1089236314127",
+  appId: "1:1089236314127:web:7db4ff08e64c1034565b7a",
+  measurementId: "G-55LKJL5MY3",
 };
 
 const app = initializeApp(firebaseConfig);
