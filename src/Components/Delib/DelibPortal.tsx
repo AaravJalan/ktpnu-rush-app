@@ -1,6 +1,5 @@
-import { Fragment, useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Disclosure, Menu, Transition } from "@headlessui/react";
 import { signOut } from "firebase/auth";
 import { update, child, ref, onValue, set, get } from "firebase/database";
 import { httpsCallable } from "firebase/functions";
@@ -15,8 +14,8 @@ import {
   ExclamationTriangleIcon,
   QrCodeIcon,
 } from "@heroicons/react/20/solid";
-import { Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline";
-import Logo from "@images/Logo.png";
+import PortalNav from "@framework/PortalNav";
+import { ROLE_TABS } from "@framework/roles";
 import { FirebaseContext } from "@framework/FirebaseContext";
 import { useRushConfig } from "@framework/RushConfigContext";
 import {
@@ -31,14 +30,11 @@ import {
 } from "@delib/delibRounds";
 import StarIcon from "@delib/StarIcon";
 import {
+  emailKey,
   isNorthwesternEmail,
   isGoogleSignedIn,
 } from "@delib/voterAccess";
 
-const navigation = [
-  { name: "Deliberations", href: "#", current: true },
-];
-const userNavigation = [{ name: "Sign out", href: "#" }];
 const tabs = [
   { name: "All Applicants", href: "#", count: "84", current: true },
   { name: "Under Consideration", href: "#", count: "84", current: false },
@@ -96,10 +92,19 @@ export default function DelibPortal(props: { user: any }) {
     }
 
     get(child(ref(database), `rush_users/${props.user.uid}`))
-      .then((snap) => {
+      .then(async (snap) => {
         if (cancelled) return;
         const currUser: ProfileType | null = snap.val();
         const allowed = !!currUser?.admin;
+        if (!allowed) {
+          const member = await get(
+            child(ref(database), `ktp_member_emails/${emailKey(props.user.email)}`)
+          );
+          if (member.val() === true) {
+            if (!cancelled) navigate("/vote", { replace: true });
+            return;
+          }
+        }
         setIsAdmin(allowed);
         setHasPortalAccess(allowed);
         if (currUser?.PfpURL) {
@@ -171,7 +176,7 @@ export default function DelibPortal(props: { user: any }) {
       metaUnsub();
       votesUnsub();
     };
-  }, [database, props.user]);
+  }, [database, props.user, hasPortalAccess]);
 
   const roundScores = scoresByRound[activeRoundId] || {};
   const aggregateScores = useMemo(
@@ -571,180 +576,26 @@ export default function DelibPortal(props: { user: any }) {
   return (
     <>
       <div className="min-h-screen flex flex-col bg-[#f7f3fb] text-[#211235]">
-        {/* Navbar */}
-        <Disclosure as="nav" className="bg-[#30194d]">
-          {({ open }) => (
-            <>
-              <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div className="relative flex h-16 items-center justify-between border-b border-[#a18aba66]">
-                  <div className="flex items-center relative">
-                    <div className="flex relative top-1">
-                      <img className="h-8 w-auto brightness-0 invert" src={Logo} alt="KTP NU" />
-                    </div>
-
-                    {/* Links section */}
-                    <div className="hidden lg:ml-10 lg:block">
-                      <div className="flex space-x-4">
-                        {navigation.map((item) => (
-                          <a
-                            key={item.name}
-                            href={item.href}
-                            className={classNames(
-                              item.current
-                                ? "bg-[#4e2a84] text-white"
-                                : "text-[#d3c6e4] hover:text-white",
-                              "rounded-md px-3 py-2 text-sm font-medium"
-                            )}
-                            aria-current={item.current ? "page" : undefined}
-                          >
-                            {item.name}
-                          </a>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-1 justify-center px-2 lg:ml-6 lg:justify-end">
-                    {/* Search section */}
-                    <div className="w-full max-w-lg lg:max-w-xs">
-                      <label htmlFor="search" className="sr-only">
-                        Search
-                      </label>
-                      <div className="relative text-blue-300 focus-within:text-blue-500">
-                        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                          <MagnifyingGlassIcon
-                            className="h-5 w-5"
-                            aria-hidden="true"
-                          />
-                        </div>
-                        <input
-                          id="search"
-                          className="block w-full rounded-md border-0 bg-white py-1.5 pl-10 pr-3 text-gray-900 ring-1 ring-inset ring-blue-200 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6"
-                          placeholder="Search Rushees"
-                          type="search"
-                          name="search"
-                          autoCorrect="off"
-                          onChange={(e) => {
-                            setCurrSearch(e.target.value);
-                          }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex lg:hidden">
-                    {/* Mobile menu button */}
-                    <Disclosure.Button className="inline-flex items-center justify-center rounded-md bg-blue-50 p-2 text-blue-400 hover:bg-blue-100 hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-blue-50">
-                      <span className="sr-only">Open main menu</span>
-                      {open ? (
-                        <XMarkIcon
-                          className="block h-6 w-6"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <Bars3Icon
-                          className="block h-6 w-6"
-                          aria-hidden="true"
-                        />
-                      )}
-                    </Disclosure.Button>
-                  </div>
-
-                  {/* Actions section */}
-                  <div className="hidden lg:ml-4 lg:block">
-                    <div className="flex items-center">
-                      {/* Profile dropdown */}
-                      <Menu as="div" className="relative ml-3 flex-shrink-0">
-                        <div>
-                          <Menu.Button className="flex rounded-full bg-blue-50 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-blue-50">
-                            <span className="sr-only">Open user menu</span>
-                            <img
-                              className="h-8 w-8 rounded-full object-cover"
-                              src={profPicImg || DEFAULT_PFP}
-                              onError={(e) => {
-                                e.currentTarget.src = DEFAULT_PFP;
-                              }}
-                              alt=""
-                            />
-                          </Menu.Button>
-                        </div>
-                        <Transition
-                          as={Fragment}
-                          enter="transition ease-out duration-100"
-                          enterFrom="transform opacity-0 scale-95"
-                          enterTo="transform opacity-100 scale-100"
-                          leave="transition ease-in duration-75"
-                          leaveFrom="transform opacity-100 scale-100"
-                          leaveTo="transform opacity-0 scale-95"
-                        >
-                          <Menu.Items className="absolute right-0 z-10 mt-2 w-48 origin-top-right rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
-                            {userNavigation.map((item) => (
-                              <Menu.Item key={item.name}>
-                                {({ active }) => (
-                                  <a
-                                    onClick={() =>
-                                      signOut(auth).then(
-                                        () => navigate("/login#delibs", { replace: true })
-                                      )
-                                    }
-                                    href={item.href}
-                                    className={classNames(
-                                      active ? "bg-blue-100" : "",
-                                      "block py-2 px-4 text-sm text-slate-700"
-                                    )}
-                                  >
-                                    {item.name}
-                                  </a>
-                                )}
-                              </Menu.Item>
-                            ))}
-                          </Menu.Items>
-                        </Transition>
-                      </Menu>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <Disclosure.Panel className="border-b border-blue-100 bg-blue-50 lg:hidden">
-                <div className="space-y-1 px-2 pt-2 pb-3">
-                  {navigation.map((item) => (
-                    <Disclosure.Button
-                      key={item.name}
-                      as="a"
-                      href={item.href}
-                      className={classNames(
-                        item.current
-                          ? "bg-blue-100"
-                          : "hover:bg-blue-100",
-                        "block rounded-md px-3 py-2 font-medium text-slate-900"
-                      )}
-                      aria-current={item.current ? "page" : undefined}
-                    >
-                      {item.name}
-                    </Disclosure.Button>
-                  ))}
-                </div>
-                <div className="border-t border-blue-100 pt-4 pb-3">
-                  <div className="mt-3 space-y-1 px-2">
-                    {userNavigation.map((item) => (
-                      <Disclosure.Button
-                        key={item.name}
-                        as="a"
-                        href={item.href}
-                        onClick={() =>
-                          signOut(auth).then(() => navigate("/login#delibs", { replace: true }))
-                        }
-                        className="block rounded-md py-2 px-3 text-base font-medium text-slate-900 hover:bg-blue-100"
-                      >
-                        {item.name}
-                      </Disclosure.Button>
-                    ))}
-                  </div>
-                </div>
-              </Disclosure.Panel>
-            </>
-          )}
-        </Disclosure>
+        <PortalNav
+          tabs={ROLE_TABS.admin}
+          active="delibs"
+          onSelect={(key) => key === "vote" && navigate("/vote")}
+          pfp={profPicImg}
+          email={props.user?.email}
+        >
+          <div className="relative w-full max-w-xs text-gray-400">
+            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+              <MagnifyingGlassIcon className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <input
+              className="block w-full rounded-md border-0 bg-white py-1.5 pl-10 pr-3 text-gray-900 placeholder:text-gray-400 sm:text-sm sm:leading-6"
+              placeholder="Search Rushees"
+              type="search"
+              autoCorrect="off"
+              onChange={(e) => setCurrSearch(e.target.value)}
+            />
+          </div>
+        </PortalNav>
 
         {/* Page heading */}
         <header className="bg-white border-b border-[#c4b4d8] py-8">

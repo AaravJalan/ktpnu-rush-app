@@ -113,7 +113,7 @@ function Full() {
                 }
               />
               <Route
-                path="/vote/:roundId"
+                path="/vote/:roundId?"
                 element={
                   <>
                     <CheckLogin setUser={setUser} delibs={true} />
