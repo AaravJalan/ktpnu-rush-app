@@ -3,13 +3,11 @@ import { useNavigate } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import { update, child, ref, onValue, set, get } from "firebase/database";
 import { httpsCallable } from "firebase/functions";
-import withReactContent from "sweetalert2-react-content";
 import Swal from "sweetalert2";
 import ApplicantDetails from "@delib/ApplicantDetails";
 import {
   CheckCircleIcon,
   NoSymbolIcon,
-  MagnifyingGlassIcon,
   PaperAirplaneIcon,
   ExclamationTriangleIcon,
   QrCodeIcon,
@@ -21,26 +19,16 @@ import { useRushConfig } from "@framework/RushConfigContext";
 import {
   DELIB_ROUNDS,
   StarScore,
-  aggregateScoresThrough,
-  emptyStarScore,
   getDelibRound,
   isInDelibRound,
   isRoundUnlocked,
   scoresFromRoundVotes,
 } from "@delib/delibRounds";
-import StarIcon from "@delib/StarIcon";
 import {
   emailKey,
   isNorthwesternEmail,
   isGoogleSignedIn,
 } from "@delib/voterAccess";
-
-const tabs = [
-  { name: "All Applicants", href: "#", count: "84", current: true },
-  { name: "Under Consideration", href: "#", count: "84", current: false },
-  { name: "Flagged for Review", href: "#", count: "62", current: false },
-  { name: "Dropped", href: "#", count: "62", current: false },
-];
 
 function classNames(...classes: string[]) {
   return classes.filter(Boolean).join(" ");
@@ -50,19 +38,18 @@ export default function DelibPortal(props: { user: any }) {
   const { auth, database, functions } = useContext(FirebaseContext);
   const { vpTechContact } = useRushConfig();
   const navigate = useNavigate();
-  const swalReact = withReactContent(Swal);
   //@ts-ignore
   const [userGroups, setUserGroups]: [any, any] = useState([{}, {}, {}]); //Under Consideration, flagged for review, dropped
   const [currNav, setCurrNav] = useState("All Applicants");
   const [currSearch, setCurrSearch] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
-  const [sortMode, setSortMode] = useState<"alpha" | "round" | "aggregate">(
-    "alpha"
-  );
+  const [sortMode, setSortMode] = useState<"alpha" | "round">("alpha");
   const [activeRoundId, setActiveRoundId] = useState<string>(DELIB_ROUNDS[0].id);
   const [publishedRounds, setPublishedRounds] = useState<Record<string, boolean>>(
     {}
   );
+  const [allVotes, setAllVotes] = useState<Record<string, any>>({});
+  const [selectedUid, setSelectedUid] = useState<string | null>(null);
   const [scoresByRound, setScoresByRound] = useState<
     Record<string, Record<string, StarScore>>
   >({});
@@ -164,6 +151,7 @@ export default function DelibPortal(props: { user: any }) {
 
     const votesUnsub = onValue(child(ref(database), "delib_votes"), (snap) => {
       const all = snap.val() || {};
+      setAllVotes(all);
       const next: Record<string, Record<string, StarScore>> = {};
       DELIB_ROUNDS.forEach((r) => {
         next[r.id] = scoresFromRoundVotes(all[r.id] || {});
@@ -179,11 +167,6 @@ export default function DelibPortal(props: { user: any }) {
   }, [database, props.user, hasPortalAccess]);
 
   const roundScores = scoresByRound[activeRoundId] || {};
-  const aggregateScores = useMemo(
-    () => aggregateScoresThrough(scoresByRound, activeRoundId),
-    [scoresByRound, activeRoundId]
-  );
-
   function setUsers(users: any) {
     var dropped: any = {};
     var flagged: any = {};
@@ -360,10 +343,6 @@ export default function DelibPortal(props: { user: any }) {
     }
   }
 
-  function handleGroupChange(e: any) {
-    setCurrNav(e.target.value);
-  }
-
   function sortUIDsAlphabetically(user_dict: { [key: string]: ProfileType }) {
     return Object.keys(user_dict).sort((a, b) => {
       const userA: ProfileType = user_dict[a];
@@ -395,8 +374,8 @@ export default function DelibPortal(props: { user: any }) {
     scores: Record<string, StarScore>
   ) {
     return Object.keys(user_dict).sort((a, b) => {
-      const scoreA = scores[a]?.sum ?? -1;
-      const scoreB = scores[b]?.sum ?? -1;
+      const scoreA = scores[a]?.avg ?? -1;
+      const scoreB = scores[b]?.avg ?? -1;
       if (scoreB !== scoreA) return scoreB - scoreA;
       return (user_dict[a].fullName || "").localeCompare(
         user_dict[b].fullName || ""
@@ -489,58 +468,61 @@ export default function DelibPortal(props: { user: any }) {
 
   function sortedUids() {
     if (sortMode === "round") return sortUIDsByScore(currGroup, roundScores);
-    if (sortMode === "aggregate")
-      return sortUIDsByScore(currGroup, aggregateScores);
     return sortUIDsAlphabetically(currGroup);
   }
 
-  function ScoreBubble(props: {
-    label: string;
-    score?: StarScore;
-    tone: "round" | "overall";
-  }) {
-    const sum = props.score?.sum ?? 0;
-    const count = props.score?.count ?? 0;
-    const filled = count > 0;
-    const isRound = props.tone === "round";
-    return (
-      <div
-        className={classNames(
-          "flex min-w-[6.75rem] flex-col items-center justify-center rounded-xl px-3 py-2.5 ring-1",
-          isRound
-            ? "bg-[#efe8f6] ring-[#c4b4d8]"
-            : "bg-white ring-[#d8cce6]"
-        )}
-      >
-        <span
-          className={classNames(
-            "text-[10px] font-semibold uppercase tracking-wide",
-            isRound ? "text-[#4e2a84]" : "text-[#7c6b94]"
-          )}
-        >
-          {props.label}
-        </span>
-        <span
-          className={classNames(
-            "mt-1 flex items-baseline gap-1.5 tabular-nums",
-            isRound ? "text-[#4e2a84]" : "text-[#5c4a72]"
-          )}
-        >
-          <span className="inline-flex items-center gap-1 text-lg font-bold leading-none">
-            <StarIcon
-              className="h-5 w-5"
-              style={{
-                color: filled ? (isRound ? "#4e2a84" : "#7c6b94") : "#c4b4d8",
-              }}
-            />
-            {filled ? sum : "—"}
-          </span>
-          {filled ? (
-            <span className="text-xs font-medium opacity-60">×{count}</span>
-          ) : null}
-        </span>
-      </div>
-    );
+  function confirmPublish() {
+    // Only block on flagged people in the *current* voting round.
+    if (Object.keys(roundGroups[1]).length !== 0) {
+      const names = Object.values(roundGroups[1])
+        .map((u: any) => u.fullName)
+        .filter(Boolean)
+        .join(", ");
+      Swal.fire({
+        icon: "error",
+        title: "Not all applicants have been reviewed",
+        text: names
+          ? `Still flagged: ${names}`
+          : "Cannot publish results with applicants flagged for review",
+      });
+      return;
+    }
+    const isLocal =
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1";
+    const activeRound = getDelibRound(activeRoundId);
+    const confirmLabel =
+      activeRound?.publishLabel || "Coffee Chats";
+    Swal.fire({
+      icon: "warning",
+      title: `Publish ${activeRound?.name || "round"}`,
+      showCancelButton: true,
+      confirmButtonText: isLocal
+        ? "Publish (no emails)"
+        : "Publish without emails",
+      showDenyButton: !isLocal,
+      denyButtonText: "Publish + email rushees",
+      html:
+        `<p style="margin-bottom:10px;">Advances under-consideration applicants in <strong>${activeRound?.name || "this round"}</strong> and finalizes pending drops. Type <strong>${confirmLabel}</strong> to confirm:</p>` +
+        (isLocal
+          ? '<p style="color:#5c4a72;font-size:13px;">Localhost dry run — emails are never sent.</p>'
+          : '<p style="color:#5c4a72;font-size:13px;">Mock / fake_* applicants are never emailed.</p>'),
+      input: "text",
+      inputPlaceholder: confirmLabel,
+      inputValue: "",
+    }).then((res) => {
+      if (!res.isConfirmed && !res.isDenied) return;
+      if (res.value !== confirmLabel) {
+        Swal.fire({
+          icon: "error",
+          title: "Confirmation did not match",
+          text: `Type exactly: ${confirmLabel}`,
+        });
+        return;
+      }
+      // Default / Confirm = no emails. Deny (prod only) = send emails.
+      publishResults(activeRoundId, !res.isDenied);
+    });
   }
 
   if (props.user && !adminChecked) {
@@ -573,505 +555,283 @@ export default function DelibPortal(props: { user: any }) {
     );
   }
 
+  const allUsers = { ...userGroups[0], ...userGroups[1], ...userGroups[2] };
+  const selected: ProfileType | undefined = selectedUid
+    ? allUsers[selectedUid]
+    : undefined;
+  const evaluations = selectedUid
+    ? Object.entries(allVotes[activeRoundId] || {})
+        .filter(([, votes]: any) => votes?.[selectedUid]?.stars)
+        .map(([voterKey, votes]: any) => ({
+          email: voterKey.replace(/,/g, "."),
+          ...votes[selectedUid],
+        }))
+    : [];
+  const statusIcon = (uid: string) =>
+    uid in userGroups[0] ? (
+      <CheckCircleIcon className="h-4 w-4 shrink-0 text-green-500" />
+    ) : uid in userGroups[1] ? (
+      <ExclamationTriangleIcon className="h-4 w-4 shrink-0 text-yellow-500" />
+    ) : (
+      <NoSymbolIcon className="h-4 w-4 shrink-0 text-red-500" />
+    );
+  const setStatus = (
+    uid: string,
+    to: "notDropped" | "flagged" | "dropped"
+  ) => {
+    update(
+      child(ref(database), "rush_users/" + uid),
+      to === "dropped"
+        ? { flagged: false, pending_drop: true }
+        : { flagged: to === "flagged", dropped: false, pending_drop: false }
+    );
+    moveGroups(uid, allUsers[uid], to);
+  };
+  const filters = [
+    ["All Applicants", Object.keys(roundGroups[0]).length + Object.keys(roundGroups[1]).length + Object.keys(roundGroups[2]).length],
+    ["Under Consideration", Object.keys(roundGroups[0]).length],
+    ["Flagged for Review", Object.keys(roundGroups[1]).length],
+    ["Dropped", Object.keys(roundGroups[2]).length],
+  ];
+  const field =
+    "block w-full rounded-md border-[#c4b4d8] py-1.5 text-sm focus:border-[#4e2a84] focus:ring-[#4e2a84]";
+
   return (
-    <>
-      <div className="min-h-screen flex flex-col bg-[#f7f3fb] text-[#211235]">
-        <PortalNav
-          tabs={ROLE_TABS.admin}
-          active="delibs"
-          onSelect={(key) => key === "vote" && navigate("/vote")}
-          pfp={profPicImg}
-          email={props.user?.email}
-        >
-          <div className="relative w-full max-w-xs text-gray-400">
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-              <MagnifyingGlassIcon className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <input
-              className="block w-full rounded-md border-0 bg-white py-1.5 pl-10 pr-3 text-gray-900 placeholder:text-gray-400 sm:text-sm sm:leading-6"
-              placeholder="Search Rushees"
-              type="search"
-              autoCorrect="off"
-              onChange={(e) => setCurrSearch(e.target.value)}
-            />
-          </div>
-        </PortalNav>
-
-        {/* Page heading */}
-        <header className="bg-white border-b border-[#c4b4d8] py-8">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-            <div className="min-w-0 flex-1">
-              <h1 className="mt-2 text-2xl font-bold leading-7 text-[#211235] sm:truncate sm:text-3xl sm:tracking-tight">
-                Deliberations
-              </h1>
-            </div>
-            <div className="mt-5 flex flex-wrap items-center justify-end gap-2 xl:mt-0 xl:ml-4">
-              {isAdmin && (
-                <>
-                  <button
-                    type="button"
-                    onClick={showRoundQr}
-                    className="inline-flex items-center gap-x-2 rounded-md bg-white py-2.5 px-3.5 text-sm font-semibold text-[#4e2a84] shadow-sm ring-1 ring-inset ring-[#c4b4d8] hover:bg-[#f3edf8]"
-                  >
-                    <QrCodeIcon className="-ml-0.5 h-5 w-5" aria-hidden="true" />
-                    Share / QR
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      // Only block on flagged people in the *current* voting round.
-                      if (Object.keys(roundGroups[1]).length !== 0) {
-                        const names = Object.values(roundGroups[1])
-                          .map((u: any) => u.fullName)
-                          .filter(Boolean)
-                          .join(", ");
-                        Swal.fire({
-                          icon: "error",
-                          title: "Not all applicants have been reviewed",
-                          text: names
-                            ? `Still flagged: ${names}`
-                            : "Cannot publish results with applicants flagged for review",
-                        });
-                        return;
-                      }
-                      const isLocal =
-                        window.location.hostname === "localhost" ||
-                        window.location.hostname === "127.0.0.1";
-                      const activeRound = getDelibRound(activeRoundId);
-                      const confirmLabel =
-                        activeRound?.publishLabel || "Coffee Chats";
-                      Swal.fire({
-                        icon: "warning",
-                        title: `Publish ${activeRound?.name || "round"}`,
-                        showCancelButton: true,
-                        confirmButtonText: isLocal
-                          ? "Publish (no emails)"
-                          : "Publish without emails",
-                        showDenyButton: !isLocal,
-                        denyButtonText: "Publish + email rushees",
-                        html:
-                          `<p style="margin-bottom:10px;">Advances under-consideration applicants in <strong>${activeRound?.name || "this round"}</strong> and finalizes pending drops. Type <strong>${confirmLabel}</strong> to confirm:</p>` +
-                          (isLocal
-                            ? '<p style="color:#5c4a72;font-size:13px;">Localhost dry run — emails are never sent.</p>'
-                            : '<p style="color:#5c4a72;font-size:13px;">Mock / fake_* applicants are never emailed.</p>'),
-                        input: "text",
-                        inputPlaceholder: confirmLabel,
-                        inputValue: "",
-                      }).then((res) => {
-                        if (!res.isConfirmed && !res.isDenied) return;
-                        if (res.value !== confirmLabel) {
-                          Swal.fire({
-                            icon: "error",
-                            title: "Confirmation did not match",
-                            text: `Type exactly: ${confirmLabel}`,
-                          });
-                          return;
-                        }
-                        // Default / Confirm = no emails. Deny (prod only) = send emails.
-                        publishResults(activeRoundId, !res.isDenied);
-                      });
-                    }}
-                    className="inline-flex items-center gap-x-2 rounded-md bg-[#4e2a84] py-2.5 px-3.5 text-sm font-semibold text-white shadow-sm hover:bg-[#654095] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4e2a84]"
-                  >
-                    <PaperAirplaneIcon
-                      className="-ml-0.5 h-5 w-5"
-                      aria-hidden="true"
-                    />
-                    Publish Results to Rushees
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-        </header>
-
-        <main className="flex-1 bg-[#f7f3fb] pt-8 pb-16">
-          <div className="mx-auto max-w-7xl sm:px-6 lg:px-8">
-            <div className="px-4 sm:px-0">
-              {currSearch === "" && (
-                <h2 className="text-lg font-medium text-[#211235]">
-                  Rush Applicants
-                </h2>
-              )}
-              {currSearch !== "" && (
-                <h2 className="text-lg font-medium text-[#211235]">
-                  Showing {Object.keys(currGroup).length} results for "
-                  {currSearch}"
-                </h2>
-              )}
-
-              <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-[#c4b4d8] bg-white px-4 py-3">
-                <label className="text-sm font-medium text-[#5c4a72]" htmlFor="round-select">
-                  Voting round
-                </label>
-                <select
-                  id="round-select"
-                  value={activeRoundId}
-                  onChange={(e) => {
-                    const next = e.target.value;
-                    if (!isRoundUnlocked(next, publishedRounds)) {
-                      Swal.fire({
-                        icon: "info",
-                        title: "Round locked",
-                        text: "Publish the previous round’s results before moving on.",
-                      });
-                      return;
-                    }
-                    setActiveRoundId(next);
-                  }}
-                  className="rounded-md border-0 py-1.5 pl-3 pr-8 text-sm text-[#211235] ring-1 ring-inset ring-[#c4b4d8] focus:ring-2 focus:ring-[#4e2a84]"
-                >
-                  {DELIB_ROUNDS.map((r) => {
-                    const unlocked = isRoundUnlocked(r.id, publishedRounds);
-                    const published = !!publishedRounds[r.id];
-                    return (
-                      <option key={r.id} value={r.id} disabled={!unlocked}>
-                        {r.name}
-                        {!unlocked ? " (locked)" : published ? " (published)" : ""}
-                      </option>
-                    );
-                  })}
-                </select>
-                <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <button
-                    type="button"
-                    onClick={() => setSortMode("alpha")}
-                    className={classNames(
-                      sortMode === "alpha"
-                        ? "bg-[#4e2a84] text-white"
-                        : "bg-[#efe8f6] text-[#4e2a84]",
-                      "rounded-md px-3 py-1.5 font-medium"
-                    )}
-                  >
-                    A–Z
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSortMode("round")}
-                    className={classNames(
-                      sortMode === "round"
-                        ? "bg-[#4e2a84] text-white"
-                        : "bg-[#efe8f6] text-[#4e2a84]",
-                      "rounded-md px-3 py-1.5 font-medium"
-                    )}
-                  >
-                    <span className="inline-flex items-center gap-1">
-                      Round
-                      <StarIcon className="h-3.5 w-3.5" />
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSortMode("aggregate")}
-                    className={classNames(
-                      sortMode === "aggregate"
-                        ? "bg-[#4e2a84] text-white"
-                        : "bg-[#efe8f6] text-[#4e2a84]",
-                      "rounded-md px-3 py-1.5 font-medium"
-                    )}
-                  >
-                    <span className="inline-flex items-center gap-1">
-                      Overall
-                      <StarIcon className="h-3.5 w-3.5" />
-                    </span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Tabs */}
-              <div className="sm:hidden">
-                <label htmlFor="tabs" className="sr-only">
-                  Select a tab
-                </label>
-                {/* Use an "onChange" listener to redirect the user to the selected tab URL. */}
-                <select
-                  id="tabs"
-                  name="tabs"
-                  className="mt-4 block w-full rounded-md border-0 py-1.5 pl-3 pr-10 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-500"
-                  defaultValue={tabs.find((tab) => tab.current).name}
-                  onChange={handleGroupChange}
-                >
-                  <option key={"All Applicants"}>All Applicants</option>
-                  <option key={"Under Consideration"}>
-                    Under Consideration
-                  </option>
-                  <option key={"Flagged for Review"}>Flagged for Review</option>
-                  <option key={"Dropped"}>Dropped</option>
-                </select>
-              </div>
-              <div className="hidden sm:block">
-                <div className="border-b border-gray-200">
-                  <nav className="mt-2 -mb-px flex space-x-8" aria-label="Tabs">
-                    <button
-                      key="All Applicants"
-                      onClick={() => {
-                        setCurrNav("All Applicants");
-                      }}
-                      className={classNames(
-                        currNav === "All Applicants"
-                          ? "border-blue-500 text-blue-700"
-                          : "border-transparent text-gray-500 hover:border-gray-200 hover:text-gray-700",
-                        "whitespace-nowrap border-b-2 py-4 px-1 text-sm font-medium"
-                      )}
-                    >
-                      All Applicants
-                      {Object.keys(roundGroups[0]).length +
-                      Object.keys(roundGroups[1]).length +
-                      Object.keys(roundGroups[2]).length ? (
-                        <span
-                          className={classNames(
-                            currNav === "All Applicants"
-                              ? "bg-blue-100 text-blue-700"
-                              : "bg-gray-100 text-gray-900",
-                            "ml-2 hidden rounded-full py-0.5 px-2.5 text-xs font-medium md:inline-block"
-                          )}
-                        >
-                          {Object.keys(roundGroups[0]).length +
-                            Object.keys(roundGroups[1]).length +
-                            Object.keys(roundGroups[2]).length}
-                        </span>
-                      ) : null}
-                    </button>
-                    <button
-                      key="Under Consideration"
-                      onClick={() => {
-                        setCurrNav("Under Consideration");
-                      }}
-                      className={classNames(
-                        currNav === "Under Consideration"
-                          ? "border-blue-500 text-blue-700"
-                          : "border-transparent text-green-500 hover:border-gray-200 hover:text-green-700",
-                        "whitespace-nowrap border-b-2 py-4 px-1 text-sm font-medium"
-                      )}
-                    >
-                      Under Consideration
-                      {Object.keys(roundGroups[0]).length ? (
-                        <span
-                          className={classNames(
-                            currNav === "Under Consideration"
-                              ? "bg-blue-100 text-blue-700"
-                              : "bg-gray-100 text-gray-900",
-                            "ml-2 hidden rounded-full py-0.5 px-2.5 text-xs font-medium md:inline-block"
-                          )}
-                        >
-                          {Object.keys(roundGroups[0]).length}
-                        </span>
-                      ) : null}
-                    </button>
-                    <button
-                      key="Flagged for Review"
-                      onClick={() => {
-                        setCurrNav("Flagged for Review");
-                      }}
-                      className={classNames(
-                        currNav === "Flagged for Review"
-                          ? "border-blue-500 text-blue-700"
-                          : "border-transparent text-yellow-500 hover:border-gray-200 hover:text-yellow-700",
-                        "whitespace-nowrap border-b-2 py-4 px-1 text-sm font-medium"
-                      )}
-                    >
-                      Flagged for Review
-                      {Object.keys(roundGroups[1]).length ? (
-                        <span
-                          className={classNames(
-                            currNav === "Flagged for Review"
-                              ? "bg-blue-100 text-blue-700"
-                              : "bg-gray-100 text-gray-900",
-                            "ml-2 hidden rounded-full py-0.5 px-2.5 text-xs font-medium md:inline-block"
-                          )}
-                        >
-                          {Object.keys(roundGroups[1]).length}
-                        </span>
-                      ) : null}
-                    </button>
-                    <button
-                      key="Dropped"
-                      onClick={() => {
-                        setCurrNav("Dropped");
-                      }}
-                      className={classNames(
-                        currNav === "Dropped"
-                          ? "border-blue-500 text-blue-700"
-                          : "border-transparent text-red-500 hover:border-gray-200 hover:text-red-700",
-                        "whitespace-nowrap border-b-2 py-4 px-1 text-sm font-medium"
-                      )}
-                    >
-                      Dropped
-                      {Object.keys(roundGroups[2]).length ? (
-                        <span
-                          className={classNames(
-                            currNav === "Dropped"
-                              ? "bg-blue-100 text-blue-700"
-                              : "bg-gray-100 text-gray-900",
-                            "ml-2 hidden rounded-full py-0.5 px-2.5 text-xs font-medium md:inline-block"
-                          )}
-                        >
-                          {Object.keys(roundGroups[2]).length}
-                        </span>
-                      ) : null}
-                    </button>
-                  </nav>
-                </div>
-              </div>
-            </div>
-
-            {/* Stacked list */}
-            <ul
-              className="mt-5 divide-y divide-gray-200 border-t border-gray-200 sm:mt-0 sm:border-t-0"
+    <div className="flex h-screen flex-col bg-[#f7f3fb] text-[#211235]">
+      <PortalNav
+        tabs={ROLE_TABS.admin}
+        active="delibs"
+        onSelect={(key) => key === "vote" && navigate("/vote")}
+        pfp={profPicImg}
+        email={props.user?.email}
+      />
+      <div className="flex min-h-0 flex-1">
+        <aside className="flex w-80 shrink-0 flex-col border-r border-[#c4b4d8] bg-white">
+          <div className="space-y-2 border-b border-[#c4b4d8] p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#4e2a84]">
+              Deliberations
+            </p>
+            <select
+              value={activeRoundId}
+              onChange={(e) => {
+                const next = e.target.value;
+                if (!isRoundUnlocked(next, publishedRounds)) {
+                  Swal.fire({
+                    icon: "info",
+                    title: "Round locked",
+                    text: "Publish the previous round’s results before moving on.",
+                  });
+                  return;
+                }
+                setActiveRoundId(next);
+              }}
+              className={field}
             >
-              {sortedUids().map((uid) => {
-                const candidate = currGroup[uid];
-                const roundScore = roundScores[uid] || emptyStarScore();
-                const overallScore = aggregateScores[uid] || emptyStarScore();
+              {DELIB_ROUNDS.map((r) => {
+                const unlocked = isRoundUnlocked(r.id, publishedRounds);
                 return (
-                  <li key={uid}>
-                    <div className="group block">
-                      <div className="flex items-center gap-3 py-4 px-4 sm:px-0">
-                        <div
-                          onClick={() => {
-                            const popupWidth =
-                              window.screen.width > 640 ? "750px" : "90vw";
-                            swalReact.fire({
-                              html: <ApplicantDetails isAdmin={isAdmin} user={candidate} uid={uid} database={database} swapTech={() => {currGroup[uid].cs=!currGroup[uid].cs;setUserGroups(userGroups);}} />,
-                              width: popupWidth,
-                              showConfirmButton: false,
-                              showCloseButton: true,
-                            });
-                          }}
-                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3"
-                        >
-                          <img
-                            className="h-11 w-11 shrink-0 rounded-full object-cover group-hover:opacity-75"
-                            src={candidate.PfpURL}
-                            alt=""
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium text-[#4e2a84]">
-                              {candidate.fullName}
-                            </p>
-                            <p className="mt-0.5 truncate text-xs text-gray-500">
-                              {[candidate.major, candidate.grade]
-                                .filter(Boolean)
-                                .join(" · ") || "—"}
-                              {candidate.email ? ` · ${candidate.email}` : ""}
-                            </p>
-                            <p className="mt-1 flex items-center text-xs text-gray-500">
-                              {uid in userGroups[0] && (
-                                <>
-                                  <CheckCircleIcon
-                                    className="mr-1 h-4 w-4 flex-shrink-0 text-green-400"
-                                    aria-hidden="true"
-                                  />
-                                  Under consideration
-                                </>
-                              )}
-                              {uid in userGroups[1] && (
-                                <>
-                                  <ExclamationTriangleIcon
-                                    className="mr-1 h-4 w-4 flex-shrink-0 text-yellow-400"
-                                    aria-hidden="true"
-                                  />
-                                  Flagged for Review
-                                </>
-                              )}
-                              {uid in userGroups[2] && (
-                                <>
-                                  <NoSymbolIcon
-                                    className="mr-1 h-4 w-4 flex-shrink-0 text-red-400"
-                                    aria-hidden="true"
-                                  />
-                                  {candidate.pending_drop
-                                    ? "Pending drop"
-                                    : "Dropped"}
-                                </>
-                              )}
-                            </p>
-                          </div>
-                          <div className="mr-8 hidden shrink-0 items-center gap-2 sm:flex lg:mr-12">
-                            <ScoreBubble
-                              label="Round"
-                              score={roundScore}
-                              tone="round"
-                            />
-                            <ScoreBubble
-                              label="Overall"
-                              score={overallScore}
-                              tone="overall"
-                            />
-                          </div>
-                        </div>
-                        {isAdmin && (
-                          <div className="flex shrink-0 items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                update(
-                                  child(ref(database), "rush_users/" + uid),
-                                  {
-                                    flagged: false,
-                                    dropped: false,
-                                    pending_drop: false,
-                                  }
-                                );
-                                moveGroups(uid, candidate, "notDropped");
-                              }}
-                              className="inline-flex items-center rounded-md bg-green-600 py-2 px-3 text-sm font-semibold text-white shadow-sm hover:bg-green-500"
-                            >
-                              <CheckCircleIcon
-                                className="h-5 w-5"
-                                aria-hidden="true"
-                              />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                update(
-                                  child(ref(database), "rush_users/" + uid),
-                                  {
-                                    flagged: true,
-                                    dropped: false,
-                                    pending_drop: false,
-                                  }
-                                );
-                                moveGroups(uid, candidate, "flagged");
-                              }}
-                              className="inline-flex items-center rounded-md bg-yellow-600 py-2 px-3 text-sm font-semibold text-white shadow-sm hover:bg-yellow-500"
-                            >
-                              <ExclamationTriangleIcon
-                                className="h-5 w-5"
-                                aria-hidden="true"
-                              />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                update(
-                                  child(ref(database), "rush_users/" + uid),
-                                  {
-                                    flagged: false,
-                                    pending_drop: true,
-                                  }
-                                );
-                                moveGroups(uid, candidate, "dropped");
-                              }}
-                              className="inline-flex items-center rounded-md bg-red-600 py-2 px-3 text-sm font-semibold text-white shadow-sm hover:bg-red-500"
-                            >
-                              <NoSymbolIcon
-                                className="h-5 w-5"
-                                aria-hidden="true"
-                              />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </li>
+                  <option key={r.id} value={r.id} disabled={!unlocked}>
+                    {r.name}
+                    {!unlocked
+                      ? " (locked)"
+                      : publishedRounds[r.id]
+                      ? " (published)"
+                      : ""}
+                  </option>
                 );
               })}
-            </ul>
+            </select>
+            <select
+              value={currNav}
+              onChange={(e) => setCurrNav(e.target.value)}
+              className={field}
+            >
+              {filters.map(([name, count]) => (
+                <option key={name} value={name}>
+                  {name} ({count})
+                </option>
+              ))}
+            </select>
+            <div className="flex gap-1 text-sm">
+              {(
+                [
+                  ["alpha", "A–Z"],
+                  ["round", "Avg ★"],
+                ] as const
+              ).map(([mode, label]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setSortMode(mode)}
+                  className={classNames(
+                    sortMode === mode
+                      ? "bg-[#4e2a84] text-white"
+                      : "bg-[#efe8f6] text-[#4e2a84]",
+                    "flex-1 rounded-md px-2 py-1.5 font-medium"
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <input
+              type="search"
+              placeholder="Search"
+              autoCorrect="off"
+              onChange={(e) => setCurrSearch(e.target.value)}
+              className={field}
+            />
+            {isAdmin && (
+              <div className="flex gap-1">
+                <button
+                  type="button"
+                  onClick={showRoundQr}
+                  className="inline-flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-1.5 text-sm font-semibold text-[#4e2a84] ring-1 ring-inset ring-[#c4b4d8] hover:bg-[#f3edf8]"
+                >
+                  <QrCodeIcon className="h-4 w-4" />
+                  Share
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmPublish}
+                  className="inline-flex flex-1 items-center justify-center gap-1 rounded-md bg-[#4e2a84] px-2 py-1.5 text-sm font-semibold text-white hover:bg-[#654095]"
+                >
+                  <PaperAirplaneIcon className="h-4 w-4" />
+                  Publish
+                </button>
+              </div>
+            )}
           </div>
-        </main>
+          <ul className="flex-1 overflow-y-auto">
+            {sortedUids().map((uid) => {
+              const candidate = currGroup[uid];
+              const score = roundScores[uid];
+              return (
+                <li key={uid}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedUid(uid)}
+                    className={classNames(
+                      uid === selectedUid ? "bg-[#ede5f7]" : "",
+                      "flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-[#f7f3fb]"
+                    )}
+                  >
+                    <img
+                      src={candidate.PfpURL || DEFAULT_PFP}
+                      alt=""
+                      className="h-9 w-9 shrink-0 rounded-full object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">
+                        {candidate.fullName}
+                      </p>
+                      <p className="truncate text-xs text-[#5c4a72]">
+                        {[candidate.major, candidate.grade]
+                          .filter(Boolean)
+                          .join(" · ") || "—"}
+                      </p>
+                    </div>
+                    {score && (
+                      <span className="shrink-0 text-xs font-semibold tabular-nums text-[#4e2a84]">
+                        {score.avg.toFixed(1)}★
+                      </span>
+                    )}
+                    {statusIcon(uid)}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </aside>
+
+        {selected && selectedUid ? (
+          <>
+            <main className="flex-1 overflow-y-auto bg-white">
+              {isAdmin && (
+                <div className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b border-[#c4b4d8] bg-white px-6">
+                  <span className="flex flex-1 items-center gap-1 text-sm font-medium">
+                    {statusIcon(selectedUid)}
+                    {selectedUid in userGroups[0]
+                      ? "Under consideration"
+                      : selectedUid in userGroups[1]
+                      ? "Flagged for review"
+                      : selected.dropped
+                      ? "Dropped"
+                      : "Pending drop"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setStatus(selectedUid, "notDropped")}
+                    className="rounded-md bg-green-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-green-500"
+                  >
+                    Keep
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStatus(selectedUid, "flagged")}
+                    className="rounded-md bg-yellow-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-yellow-500"
+                  >
+                    Flag
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStatus(selectedUid, "dropped")}
+                    className="rounded-md bg-red-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-500"
+                  >
+                    Drop
+                  </button>
+                </div>
+              )}
+              <ApplicantDetails
+                isAdmin={isAdmin}
+                user={selected}
+                uid={selectedUid}
+                database={database}
+                swapTech={() => {
+                  selected.cs = !selected.cs;
+                  setUserGroups([...userGroups]);
+                }}
+              />
+            </main>
+            <aside className="flex w-96 shrink-0 flex-col border-l border-[#c4b4d8] bg-white">
+              <div className="flex h-14 shrink-0 items-center border-b border-[#c4b4d8] px-4">
+                <h2 className="text-lg font-bold">Evaluations</h2>
+              </div>
+              <div className="flex-1 overflow-y-auto">
+                <ul>
+                  {evaluations.map((e) => (
+                    <li
+                      key={e.email}
+                      className="border-b border-[#c4b4d8] p-4 text-sm"
+                    >
+                      <div className="flex justify-between gap-2 font-semibold">
+                        <span className="break-all">{e.email}</span>
+                        <span className="shrink-0 tabular-nums">
+                          {e.stars}/5
+                        </span>
+                      </div>
+                      {e.note && (
+                        <p className="mt-2 whitespace-pre-wrap text-[#5c4a72]">
+                          {e.note}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                {evaluations.length === 0 && (
+                  <p className="p-4 text-sm text-[#5c4a72]">No votes yet.</p>
+                )}
+              </div>
+            </aside>
+          </>
+        ) : (
+          <main className="flex-1 p-6">
+            <p className="mt-8 text-center text-sm text-[#5c4a72]">
+              Select an applicant.
+            </p>
+          </main>
+        )}
       </div>
-    </>
+    </div>
   );
 }
