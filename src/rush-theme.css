@@ -14,7 +14,7 @@
   --rush-text: #f6f1fc;
   --rush-muted-text: #d3c6e4;
   --terminal-line: #a18aba66;
-  --terminal-radius: 3px;
+  --terminal-radius: 0;
 }
 
 @font-face {
@@ -72,16 +72,16 @@ textarea {
   letter-spacing: -0.01em;
 }
 
-.ktp-rush :is(a, button, input, select, textarea):focus-visible {
+.ktp-rush :is(a, button, input, select, textarea):not([data-slot]):focus-visible {
   outline: 2px solid #b695e3;
   outline-offset: 2px;
 }
 
 /* Single clean field border — white fill, no double rings */
 .ktp-rush :is(
-  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([data-slot]),
   select,
-  textarea
+  textarea:not([data-slot])
 ) {
   border: 1px solid #b7adc8 !important;
   border-radius: var(--terminal-radius);
@@ -112,7 +112,7 @@ textarea {
   opacity: 1;
 }
 
-.ktp-rush :is(input, select, textarea):focus {
+.ktp-rush :is(input, select, textarea):not([data-slot]):focus {
   border-color: #7955a3 !important;
   outline: 2px solid #d8c4ff;
   outline-offset: 1px;
@@ -185,7 +185,7 @@ textarea {
 .ktp-rush :is(.border-gray-200, .border-gray-300, .border-slate-200, .border-slate-300) {
   border-color: var(--rush-line);
 }
-.ktp-rush :is(.rounded-md, .rounded-lg, .rounded-xl, .sm\:rounded-lg) {
+.ktp-rush :is(.rounded-md, .rounded-lg, .rounded-xl, .sm\:rounded-lg):not([data-slot]) {
   border-radius: var(--terminal-radius);
 }
 
@@ -543,7 +543,7 @@ textarea {
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   border: 1px solid rgba(196, 180, 216, 0.55) !important;
-  border-radius: 1rem !important;
+  border-radius: 0 !important;
   box-shadow: 0 18px 50px rgba(33, 18, 53, 0.35) !important;
   font-family: var(--font-sans) !important;
   color: #30194d !important;
@@ -570,7 +570,7 @@ textarea {
   background: #4e2a84 !important;
   color: #fff !important;
   border: 0 !important;
-  border-radius: 0.5rem !important;
+  border-radius: 0 !important;
   box-shadow: none !important;
   font-weight: 600 !important;
   padding: 0.7rem 1.1rem !important;
@@ -582,7 +582,7 @@ textarea {
   background: rgba(53, 32, 82, 0.72) !important;
   color: #e9e4ef !important;
   border: 0 !important;
-  border-radius: 0.5rem !important;
+  border-radius: 0 !important;
   box-shadow: none !important;
   font-weight: 600 !important;
   padding: 0.7rem 1.1rem !important;

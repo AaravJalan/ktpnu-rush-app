@@ -5,12 +5,26 @@ import { ref, update } from "firebase/database";
 import { getDownloadURL, ref as sRef, uploadBytes } from "firebase/storage";
 import Swal from "sweetalert2";
 import FailureNotif from "@portal/FailureNotif";
-import { CheckCircleIcon } from "@heroicons/react/20/solid";
-import { QuestionMarkCircleIcon } from "@heroicons/react/24/outline";
-
-function classNames(...classes: string[]) {
-  return classes.filter(Boolean).join(" ");
-}
+import { CheckCircle2Icon, CircleHelpIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Button } from "@/Components/ui/button";
+import { Input } from "@/Components/ui/input";
+import { Textarea } from "@/Components/ui/textarea";
+import { Label } from "@/Components/ui/label";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/Components/ui/input-group";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/Components/ui/select";
 
 export default function Application(props: {
   user: any;
@@ -20,8 +34,6 @@ export default function Application(props: {
   const nameRef = useRef(null);
   const emailRef = useRef(null);
   const hometownRef = useRef(null);
-  const genderRef = useRef(null);
-  const gradeRef = useRef(null);
   const majorRef = useRef(null);
   const gpaRef = useRef(null);
   const linkedinRef = useRef(null);
@@ -42,6 +54,8 @@ export default function Application(props: {
   const [showFailureNotif, setFailureNotif] = useState(false);
   const [resumeAdded, setResumeAdded] = useState(false);
   const [pfpAdded, setPfpAdded] = useState(false);
+  const [gender, setGender] = useState("Female");
+  const [grade, setGrade] = useState("Freshman");
   useEffect(() => {
     if (props.user) {
       emailRef.current.value = props.user.email;
@@ -64,8 +78,8 @@ export default function Application(props: {
     if (props.userEntry.fullName) {
       nameRef.current.value = props.userEntry.fullName || "";
       hometownRef.current.value = props.userEntry.hometown || "";
-      genderRef.current.value = props.userEntry.gender || "Female";
-      gradeRef.current.value = props.userEntry.grade || "Freshman";
+      setGender(props.userEntry.gender || "Female");
+      setGrade(props.userEntry.grade || "Freshman");
       majorRef.current.value = props.userEntry.major || "";
       gpaRef.current.value = props.userEntry.gpa || "";
       linkedinRef.current.value = props.userEntry.linkedinURL || "";
@@ -83,9 +97,7 @@ export default function Application(props: {
   }, [props.userEntry]);
 
   function removeRedIfApplicable(ref: React.MutableRefObject<any>) {
-    while (ref.current.classList.contains("bg-red-100")) {
-      ref.current.classList.remove("bg-red-100");
-    }
+    ref.current.removeAttribute("aria-invalid");
   }
 
   async function completeSubmission() {
@@ -108,8 +120,8 @@ export default function Application(props: {
     };
     ps.fullName = nameRef.current.value;
     ps.hometown = hometownRef.current.value;
-    ps.gender = genderRef.current.value;
-    ps.grade = gradeRef.current.value;
+    ps.gender = gender;
+    ps.grade = grade;
     ps.major = majorRef.current.value;
     ps.gpa = gpaRef.current.value;
     ps.linkedinURL = linkedinRef.current.value;
@@ -120,7 +132,7 @@ export default function Application(props: {
     ps.passion = passionRef.current.value;
     ps.funFact = funFactRef.current.value;
     if (!emailRef.current.value) {
-      emailRef.current.classList.add("bg-red-100");
+      emailRef.current.setAttribute("aria-invalid", "true");
       skip = true;
       Swal.fire({
         icon: "error",
@@ -128,19 +140,15 @@ export default function Application(props: {
       });
     }
     if (!ps.fullName) {
-      nameRef.current.classList.add("bg-red-100");
+      nameRef.current.setAttribute("aria-invalid", "true");
       skip = true;
     }
     if (!ps.hometown) {
-      hometownRef.current.classList.add("bg-red-100");
+      hometownRef.current.setAttribute("aria-invalid", "true");
       skip = true;
     }
     if (!ps.major) {
-      majorRef.current.classList.add("bg-red-100");
-      skip = true;
-    }
-    if (!ps.grade) {
-      gradeRef.current.classList.add("bg-red-100");
+      majorRef.current.setAttribute("aria-invalid", "true");
       skip = true;
     }
     if (!ps.gpa || isNaN(parseFloat(ps.gpa)) || parseFloat(ps.gpa) > 4.0) {
@@ -151,19 +159,19 @@ export default function Application(props: {
         });
       }
       gpaRef.current.value = "";
-      gpaRef.current.classList.add("bg-red-100");
+      gpaRef.current.setAttribute("aria-invalid", "true");
       skip = true;
     }
     if (!ps.linkedinURL) {
-      linkedinRef.current.classList.add("bg-red-100");
+      linkedinRef.current.setAttribute("aria-invalid", "true");
       skip = true;
     }
     if (!ps.techInterest) {
-      techInterestRef.current.classList.add("bg-red-100");
+      techInterestRef.current.setAttribute("aria-invalid", "true");
       skip = true;
     }
     if (ps.techInterest && ps.techInterest.trim().split(/\s+/).length > 100) {
-      techInterestRef.current.classList.add("bg-red-100");
+      techInterestRef.current.setAttribute("aria-invalid", "true");
       skip = true;
       Swal.fire({
         icon: "error",
@@ -172,27 +180,27 @@ export default function Application(props: {
       });
     }
     if (!ps.whyKTP) {
-      whyKTPRef.current.classList.add("bg-red-100");
+      whyKTPRef.current.setAttribute("aria-invalid", "true");
       skip = true;
     }
     if (!ps.scientificBreakthrough) {
-      scientificBreakthroughRef.current.classList.add("bg-red-100");
+      scientificBreakthroughRef.current.setAttribute("aria-invalid", "true");
       skip = true;
     }
     if (!ps.brandCompany) {
-      brandCompanyRef.current.classList.add("bg-red-100");
+      brandCompanyRef.current.setAttribute("aria-invalid", "true");
       skip = true;
     }
     if (!ps.passion) {
-      passionRef.current.classList.add("bg-red-100");
+      passionRef.current.setAttribute("aria-invalid", "true");
       skip = true;
     }
     if (!ps.funFact) {
-      funFactRef.current.classList.add("bg-red-100");
+      funFactRef.current.setAttribute("aria-invalid", "true");
       skip = true;
     }
     if (ps.whyKTP && ps.whyKTP.trim().split(/\s+/).length > 250) {
-      whyKTPRef.current.classList.add("bg-red-100");
+      whyKTPRef.current.setAttribute("aria-invalid", "true");
       skip = true;
       Swal.fire({
         icon: "error",
@@ -201,11 +209,11 @@ export default function Application(props: {
       });
     }
     if (!resumeAdded) {
-      resumeRef.current.classList.add("bg-red-100");
+      resumeRef.current.setAttribute("aria-invalid", "true");
       skip = true;
     }
     if (!pfpAdded) {
-      pfpRef.current.classList.add("bg-red-100");
+      pfpRef.current.setAttribute("aria-invalid", "true");
       skip = true;
     }
     if (!skip) {
@@ -253,8 +261,8 @@ export default function Application(props: {
     const formData = {
       fullName: nameRef.current.value,
       hometown: hometownRef.current.value,
-      gender: genderRef.current.value,
-      grade: gradeRef.current.value,
+      gender,
+      grade,
       major: majorRef.current.value,
       gpa: gpaRef.current.value,
       linkedinURL: linkedinRef.current.value,
@@ -285,11 +293,11 @@ export default function Application(props: {
   }
   return (
     <>
-      <div className={classNames("rush-application", props.readonly && "rush-application--readonly")}>
+      <div className={cn("rush-application", props.readonly && "rush-application--readonly")}>
         <div className="mx-auto max-w-7xl py-6 sm:px-6 lg:px-8">
           <div className="space-y-6">
             {!props.readonly && (
-              <div className="rush-card bg-white px-4 py-5 shadow sm:rounded-lg sm:p-6">
+              <div className="rush-card bg-white px-4 py-5 shadow-sm sm:rounded-lg sm:p-6">
                 <div className="md:grid md:grid-cols-3 md:gap-6">
                   <div className="md:col-span-3">
                     <h1 className="text-lg font-bold text-blue-900">
@@ -308,7 +316,7 @@ export default function Application(props: {
             )}
 
             {/* Personal Information */}
-            <div className="rush-card bg-white px-4 py-5 shadow sm:rounded-lg sm:p-6">
+            <div className="rush-card bg-white px-4 py-5 shadow-sm sm:rounded-lg sm:p-6">
               <div className="md:grid md:grid-cols-3 md:gap-6">
                 <div className="md:col-span-1">
                   <h3 className="text-base font-bold leading-6 text-blue-900">
@@ -322,13 +330,10 @@ export default function Application(props: {
                 <div className="mt-5 space-y-6 md:col-span-2 md:mt-0">
                   <div className="grid grid-cols-6 gap-6">
                     <div className="col-span-6 sm:col-span-3">
-                      <label
-                        htmlFor="first-name"
-                        className="block text-sm font-medium leading-6 text-gray-900"
-                      >
+                      <Label htmlFor="full-name">
                         Full name <span className="text-red-600">*</span>
-                      </label>
-                      <input
+                      </Label>
+                      <Input
                         type="text"
                         name="full-name"
                         id="full-name"
@@ -338,36 +343,27 @@ export default function Application(props: {
                         onChange={() => {
                           removeRedIfApplicable(nameRef);
                         }}
-                        className={classNames(
-                          props.readonly ? "bg-gray-100" : "",
-                          "mt-2 block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6",
-                        )}
+                        className="mt-2"
                       />
                     </div>
                     <div className="col-span-6 sm:col-span-4">
-                      <label
-                        htmlFor="email-address"
-                        className="block text-sm font-medium leading-6 text-gray-900"
-                      >
+                      <Label htmlFor="email-address">
                         Email address <span className="text-red-600">*</span>
-                      </label>
-                      <input
-                        readOnly={true}
+                      </Label>
+                      <Input
+                        disabled
                         type="text"
                         name="email-address"
                         id="email-address"
                         ref={emailRef}
-                        className="rush-locked-input mt-2 block w-full cursor-not-allowed rounded-md border-0 py-1.5 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 sm:text-sm sm:leading-6"
+                        className="mt-2"
                       />
                     </div>
                     <div className="col-span-6 sm:col-span-3">
-                      <label
-                        htmlFor="hometown"
-                        className="block text-sm font-medium leading-6 text-gray-900"
-                      >
+                      <Label htmlFor="hometown">
                         Hometown <span className="text-red-600">*</span>
-                      </label>
-                      <input
+                      </Label>
+                      <Input
                         type="text"
                         name="hometown"
                         id="hometown"
@@ -376,43 +372,37 @@ export default function Application(props: {
                         onChange={() => {
                           removeRedIfApplicable(hometownRef);
                         }}
-                        className={classNames(
-                          props.readonly ? "bg-gray-100" : "",
-                          "mt-2 block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6",
-                        )}
+                        className="mt-2"
                       />
                     </div>
                     <div className="col-span-6 sm:col-span-2">
-                      <label
-                        htmlFor="gender"
-                        className="block text-sm font-medium leading-6 text-gray-900"
-                      >
+                      <Label htmlFor="gender">
                         Gender
-                      </label>
-                      <select
-                        id="gender"
-                        name="gender"
-                        ref={genderRef}
-                        onChange={() => {
-                          removeRedIfApplicable(genderRef);
-                        }}
-                        className={classNames(
-                          props.readonly ? "bg-gray-100" : "bg-white hover:bg-gray-50",
-                          "mt-2 block w-full rounded-lg border border-gray-300 py-2 px-3 text-gray-900 shadow-sm focus:border-gray-300 focus:ring-0 focus:outline-none sm:text-sm sm:leading-6",
-                        )}
+                      </Label>
+                      <Select
+                        value={gender}
+                        onValueChange={setGender}
+                        disabled={props.readonly}
                       >
-                        <option disabled={props.readonly}>Female</option>
-                        <option disabled={props.readonly}>Male</option>
-                        <option disabled={props.readonly}>Other</option>
-                      </select>
+                        <SelectTrigger id="gender" className="mt-2 w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent position="popper">
+                          <SelectGroup>
+                            <SelectItem value="Female">Female</SelectItem>
+                            <SelectItem value="Male">Male</SelectItem>
+                            <SelectItem value="Other">Other</SelectItem>
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
                     </div>
                     <div className="col-span-6">
-                      <div className="flex items-center space-x-1">
-                        <label className="inline-block text-sm font-medium leading-6 text-gray-900">
+                      <div className="flex items-center gap-1">
+                        <Label>
                           Photo <span className="text-red-600">*</span>
-                        </label>
-                        <QuestionMarkCircleIcon
-                          className="cursor-pointer h-3 w-3 text-indigo-700"
+                        </Label>
+                        <CircleHelpIcon
+                          className="size-3 cursor-pointer text-primary"
                           onClick={() => {
                             Swal.fire({
                               icon: "info",
@@ -423,7 +413,7 @@ export default function Application(props: {
                           }}
                         />
                       </div>
-                      <div className="mt-2 flex items-center space-x-5">
+                      <div className="mt-2 flex items-center gap-5">
                         <span className="inline-block h-12 w-12 overflow-hidden rounded-full bg-gray-100">
                           <img
                             className="h-full w-full text-gray-300 object-cover"
@@ -434,11 +424,8 @@ export default function Application(props: {
                           />
                         </span>
                         {!props.readonly && (
-                          <label
-                            htmlFor="photo-upload"
-                            ref={pfpRef}
-                            className="rush-upload-btn rounded-md border border-gray-300 py-2 px-3 text-sm font-medium leading-4 text-gray-700 shadow-sm hover:bg-gray-50"
-                          >
+                          <Button variant="outline" asChild>
+                          <label htmlFor="photo-upload" ref={pfpRef}>
                             <span>Upload from device</span>
                             <input
                               onChange={() => {
@@ -541,6 +528,7 @@ export default function Application(props: {
                               className="sr-only"
                             />
                           </label>
+                          </Button>
                         )}
                       </div>
                     </div>
@@ -550,7 +538,7 @@ export default function Application(props: {
             </div>
 
             {/* Professional Information */}
-            <div className="rush-card bg-white px-4 py-5 shadow sm:rounded-lg sm:p-6">
+            <div className="rush-card bg-white px-4 py-5 shadow-sm sm:rounded-lg sm:p-6">
               <div className="md:grid md:grid-cols-3 md:gap-6">
                 <div className="md:col-span-1">
                   <h3 className="text-base font-bold leading-6 text-blue-900">
@@ -563,39 +551,33 @@ export default function Application(props: {
                 <div className="mt-5 space-y-6 md:col-span-2 md:mt-0">
                   <div className="grid grid-cols-6 gap-6">
                     <div className="col-span-6 sm:col-span-3">
-                      <label
-                        htmlFor="grade"
-                        className="block text-sm font-medium leading-6 text-gray-900"
-                      >
+                      <Label htmlFor="grade">
                         Grade <span className="text-red-600">*</span>
-                      </label>
-                      <select
-                        id="grade"
-                        name="grade"
-                        ref={gradeRef}
-                        onChange={() => {
-                          removeRedIfApplicable(gradeRef);
-                        }}
-                        className={classNames(
-                          props.readonly ? "bg-gray-100" : "bg-white hover:bg-gray-50",
-                          "mt-2 block w-full rounded-lg border border-gray-300 py-2 px-3 text-gray-900 shadow-sm focus:border-gray-300 focus:ring-0 focus:outline-none sm:text-sm sm:leading-6",
-                        )}
+                      </Label>
+                      <Select
+                        value={grade}
+                        onValueChange={setGrade}
+                        disabled={props.readonly}
                       >
-                        <option disabled={props.readonly}>Freshman</option>
-                        <option disabled={props.readonly}>Sophomore</option>
-                        <option disabled={props.readonly}>Junior</option>
-                        <option disabled={props.readonly}>Senior</option>
-                      </select>
+                        <SelectTrigger id="grade" className="mt-2 w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent position="popper">
+                          <SelectGroup>
+                            <SelectItem value="Freshman">Freshman</SelectItem>
+                            <SelectItem value="Sophomore">Sophomore</SelectItem>
+                            <SelectItem value="Junior">Junior</SelectItem>
+                            <SelectItem value="Senior">Senior</SelectItem>
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
                     </div>
                     <div className="col-span-0 sm:col-span-3"></div>
                     <div className="col-span-6 sm:col-span-3">
-                      <label
-                        htmlFor="major"
-                        className="block text-sm font-medium leading-6 text-gray-900"
-                      >
+                      <Label htmlFor="major">
                         Major <span className="text-red-600">*</span>
-                      </label>
-                      <input
+                      </Label>
+                      <Input
                         type="text"
                         name="major"
                         id="major"
@@ -604,20 +586,14 @@ export default function Application(props: {
                         onChange={() => {
                           removeRedIfApplicable(majorRef);
                         }}
-                        className={classNames(
-                          props.readonly ? "bg-gray-100" : "",
-                          "mt-2 block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6",
-                        )}
+                        className="mt-2"
                       />
                     </div>
                     <div className="col-span-6 sm:col-span-2">
-                      <label
-                        htmlFor="gpa"
-                        className="block text-sm font-medium leading-6 text-gray-900"
-                      >
+                      <Label htmlFor="gpa">
                         GPA <span className="text-red-600">*</span>
-                      </label>
-                      <input
+                      </Label>
+                      <Input
                         type="text"
                         name="gpa"
                         id="gpa"
@@ -626,29 +602,18 @@ export default function Application(props: {
                         onChange={() => {
                           removeRedIfApplicable(gpaRef);
                         }}
-                        className={classNames(
-                          props.readonly ? "bg-gray-100" : "",
-                          "mt-2 block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6",
-                        )}
+                        className="mt-2"
                       />
                     </div>
                     <div className="col-span-3 sm:col-span-4">
-                      <label
-                        htmlFor="linkedin"
-                        className="block text-sm font-medium leading-6 text-gray-900"
-                      >
+                      <Label htmlFor="linkedin">
                         LinkedIn <span className="text-red-600">*</span>
-                      </label>
-                      <div className="mt-2 flex rounded-md shadow-sm">
-                        <span
-                          className={classNames(
-                            props.readonly ? "bg-gray-100" : "",
-                            "inline-flex items-center rounded-l-md border border-r-0 border-gray-300 px-3 text-gray-700 sm:text-sm",
-                          )}
-                        >
-                          linkedin.com/in/
-                        </span>
-                        <input
+                      </Label>
+                      <InputGroup className="mt-2">
+                        <InputGroupAddon>
+                          <InputGroupText>linkedin.com/in/</InputGroupText>
+                        </InputGroupAddon>
+                        <InputGroupInput
                           type="text"
                           name="linkedin"
                           id="linkedin"
@@ -657,29 +622,19 @@ export default function Application(props: {
                           onChange={() => {
                             removeRedIfApplicable(linkedinRef);
                           }}
-                          className={classNames(
-                            props.readonly ? "bg-gray-100" : "",
-                            "block w-full flex-1 rounded-none rounded-r-md border-0 py-1.5 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6",
-                          )}
                           placeholder="your-username"
                         />
-                      </div>
+                      </InputGroup>
                     </div>
                     <div className="col-span-0 sm:col-span-2"></div>
                     {!props.readonly && (
                       <div className="col-span-8">
-                        <label
-                          htmlFor="resume"
-                          className="block text-sm font-medium leading-6 text-gray-900"
-                        >
+                        <Label htmlFor="resume">
                           Resume <span className="text-red-600">*</span>
-                        </label>
+                        </Label>
                         <div className="mt-1 flex items-center">
-                          <label
-                            htmlFor="resume-upload"
-                            ref={resumeRef}
-                            className="rush-upload-btn rounded-md border border-gray-300 py-2 px-3 text-sm font-medium leading-4 text-gray-700 shadow-sm hover:bg-gray-50"
-                          >
+                          <Button variant="outline" asChild>
+                          <label htmlFor="resume-upload" ref={resumeRef}>
                             <span>Upload from device</span>
                             <input
                               id="resume-upload"
@@ -760,13 +715,14 @@ export default function Application(props: {
                               }}
                             />
                           </label>
+                          </Button>
                           <div id="resume-name" className="hidden pl-3 flex">
                             <p
                               className="text-sm font-medium"
                               id="resume-name-text"
                             >
                             </p>
-                            <CheckCircleIcon className="ml-1.5 h-5 w-5 flex-shrink-0 text-green-400" />
+                            <CheckCircle2Icon className="ml-1.5 size-5 shrink-0 text-green-600" />
                           </div>
                         </div>
                       </div>
@@ -777,7 +733,7 @@ export default function Application(props: {
             </div>
 
             {/* Short Answers */}
-            <div className="rush-card bg-white px-4 py-5 shadow sm:rounded-lg sm:p-6">
+            <div className="rush-card bg-white px-4 py-5 shadow-sm sm:rounded-lg sm:p-6">
               <div className="md:grid md:grid-cols-3 md:gap-6">
                 <div className="md:col-span-1">
                   <h3 className="text-base font-bold leading-6 text-blue-900">
@@ -791,14 +747,11 @@ export default function Application(props: {
                 </div>
                 <div className="mt-5 space-y-6 md:col-span-2 md:mt-0">
                   <div>
-                    <label
-                      htmlFor="tech-interest"
-                      className="block text-sm font-medium leading-6 text-gray-900"
-                    >
+                    <Label htmlFor="tech-interest">
                       Briefly describe your tech interest. <span className="text-red-600">*</span>
-                    </label>
+                    </Label>
                     <div className="mt-2">
-                      <textarea
+                      <Textarea
                         id="tech-interest"
                         name="tech-interest"
                         rows={3}
@@ -807,23 +760,16 @@ export default function Application(props: {
                         onChange={() => {
                           removeRedIfApplicable(techInterestRef);
                         }}
-                        className={classNames(
-                          props.readonly ? "bg-gray-100" : "",
-                          "block w-full rounded-md border-0 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:py-1.5 sm:text-sm sm:leading-6",
-                        )}
                       />
                     </div>
                     <p className="mt-2 text-sm text-gray-500">Max. 100 words</p>
                   </div>
                   <div>
-                    <label
-                      htmlFor="scientific-breakthrough"
-                      className="block text-sm font-medium leading-6 text-gray-900"
-                    >
+                    <Label htmlFor="scientific-breakthrough">
                       What do you believe has been the most influential scientific/technological breakthrough of the last 100 years and why? <span className="text-red-600">*</span>
-                    </label>
+                    </Label>
                     <div className="mt-2">
-                      <textarea
+                      <Textarea
                         id="scientific-breakthrough"
                         name="scientific-breakthrough"
                         rows={3}
@@ -832,23 +778,16 @@ export default function Application(props: {
                         onChange={() => {
                           removeRedIfApplicable(scientificBreakthroughRef);
                         }}
-                        className={classNames(
-                          props.readonly ? "bg-gray-100" : "",
-                          "block w-full rounded-md border-0 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:py-1.5 sm:text-sm sm:leading-6",
-                        )}
                       />
                     </div>
                     <p className="mt-2 text-sm text-gray-500">Max. 100 words</p>
                   </div>
                   <div>
-                    <label
-                      htmlFor="company-resonate"
-                      className="block text-sm font-medium leading-6 text-gray-900"
-                    >
+                    <Label htmlFor="company-resonate">
                       What is a brand or company you resonate with? <span className="text-red-600">*</span>
-                    </label>
+                    </Label>
                     <div className="mt-2">
-                      <textarea
+                      <Textarea
                         id="company-resonate"
                         name="company-resonate"
                         rows={3}
@@ -857,23 +796,16 @@ export default function Application(props: {
                         onChange={() => {
                           removeRedIfApplicable(brandCompanyRef);
                         }}
-                        className={classNames(
-                          props.readonly ? "bg-gray-100" : "",
-                          "block w-full rounded-md border-0 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:py-1.5 sm:text-sm sm:leading-6",
-                        )}
                       />
                     </div>
                     <p className="mt-2 text-sm text-gray-500">Max. 100 words</p>
                   </div>
                   <div>
-                    <label
-                      htmlFor="why-ktp"
-                      className="block text-sm font-medium leading-6 text-gray-900"
-                    >
+                    <Label htmlFor="why-ktp">
                       Why do you want to join Kappa Theta Pi? <span className="text-red-600">*</span>
-                    </label>
+                    </Label>
                     <div className="mt-2">
-                      <textarea
+                      <Textarea
                         id="why-ktp"
                         name="why-ktp"
                         rows={6}
@@ -882,23 +814,16 @@ export default function Application(props: {
                         onChange={() => {
                           removeRedIfApplicable(whyKTPRef);
                         }}
-                        className={classNames(
-                          props.readonly ? "bg-gray-100" : "",
-                          "block w-full rounded-md border-0 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:py-1.5 sm:text-sm sm:leading-6",
-                        )}
                       />
                     </div>
                     <p className="mt-2 text-sm text-gray-500">Max. 250 words</p>
                   </div>
                   <div>
-                    <label
-                      htmlFor="passion-class"
-                      className="block text-sm font-medium leading-6 text-gray-900"
-                    >
+                    <Label htmlFor="passion-class">
                       What is a passion of yours, unrelated to your major/classes/tech, that you would love to teach a class about? <span className="text-red-600">*</span>
-                    </label>
+                    </Label>
                     <div className="mt-2">
-                      <textarea
+                      <Textarea
                         id="passion-class"
                         name="passion-class"
                         rows={2}
@@ -907,23 +832,16 @@ export default function Application(props: {
                         onChange={() => {
                           removeRedIfApplicable(passionRef);
                         }}
-                        className={classNames(
-                          props.readonly ? "bg-gray-100" : "",
-                          "block w-full rounded-md border-0 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:py-1.5 sm:text-sm sm:leading-6",
-                        )}
                       />
                     </div>
                     <p className="mt-2 text-sm text-gray-500">Max. 50 words</p>
                   </div>
                   <div>
-                    <label
-                      htmlFor="fun-fact"
-                      className="block text-sm font-medium leading-6 text-gray-900"
-                    >
+                    <Label htmlFor="fun-fact">
                       Tell us a fun fact. <span className="text-red-600">*</span>
-                    </label>
+                    </Label>
                     <div className="mt-2">
-                      <textarea
+                      <Textarea
                         id="fun-fact"
                         name="fun-fact"
                         rows={2}
@@ -932,10 +850,6 @@ export default function Application(props: {
                         onChange={() => {
                           removeRedIfApplicable(funFactRef);
                         }}
-                        className={classNames(
-                          props.readonly ? "bg-gray-100" : "",
-                          "block w-full rounded-md border-0 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:py-1.5 sm:text-sm sm:leading-6",
-                        )}
                       />
                     </div>
                     <p className="mt-2 text-sm text-gray-500">Max. 50 words</p>
@@ -946,18 +860,12 @@ export default function Application(props: {
 
             {!props.readonly && (
               <div className="rush-actions flex justify-end gap-3 px-4 sm:px-0">
-                <button
-                  onClick={saveResponses}
-                  className="rush-btn-secondary inline-flex justify-center rounded-lg py-3 px-6 text-base font-bold transition-colors"
-                >
+                <Button variant="outline" size="lg" onClick={saveResponses}>
                   Save Responses
-                </button>
-                <button
-                  onClick={completeSubmission}
-                  className="rush-btn-primary inline-flex justify-center rounded-lg py-3 px-8 text-base font-bold transition-colors"
-                >
+                </Button>
+                <Button size="lg" onClick={completeSubmission}>
                   Submit Application
-                </button>
+                </Button>
               </div>
             )}
           </div>
