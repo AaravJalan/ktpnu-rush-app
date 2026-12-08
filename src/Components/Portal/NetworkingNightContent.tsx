@@ -38,10 +38,6 @@ export default function NetworkingNightContent() {
                   <p className="text-lg font-bold text-slate-900">Business Casual</p>
                 </div>
               </div>
-
-              <p className="text-sm sm:text-base leading-7 text-slate-600 pt-2">
-                You'll have the opportunity to meet many KTP members, learn more about our organization, and hopefully move on to the next round. This is your chance to make a great first impression!
-              </p>
             </div>
           </div>
         </div>

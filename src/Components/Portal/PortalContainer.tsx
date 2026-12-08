@@ -64,7 +64,7 @@ export default function PortalContainer(props: { user: any }) {
   }, [props.user, database, role]);
   return (
     <>
-      <div className="ktp-rush min-h-full relative">
+      <div className="ktp-rush relative flex-1">
         <SpaceshipBackground variant="page" showShip={!dropped && userStage !== 5} />
         {userStage !== 5 && userStage !== -1 && !dropped && (
           <PortalNav
