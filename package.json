@@ -21,7 +21,8 @@
     "start": "vite",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "seed": "curl -sf -X PUT -H 'Authorization: Bearer owner' -d @rush_config.json 'http://localhost:9000/rush_config.json?ns=rush-ktp-903f6-default-rtdb'"
   },
   "browserslist": {
     "production": [
