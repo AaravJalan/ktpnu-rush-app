@@ -2,6 +2,7 @@ import TimeSelections from "@portal/TimeSelections";
 import { useContext, useEffect, useState } from "react";
 import { httpsCallable } from "firebase/functions";
 import { FirebaseContext } from "@framework/FirebaseContext";
+import { formatDate, useRushConfig } from "@framework/RushConfigContext";
 import { CheckCircleIcon, ClockIcon } from "@heroicons/react/24/outline";
 
 type Slot = {
@@ -16,6 +17,7 @@ export default function GroupInterviewContent(props: {
   userDBEntry: ProfileType;
 }) {
   const { functions } = useContext(FirebaseContext);
+  const { dates } = useRushConfig();
   const [groupTimes, setGroupTimes] = useState<Slot[]>([]);
   const [socialTimes, setSocialTimes] = useState<Slot[]>([]);
   const [isLoadingGroupTimes, setIsLoadingGroupTimes] = useState(false);
@@ -98,7 +100,7 @@ export default function GroupInterviewContent(props: {
                     Social Night
                   </p>
                   <p className="text-lg font-bold text-slate-900">Tech F281</p>
-                  <p className="text-xs text-slate-600 mt-1">Wednesday, January 13th</p>
+                  <p className="text-xs text-slate-600 mt-1">{formatDate(dates.socialNight, true)}</p>
                 </div>
                 <div className="rounded-xl bg-blue-50 px-4 py-3 border border-blue-100">
                   <p className="text-sm font-semibold text-blue-600 uppercase tracking-wide mb-1">
@@ -106,7 +108,7 @@ export default function GroupInterviewContent(props: {
                   </p>
                   <p className="text-lg font-bold text-slate-900">Tech M345</p>
                   <p className="text-xs text-slate-600 mt-1">
-                    Thursday, January 14th · Laptop required
+                    {formatDate(dates.groupInterviews, true)} · Laptop required
                   </p>
                 </div>
                 <div className="rounded-xl bg-blue-50 px-4 py-3 border border-blue-100">
@@ -192,7 +194,7 @@ export default function GroupInterviewContent(props: {
             {needsSocialSelection && socialTimes.length > 0 && (
               <div className="mt-8 text-left">
                 <p className="text-sm font-semibold text-blue-700 uppercase tracking-wide mb-1">
-                  Social Night · Wednesday, January 13th
+                  Social Night · {formatDate(dates.socialNight, true)}
                 </p>
                 <p className="text-sm text-slate-600 mb-2">
                   Tech F281 · choose one of two times
@@ -210,7 +212,7 @@ export default function GroupInterviewContent(props: {
             {needsGroupSelection && groupTimes.length > 0 && (
               <div className="mt-8 text-left">
                 <p className="text-sm font-semibold text-blue-700 uppercase tracking-wide mb-1">
-                  Group Interview · Thursday, January 14th
+                  Group Interview · {formatDate(dates.groupInterviews, true)}
                 </p>
                 <p className="text-sm text-slate-600 mb-2">
                   Tech M345 · choose one of two times

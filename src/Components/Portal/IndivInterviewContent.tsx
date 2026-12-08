@@ -2,6 +2,7 @@ import TimeSelections from "@portal/TimeSelections";
 import { useEffect, useState, useContext } from "react";
 import { httpsCallable } from "firebase/functions";
 import { FirebaseContext } from "@framework/FirebaseContext";
+import { useRushConfig } from "@framework/RushConfigContext";
 import { CheckCircleIcon, ClockIcon } from "@heroicons/react/24/outline";
 import Swal from "sweetalert2";
 
@@ -9,6 +10,7 @@ export default function IndivInterviewContent(props: {
   userDBEntry: ProfileType;
 }) {
   const { functions } = useContext(FirebaseContext);
+  const { vpTechContact } = useRushConfig();
   const [times, setTimes]: [
     { time: string; i: number; j: number; location: string; date?: string }[],
     any,
@@ -32,7 +34,7 @@ export default function IndivInterviewContent(props: {
           Swal.fire({
             icon: "error",
             title: "No more available timeslots",
-            text: `Please contact Aarav (224-563-5011) to let him know. Thank you!`,
+            text: `Please contact ${vpTechContact} to let him know. Thank you!`,
           });
         }
       })

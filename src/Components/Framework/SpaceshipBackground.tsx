@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useRushConfig } from "@framework/RushConfigContext";
 
 const STAR_CHARS = ["+", "·", "*", ".", "1", "0", "✦", "+", ".", "0", "1"];
 
@@ -18,6 +19,7 @@ export default function SpaceshipBackground({
   showShip?: boolean;
 }) {
   const [hex, setHex] = useState(() => formatHexTime(new Date()));
+  const { cycleName } = useRushConfig();
 
   useEffect(() => {
     const id = window.setInterval(() => setHex(formatHexTime(new Date())), 1000);
@@ -130,7 +132,7 @@ export default function SpaceshipBackground({
             fontFamily="JetBrains Mono, monospace"
             fontSize="11"
           >
-            KTP // WINTER RUSH 2027
+            KTP // {cycleName.toUpperCase()} RUSH
           </text>
         </svg>
       )}
