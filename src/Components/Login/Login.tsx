@@ -5,6 +5,7 @@ import Logo from "@images/Logo.png";
 import { FirebaseContext } from "@framework/FirebaseContext";
 import SpaceshipBackground from "@framework/SpaceshipBackground";
 import Swal from "sweetalert2";
+import { Button } from "@/Components/ui/button";
 
 export default function Login() {
   const { auth, provider } = useContext(FirebaseContext);
@@ -67,7 +68,9 @@ export default function Login() {
 
             <div className="mt-6">
               <div>
-                <button
+                <Button
+                  size="lg"
+                  className="w-full"
                   onClick={() => {
                     signInWithPopup(auth, provider)
                       .then(() => {
@@ -89,10 +92,9 @@ export default function Login() {
                           });
                       });
                   }}
-                  className="rush-login-cta flex w-full justify-center rounded-md py-2 px-4 text-sm font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-[#b695e3] focus:ring-offset-2"
                 >
                   Sign up
-                </button>
+                </Button>
               </div>
             </div>
           </div>

@@ -2,10 +2,7 @@ import { httpsCallable } from "firebase/functions";
 import { FirebaseContext } from "@framework/FirebaseContext";
 import { useContext, useState } from "react";
 import Swal from "sweetalert2";
-
-function classNames(...classes: string[]) {
-  return classes.filter(Boolean).join(" ");
-}
+import { Button } from "@/Components/ui/button";
 
 interface TimeType {
   time: string;
@@ -77,19 +74,19 @@ export default function CCTimeSelections(props: {
 
   function buttonBG(time: TimeType, selectedTime: { time?: TimeType }) {
     if (selectedTime.time && time === selectedTime.time) {
-      return "px-[22px] bg-green-600";
+      return { className: "bg-green-600 hover:bg-green-600" };
     }
     if (selectedTime.time && time.time === selectedTime.time.time) {
-      return "bg-gray-600 pointer-events-none";
+      return { variant: "secondary" as const, disabled: true };
     }
     if (selectedTime.time!=null) {
       if (
         selectedTime.time.interviewer_id === time.interviewer_id
       ) {
-        return "bg-gray-600 pointer-events-none";
+        return { variant: "secondary" as const, disabled: true };
       }
     }
-    return "bg-indigo-600 hover:bg-indigo-500";
+    return {};
   }
 
   function buttonText(time: TimeType, selectedTime: { time?: TimeType }) {
@@ -122,7 +119,7 @@ export default function CCTimeSelections(props: {
         <div className="mt-8 flow-root">
           <div className="-my-2 -mx-4 overflow-x-auto sm:-mx-6 lg:-mx-8">
             <div className="inline-block min-w-full py-2 align-middle sm:px-6 lg:px-8">
-              <div className="overflow-hidden shadow ring-1 ring-black ring-opacity-5 sm:rounded-lg">
+              <div className="overflow-hidden shadow-sm ring-1 ring-black/5 sm:rounded-lg">
                 <table className="min-w-full divide-y divide-gray-300">
                   <thead className="bg-gray-50">
                     <tr>
@@ -164,8 +161,8 @@ export default function CCTimeSelections(props: {
                           {time.date}
                         </td>
                         <td className="whitespace-nowrap px-10 py-4 text-sm text-gray-500">
-                          <button
-                            type="button"
+                          <Button
+                            {...buttonBG(time, selectedTime)}
                             onClick={() => {
                               if (selectedTime.time!=null) {
                                 if (
@@ -182,13 +179,9 @@ export default function CCTimeSelections(props: {
                                 });
                               }
                             }}
-                            className={classNames(
-                              "block rounded-md  py-2 px-3 text-center text-sm font-semibold text-white shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600",
-                              buttonBG(time, selectedTime),
-                            )}
                           >
                             {buttonText(time, selectedTime)}
-                          </button>
+                          </Button>
                         </td>
                       </tr>
                     ))}

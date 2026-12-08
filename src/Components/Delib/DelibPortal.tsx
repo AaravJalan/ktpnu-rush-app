@@ -6,12 +6,32 @@ import { httpsCallable } from "firebase/functions";
 import Swal from "sweetalert2";
 import ApplicantDetails from "@delib/ApplicantDetails";
 import {
-  CheckCircleIcon,
-  NoSymbolIcon,
-  PaperAirplaneIcon,
-  ExclamationTriangleIcon,
+  BanIcon,
+  CheckCircle2Icon,
   QrCodeIcon,
-} from "@heroicons/react/20/solid";
+  SendIcon,
+  TriangleAlertIcon,
+} from "lucide-react";
+import { Badge } from "@/Components/ui/badge";
+import { Button } from "@/Components/ui/button";
+import { ButtonGroup } from "@/Components/ui/button-group";
+import {
+  Card,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/Components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/Components/ui/select";
+import { ToggleGroup, ToggleGroupItem } from "@/Components/ui/toggle-group";
+import { ApplicantRow, RoundSelect, SearchInput } from "@delib/Sidebar";
 import PortalNav from "@framework/PortalNav";
 import { ROLE_TABS } from "@framework/roles";
 import { FirebaseContext } from "@framework/FirebaseContext";
@@ -29,10 +49,6 @@ import {
   isNorthwesternEmail,
   isGoogleSignedIn,
 } from "@delib/voterAccess";
-
-function classNames(...classes: string[]) {
-  return classes.filter(Boolean).join(" ");
-}
 
 export default function DelibPortal(props: { user: any }) {
   const { auth, database, functions } = useContext(FirebaseContext);
@@ -527,30 +543,32 @@ export default function DelibPortal(props: { user: any }) {
 
   if (props.user && !adminChecked) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f7f3fb] text-[#211235]">
-        <p className="text-sm font-medium text-[#5c4a72]">Checking access...</p>
+      <div className="flex min-h-screen items-center justify-center bg-muted">
+        <p className="text-sm font-medium text-muted-foreground">Checking access...</p>
       </div>
     );
   }
 
   if (props.user && !hasPortalAccess) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f7f3fb] px-4 text-[#211235]">
-        <div className="max-w-md w-full rounded-2xl border border-[#c4b4d8] bg-white p-8 text-center shadow-sm">
-          <h1 className="text-xl font-bold">Delibs Access Restricted</h1>
-          <p className="mt-2 text-sm text-[#5c4a72]">
-            Only authorized exec/tech members signed in with their Northwestern Google account can access the Delibs portal.
-          </p>
-          <button
-            type="button"
-            onClick={() =>
-              signOut(auth).then(() => navigate("/login#delibs", { replace: true }))
-            }
-            className="mt-6 inline-flex items-center rounded-md bg-[#4e2a84] px-4 py-2 text-sm font-semibold text-white hover:bg-[#654095]"
-          >
-            Sign out
-          </button>
-        </div>
+      <div className="flex min-h-screen items-center justify-center bg-muted px-4">
+        <Card className="w-full max-w-md text-center">
+          <CardHeader>
+            <CardTitle>Delibs Access Restricted</CardTitle>
+            <CardDescription>
+              Only authorized exec/tech members signed in with their Northwestern Google account can access the Delibs portal.
+            </CardDescription>
+          </CardHeader>
+          <CardFooter className="justify-center">
+            <Button
+              onClick={() =>
+                signOut(auth).then(() => navigate("/login#delibs", { replace: true }))
+              }
+            >
+              Sign out
+            </Button>
+          </CardFooter>
+        </Card>
       </div>
     );
   }
@@ -569,11 +587,11 @@ export default function DelibPortal(props: { user: any }) {
     : [];
   const statusIcon = (uid: string) =>
     uid in userGroups[0] ? (
-      <CheckCircleIcon className="h-4 w-4 shrink-0 text-green-500" />
+      <CheckCircle2Icon className="size-4 shrink-0 text-green-600" />
     ) : uid in userGroups[1] ? (
-      <ExclamationTriangleIcon className="h-4 w-4 shrink-0 text-yellow-500" />
+      <TriangleAlertIcon className="size-4 shrink-0 text-yellow-600" />
     ) : (
-      <NoSymbolIcon className="h-4 w-4 shrink-0 text-red-500" />
+      <BanIcon className="size-4 shrink-0 text-destructive" />
     );
   const setStatus = (
     uid: string,
@@ -593,11 +611,9 @@ export default function DelibPortal(props: { user: any }) {
     ["Flagged for Review", Object.keys(roundGroups[1]).length],
     ["Dropped", Object.keys(roundGroups[2]).length],
   ];
-  const field =
-    "block w-full rounded-md border-[#c4b4d8] py-1.5 text-sm focus:border-[#4e2a84] focus:ring-[#4e2a84]";
 
   return (
-    <div className="flex h-screen flex-col bg-[#f7f3fb] text-[#211235]">
+    <div className="flex h-screen flex-col bg-muted">
       <PortalNav
         tabs={ROLE_TABS.admin}
         active="delibs"
@@ -606,139 +622,76 @@ export default function DelibPortal(props: { user: any }) {
         email={props.user?.email}
       />
       <div className="flex min-h-0 flex-1">
-        <aside className="flex w-80 shrink-0 flex-col border-r border-[#c4b4d8] bg-white">
-          <div className="space-y-2 border-b border-[#c4b4d8] p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#4e2a84]">
+        <aside className="flex w-80 shrink-0 flex-col border-r bg-background">
+          <div className="flex flex-col gap-2 border-b p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-primary">
               Deliberations
             </p>
-            <select
+            <RoundSelect
               value={activeRoundId}
-              onChange={(e) => {
-                const next = e.target.value;
-                if (!isRoundUnlocked(next, publishedRounds)) {
-                  Swal.fire({
-                    icon: "info",
-                    title: "Round locked",
-                    text: "Publish the previous round’s results before moving on.",
-                  });
-                  return;
-                }
-                setActiveRoundId(next);
-              }}
-              className={field}
-            >
-              {DELIB_ROUNDS.map((r) => {
-                const unlocked = isRoundUnlocked(r.id, publishedRounds);
-                return (
-                  <option key={r.id} value={r.id} disabled={!unlocked}>
-                    {r.name}
-                    {!unlocked
-                      ? " (locked)"
-                      : publishedRounds[r.id]
-                      ? " (published)"
-                      : ""}
-                  </option>
-                );
-              })}
-            </select>
-            <select
-              value={currNav}
-              onChange={(e) => setCurrNav(e.target.value)}
-              className={field}
-            >
-              {filters.map(([name, count]) => (
-                <option key={name} value={name}>
-                  {name} ({count})
-                </option>
-              ))}
-            </select>
-            <div className="flex gap-1 text-sm">
-              {(
-                [
-                  ["alpha", "A–Z"],
-                  ["round", "Avg ★"],
-                ] as const
-              ).map(([mode, label]) => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => setSortMode(mode)}
-                  className={classNames(
-                    sortMode === mode
-                      ? "bg-[#4e2a84] text-white"
-                      : "bg-[#efe8f6] text-[#4e2a84]",
-                    "flex-1 rounded-md px-2 py-1.5 font-medium"
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <input
-              type="search"
-              placeholder="Search"
-              autoCorrect="off"
-              onChange={(e) => setCurrSearch(e.target.value)}
-              className={field}
+              published={publishedRounds}
+              onChange={setActiveRoundId}
             />
+            <Select value={currNav} onValueChange={setCurrNav}>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                <SelectGroup>
+                  {filters.map(([name, count]) => (
+                    <SelectItem key={name} value={String(name)}>
+                      {name} ({count})
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              spacing={0}
+              className="w-full"
+              value={sortMode}
+              onValueChange={(v) => v && setSortMode(v as "alpha" | "round")}
+            >
+              <ToggleGroupItem value="alpha" className="flex-1">
+                A–Z
+              </ToggleGroupItem>
+              <ToggleGroupItem value="round" className="flex-1">
+                Avg rating
+              </ToggleGroupItem>
+            </ToggleGroup>
+            <SearchInput value={currSearch} onChange={setCurrSearch} />
             {isAdmin && (
-              <div className="flex gap-1">
-                <button
-                  type="button"
-                  onClick={showRoundQr}
-                  className="inline-flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-1.5 text-sm font-semibold text-[#4e2a84] ring-1 ring-inset ring-[#c4b4d8] hover:bg-[#f3edf8]"
-                >
-                  <QrCodeIcon className="h-4 w-4" />
+              <div className="flex gap-2">
+                <Button variant="outline" className="flex-1" onClick={showRoundQr}>
+                  <QrCodeIcon data-icon="inline-start" />
                   Share
-                </button>
-                <button
-                  type="button"
-                  onClick={confirmPublish}
-                  className="inline-flex flex-1 items-center justify-center gap-1 rounded-md bg-[#4e2a84] px-2 py-1.5 text-sm font-semibold text-white hover:bg-[#654095]"
-                >
-                  <PaperAirplaneIcon className="h-4 w-4" />
+                </Button>
+                <Button className="flex-1" onClick={confirmPublish}>
+                  <SendIcon data-icon="inline-start" />
                   Publish
-                </button>
+                </Button>
               </div>
             )}
           </div>
           <ul className="flex-1 overflow-y-auto">
             {sortedUids().map((uid) => {
-              const candidate = currGroup[uid];
               const score = roundScores[uid];
               return (
-                <li key={uid}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedUid(uid)}
-                    className={classNames(
-                      uid === selectedUid ? "bg-[#ede5f7]" : "",
-                      "flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-[#f7f3fb]"
-                    )}
-                  >
-                    <img
-                      src={candidate.PfpURL || DEFAULT_PFP}
-                      alt=""
-                      className="h-9 w-9 shrink-0 rounded-full object-cover"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">
-                        {candidate.fullName}
-                      </p>
-                      <p className="truncate text-xs text-[#5c4a72]">
-                        {[candidate.major, candidate.grade]
-                          .filter(Boolean)
-                          .join(" · ") || "—"}
-                      </p>
-                    </div>
-                    {score && (
-                      <span className="shrink-0 text-xs font-semibold tabular-nums text-[#4e2a84]">
-                        {score.avg.toFixed(1)}★
-                      </span>
-                    )}
-                    {statusIcon(uid)}
-                  </button>
-                </li>
+                <ApplicantRow
+                  key={uid}
+                  applicant={currGroup[uid]}
+                  selected={uid === selectedUid}
+                  onClick={() => setSelectedUid(uid)}
+                >
+                  {score && (
+                    <Badge variant="secondary" className="tabular-nums">
+                      {score.avg.toFixed(1)}
+                    </Badge>
+                  )}
+                  {statusIcon(uid)}
+                </ApplicantRow>
               );
             })}
           </ul>
@@ -746,9 +699,9 @@ export default function DelibPortal(props: { user: any }) {
 
         {selected && selectedUid ? (
           <>
-            <main className="flex-1 overflow-y-auto bg-white">
+            <main className="flex-1 overflow-y-auto bg-background">
               {isAdmin && (
-                <div className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b border-[#c4b4d8] bg-white px-6">
+                <div className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background px-6">
                   <span className="flex flex-1 items-center gap-1 text-sm font-medium">
                     {statusIcon(selectedUid)}
                     {selectedUid in userGroups[0]
@@ -759,42 +712,32 @@ export default function DelibPortal(props: { user: any }) {
                       ? "Dropped"
                       : "Pending drop"}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setStatus(selectedUid, "notDropped")}
-                    className="rounded-md bg-green-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-green-500"
-                  >
-                    Keep
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStatus(selectedUid, "flagged")}
-                    className="rounded-md bg-yellow-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-yellow-500"
-                  >
-                    Flag
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStatus(selectedUid, "dropped")}
-                    className="rounded-md bg-red-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-500"
-                  >
-                    Drop
-                  </button>
+                  <ButtonGroup>
+                    <Button
+                      variant="outline"
+                      onClick={() => setStatus(selectedUid, "notDropped")}
+                    >
+                      Keep
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => setStatus(selectedUid, "flagged")}
+                    >
+                      Flag
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => setStatus(selectedUid, "dropped")}
+                    >
+                      Drop
+                    </Button>
+                  </ButtonGroup>
                 </div>
               )}
-              <ApplicantDetails
-                isAdmin={isAdmin}
-                user={selected}
-                uid={selectedUid}
-                database={database}
-                swapTech={() => {
-                  selected.cs = !selected.cs;
-                  setUserGroups([...userGroups]);
-                }}
-              />
+              <ApplicantDetails user={selected} />
             </main>
-            <aside className="flex w-96 shrink-0 flex-col border-l border-[#c4b4d8] bg-white">
-              <div className="flex h-14 shrink-0 items-center border-b border-[#c4b4d8] px-4">
+            <aside className="flex w-96 shrink-0 flex-col border-l bg-background">
+              <div className="flex h-14 shrink-0 items-center border-b px-4">
                 <h2 className="text-lg font-bold">Evaluations</h2>
               </div>
               <div className="flex-1 overflow-y-auto">
@@ -802,7 +745,7 @@ export default function DelibPortal(props: { user: any }) {
                   {evaluations.map((e) => (
                     <li
                       key={e.email}
-                      className="border-b border-[#c4b4d8] p-4 text-sm"
+                      className="border-b p-4 text-sm"
                     >
                       <div className="flex justify-between gap-2 font-semibold">
                         <span className="break-all">{e.email}</span>
@@ -811,7 +754,7 @@ export default function DelibPortal(props: { user: any }) {
                         </span>
                       </div>
                       {e.note && (
-                        <p className="mt-2 whitespace-pre-wrap text-[#5c4a72]">
+                        <p className="mt-2 whitespace-pre-wrap text-muted-foreground">
                           {e.note}
                         </p>
                       )}
@@ -819,14 +762,14 @@ export default function DelibPortal(props: { user: any }) {
                   ))}
                 </ul>
                 {evaluations.length === 0 && (
-                  <p className="p-4 text-sm text-[#5c4a72]">No votes yet.</p>
+                  <p className="p-4 text-sm text-muted-foreground">No votes yet.</p>
                 )}
               </div>
             </aside>
           </>
         ) : (
           <main className="flex-1 p-6">
-            <p className="mt-8 text-center text-sm text-[#5c4a72]">
+            <p className="mt-8 text-center text-sm text-muted-foreground">
               Select an applicant.
             </p>
           </main>

@@ -2,6 +2,7 @@ import { FirebaseContext } from "@framework/FirebaseContext";
 import { httpsCallable } from "firebase/functions";
 import { useContext } from "react";
 import Swal from "sweetalert2";
+import { Button } from "@/Components/ui/button";
 
 export default function TimeSelections(props: {
   times: { time: string; location: string; i: number; j: number; date?: string }[];
@@ -152,13 +153,7 @@ export default function TimeSelections(props: {
                 )}
                 <p className="text-sm text-slate-600 truncate">{time.location}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => selectTime(time)}
-                className="shrink-0 rounded-md bg-indigo-600 py-2 px-3 text-center text-sm font-semibold text-white shadow-sm hover:bg-indigo-500"
-              >
-                Select
-              </button>
+              <Button onClick={() => selectTime(time)}>Select</Button>
             </div>
           ))}
         </div>
@@ -172,7 +167,7 @@ export default function TimeSelections(props: {
         <div className="mt-8 flow-root">
           <div className="-my-2 -mx-4 overflow-x-auto sm:-mx-6 lg:-mx-8">
             <div className="inline-block min-w-full py-2 align-middle sm:px-6 lg:px-8">
-              <div className="overflow-hidden shadow ring-1 ring-black ring-opacity-5 sm:rounded-lg">
+              <div className="overflow-hidden shadow-sm ring-1 ring-black/5 sm:rounded-lg">
                 <table className="min-w-full divide-y divide-gray-300">
                   <thead className="bg-gray-50">
                     <tr>
@@ -216,13 +211,9 @@ export default function TimeSelections(props: {
                           {time.location}
                         </td>
                         <td className="whitespace-nowrap px-10 py-4 text-sm text-gray-500">
-                          <button
-                            type="button"
-                            onClick={() => selectTime(time)}
-                            className="block rounded-md bg-indigo-600 py-2 px-3 text-center text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-                          >
+                          <Button onClick={() => selectTime(time)}>
                             Select Time
-                          </button>
+                          </Button>
                         </td>
                       </tr>
                     ))}
