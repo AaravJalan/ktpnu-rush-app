@@ -1,5 +1,5 @@
-import { FirebaseContext } from "@framework/FirebaseContext";
 import { httpsCallable } from "firebase/functions";
+import { FirebaseContext } from "@framework/FirebaseContext";
 import { useContext, useState } from "react";
 import Swal from "sweetalert2";
 
@@ -38,14 +38,6 @@ export default function CCTimeSelections(props: {
       coffeeOptions,
     ).then((res) => {
       if (res.isConfirmed) {
-        const digits = String(res.value || "").replace(/\D/g, "");
-        if (digits.length !== 10) {
-          Swal.fire({
-            icon: "error",
-            text: "Please enter a valid 10-digit phone number.",
-          });
-          return;
-        }
         Swal.fire({
           icon: "info",
           text: "Please wait while your timeslot is reserved...",
@@ -54,22 +46,28 @@ export default function CCTimeSelections(props: {
           allowEnterKey: false,
         });
         Swal.showLoading();
+        if (res.value.length == 0) {
+          Swal.close();
+          return;
+        }
         httpsCallable(functions, "reserveCCTime")({
-          i1: selectedTime.time.i,
-          j1: selectedTime.time.j,
-          i2: time.i,
-          j2: time.j,
-          name: props.userDBEntry.fullName,
-          phone: digits,
-        })
+            i1: selectedTime.time.i,
+            j1: selectedTime.time.j,
+            i2: time.i,
+            j2: time.j,
+            name: props.userDBEntry.fullName,
+            phone: res.value,
+          })
           .then((res: any) => {
             if (res.data) {
-              Swal.close();
+              window.location.reload();
             } else {
               Swal.fire({
                 icon: "error",
                 text:
-                  "This time slot is no longer available. Please try again.",
+                  "This time slot is no longer available. Please refresh the page and try again.",
+              }).then(() => {
+                window.location.reload();
               });
             }
           });

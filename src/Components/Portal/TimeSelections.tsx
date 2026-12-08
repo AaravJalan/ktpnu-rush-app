@@ -15,12 +15,14 @@ export default function TimeSelections(props: {
 
   function handleReservationResult(res: any) {
     if (res.data) {
-      Swal.close();
+      window.location.reload();
     } else {
       Swal.fire({
         icon: "error",
         text:
-          "This time slot is no longer available. Please try again.",
+          "This time slot is no longer available. Please refresh the page and try again.",
+      }).then(() => {
+        window.location.reload();
       });
     }
   }
@@ -77,17 +79,17 @@ export default function TimeSelections(props: {
           : groupOptions
     ).then((res) => {
       if (res.isConfirmed) {
-        let phone = "";
-        if (needsPhone) {
-          phone = String(res.value || "").replace(/\D/g, "");
-          if (phone.length !== 10) {
-            Swal.fire({
-              icon: "error",
-              text: "Please enter a valid 10-digit phone number.",
-            });
-            return;
-          }
+        if (
+          needsPhone &&
+          (!res.value || res.value.trim().length === 0)
+        ) {
+          Swal.fire({
+            icon: "error",
+            text: "Please enter a phone number to continue.",
+          });
+          return;
         }
+        const phone = res.value;
         Swal.fire({
           icon: "info",
           text: "Please wait while your timeslot is reserved...",

@@ -1,6 +1,5 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { FirebaseContext } from "@framework/FirebaseContext";
-import { RUSH_CONFIG } from "@/config/rushConfig";
 import { ref, update } from "firebase/database";
 import { getDownloadURL, ref as sRef, uploadBytes } from "firebase/storage";
 import Swal from "sweetalert2";
@@ -42,25 +41,6 @@ export default function Application(props: {
   const [showFailureNotif, setFailureNotif] = useState(false);
   const [resumeAdded, setResumeAdded] = useState(false);
   const [pfpAdded, setPfpAdded] = useState(false);
-  const [majors, setMajors] = useState<string[]>([]);
-  const [majorQuery, setMajorQuery] = useState("");
-  const [majorError, setMajorError] = useState(false);
-
-  const majorsString = () => majors.join(", ");
-
-  const addMajor = (raw: string) => {
-    const name = raw.trim().replace(/,+$/, "");
-    if (!name) return;
-    setMajors((prev) =>
-      prev.some((m) => m.toLowerCase() === name.toLowerCase())
-        ? prev
-        : [...prev, name],
-    );
-    setMajorQuery("");
-    setMajorError(false);
-    if (majorRef.current) removeRedIfApplicable(majorRef);
-  };
-
   useEffect(() => {
     if (props.user) {
       emailRef.current.value = props.user.email;
@@ -68,11 +48,11 @@ export default function Application(props: {
   }, [props.user]);
 
   useEffect(() => {
-    if (new Date() > RUSH_CONFIG.applicationDeadline && !props.readonly) {
+    if (new Date() > new Date(2027, 0, 11, 7) && !props.readonly) {
       Swal.fire({
         icon: "error",
         title: "Applications are closed!",
-        text: `Applications for ${RUSH_CONFIG.cycleName} are closed.`,
+        text: `Applications for Winter 2027 are closed.`,
       }).then(() => {
         window.location.href = "https://ktpnu.com";
       });
@@ -85,12 +65,7 @@ export default function Application(props: {
       hometownRef.current.value = props.userEntry.hometown || "";
       genderRef.current.value = props.userEntry.gender || "Female";
       gradeRef.current.value = props.userEntry.grade || "Freshman";
-      const existingMajors = (props.userEntry.major || "")
-        .split(",")
-        .map((m) => m.trim())
-        .filter(Boolean);
-      setMajors(existingMajors);
-      setMajorQuery("");
+      majorRef.current.value = props.userEntry.major || "";
       gpaRef.current.value = props.userEntry.gpa || "";
       linkedinRef.current.value = props.userEntry.linkedinURL || "";
       techInterestRef.current.value = props.userEntry.techInterest || "";
@@ -134,7 +109,7 @@ export default function Application(props: {
     ps.hometown = hometownRef.current.value;
     ps.gender = genderRef.current.value;
     ps.grade = gradeRef.current.value;
-    ps.major = majorsString();
+    ps.major = majorRef.current.value;
     ps.gpa = gpaRef.current.value;
     ps.linkedinURL = linkedinRef.current.value;
     ps.techInterest = techInterestRef.current.value;
@@ -143,14 +118,12 @@ export default function Application(props: {
     ps.brandCompany = brandCompanyRef.current.value;
     ps.passion = passionRef.current.value;
     ps.funFact = funFactRef.current.value;
-    const lockedEmail = (props.user?.email || props.userEntry?.email || "").trim();
-    ps.email = lockedEmail;
-    if (!lockedEmail || !/@(u\.)?northwestern\.edu$/i.test(lockedEmail)) {
+    if (!emailRef.current.value) {
       emailRef.current.classList.add("bg-red-100");
       skip = true;
       Swal.fire({
         icon: "error",
-        text: "A Northwestern email address (@northwestern.edu or @u.northwestern.edu) is required to submit your application.",
+        text: "An email address is required to submit your application.",
       });
     }
     if (!ps.fullName) {
@@ -162,8 +135,7 @@ export default function Application(props: {
       skip = true;
     }
     if (!ps.major) {
-      majorRef.current?.classList.add("bg-red-100");
-      setMajorError(true);
+      majorRef.current.classList.add("bg-red-100");
       skip = true;
     }
     if (!ps.grade) {
@@ -252,11 +224,15 @@ export default function Application(props: {
             text: "Processing profile...",
             timer: 1500,
             timerProgressBar: true,
+          }).then(() => {
+            window.location.reload();
           }).catch(() => {
             Swal.fire({
               icon: "error",
               title: "Error submitting application",
               text: "Please email help@ktpnu.com if this issue persists.",
+            }).then(() => {
+              window.location.reload();
             });
           });
         }
@@ -278,7 +254,7 @@ export default function Application(props: {
       hometown: hometownRef.current.value,
       gender: genderRef.current.value,
       grade: gradeRef.current.value,
-      major: majorsString(),
+      major: majorRef.current.value,
       gpa: gpaRef.current.value,
       linkedinURL: linkedinRef.current.value,
       techInterest: techInterestRef.current.value,
@@ -310,16 +286,13 @@ export default function Application(props: {
     <>
       <div className={classNames("rush-application", props.readonly && "rush-application--readonly")}>
         <div className="mx-auto max-w-7xl py-6 sm:px-6 lg:px-8">
-          <fieldset
-            disabled={props.readonly}
-            className="rush-app-fieldset space-y-6"
-          >
+          <div className="space-y-6">
             {!props.readonly && (
               <div className="rush-card bg-white px-4 py-5 shadow sm:rounded-lg sm:p-6">
                 <div className="md:grid md:grid-cols-3 md:gap-6">
                   <div className="md:col-span-3">
                     <h1 className="text-lg font-bold text-blue-900">
-                      Welcome to KTP's {RUSH_CONFIG.cycleName} Rush Application!
+                      Welcome to KTP's Winter 2027 Rush Application!
                     </h1>
                     <p className="mt-3 text-sm text-gray-700">
                       We are Northwestern's premiere pre-professional technical fraternity and offer the best opportunities for students pursuing tech careers. We look forward to getting to know you and potentially welcoming you to our organization.
@@ -379,8 +352,6 @@ export default function Application(props: {
                       </label>
                       <input
                         readOnly={true}
-                        disabled={true}
-                        value={props.user?.email || props.userEntry?.email || ""}
                         type="text"
                         name="email-address"
                         id="email-address"
@@ -421,7 +392,6 @@ export default function Application(props: {
                         id="gender"
                         name="gender"
                         ref={genderRef}
-                        disabled={props.readonly}
                         onChange={() => {
                           removeRedIfApplicable(genderRef);
                         }}
@@ -430,9 +400,9 @@ export default function Application(props: {
                           "mt-2 block w-full rounded-lg border border-gray-300 py-2 px-3 text-gray-900 shadow-sm focus:border-gray-300 focus:ring-0 focus:outline-none sm:text-sm sm:leading-6",
                         )}
                       >
-                        <option>Female</option>
-                        <option>Male</option>
-                        <option>Other</option>
+                        <option disabled={props.readonly}>Female</option>
+                        <option disabled={props.readonly}>Male</option>
+                        <option disabled={props.readonly}>Other</option>
                       </select>
                     </div>
                     <div className="col-span-6">
@@ -602,7 +572,6 @@ export default function Application(props: {
                         id="grade"
                         name="grade"
                         ref={gradeRef}
-                        disabled={props.readonly}
                         onChange={() => {
                           removeRedIfApplicable(gradeRef);
                         }}
@@ -611,10 +580,10 @@ export default function Application(props: {
                           "mt-2 block w-full rounded-lg border border-gray-300 py-2 px-3 text-gray-900 shadow-sm focus:border-gray-300 focus:ring-0 focus:outline-none sm:text-sm sm:leading-6",
                         )}
                       >
-                        <option>Freshman</option>
-                        <option>Sophomore</option>
-                        <option>Junior</option>
-                        <option>Senior</option>
+                        <option disabled={props.readonly}>Freshman</option>
+                        <option disabled={props.readonly}>Sophomore</option>
+                        <option disabled={props.readonly}>Junior</option>
+                        <option disabled={props.readonly}>Senior</option>
                       </select>
                     </div>
                     <div className="col-span-0 sm:col-span-3"></div>
@@ -623,58 +592,22 @@ export default function Application(props: {
                         htmlFor="major"
                         className="block text-sm font-medium leading-6 text-gray-900"
                       >
-                        Major(s) <span className="text-red-600">*</span>
+                        Major <span className="text-red-600">*</span>
                       </label>
-                      {majors.length > 0 && (
-                        <div className="rush-major-chips">
-                          {majors.map((name) => (
-                            <span className="rush-major-chip" key={name}>
-                              {name}
-                              {!props.readonly && (
-                                <button
-                                  type="button"
-                                  aria-label={`Remove ${name} major`}
-                                  onClick={() =>
-                                    setMajors((prev) =>
-                                      prev.filter((m) => m !== name),
-                                    )
-                                  }
-                                >
-                                  ×
-                                </button>
-                              )}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                      {!props.readonly && (
-                        <input
-                          type="text"
-                          name="major"
-                          id="major"
-                          ref={majorRef}
-                          value={majorQuery}
-                          placeholder="Type a major, then press Enter"
-                          onChange={(e) => {
-                            setMajorQuery(e.target.value);
-                            setMajorError(false);
-                            removeRedIfApplicable(majorRef);
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              addMajor(majorQuery);
-                            }
-                          }}
-                          className={classNames(
-                            majorError ? "bg-red-100" : "",
-                            "mt-2 block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6",
-                          )}
-                        />
-                      )}
-                      {props.readonly && majors.length === 0 && (
-                        <p className="mt-2 text-sm text-gray-500">—</p>
-                      )}
+                      <input
+                        type="text"
+                        name="major"
+                        id="major"
+                        readOnly={props.readonly}
+                        ref={majorRef}
+                        onChange={() => {
+                          removeRedIfApplicable(majorRef);
+                        }}
+                        className={classNames(
+                          props.readonly ? "bg-gray-100" : "",
+                          "mt-2 block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6",
+                        )}
+                      />
                     </div>
                     <div className="col-span-6 sm:col-span-2">
                       <label
@@ -851,8 +784,8 @@ export default function Application(props: {
                   </h3>
                   <p className="mt-1 text-sm text-gray-500">
                     These questions will gauge your specific interests, as well
-                    as your ability to communicate ideas. Use Save Responses to
-                    keep your answers if you leave the page.
+                    as your ability to communicate ideas. These questions are
+                    NOT saved if you leave the page.
                   </p>
                 </div>
                 <div className="mt-5 space-y-6 md:col-span-2 md:mt-0">
@@ -1013,14 +946,12 @@ export default function Application(props: {
             {!props.readonly && (
               <div className="rush-actions flex justify-end gap-3 px-4 sm:px-0">
                 <button
-                  type="button"
                   onClick={saveResponses}
                   className="rush-btn-secondary inline-flex justify-center rounded-lg py-3 px-6 text-base font-bold transition-colors"
                 >
                   Save Responses
                 </button>
                 <button
-                  type="button"
                   onClick={completeSubmission}
                   className="rush-btn-primary inline-flex justify-center rounded-lg py-3 px-8 text-base font-bold transition-colors"
                 >
@@ -1028,7 +959,7 @@ export default function Application(props: {
                 </button>
               </div>
             )}
-          </fieldset>
+          </div>
         </div>
       </div>
       <FailureNotif shown={showFailureNotif} />

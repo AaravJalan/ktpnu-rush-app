@@ -1,4 +1,3 @@
-import { RUSH_CONFIG } from "@/config/rushConfig";
 
 const navigation: { name: string; href: string; icon: any }[] = [
   {
@@ -84,7 +83,7 @@ export default function Footer() {
         </div>
         <div className="mt-8 lg:order-1 lg:mt-0">
           <p className="text-center text-base text-[#e9e4ef]">
-            &copy; {RUSH_CONFIG.year} Kappa Theta Pi Kappa Chapter. All Rights Reserved.
+            &copy; 2027 Kappa Theta Pi Kappa Chapter. All Rights Reserved.
           </p>
         </div>
         <div className="lg:order-2 lg:mt-0 mt-8">

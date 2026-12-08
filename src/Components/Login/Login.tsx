@@ -1,10 +1,5 @@
+import { onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
 import { useContext, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
-import {
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut,
-} from "firebase/auth";
 import GroupPic from "@images/groupPC-min.jpg";
 import Logo from "@images/Logo.png";
 import { FirebaseContext } from "@framework/FirebaseContext";
@@ -13,39 +8,31 @@ import Swal from "sweetalert2";
 
 export default function Login() {
   const { auth, provider } = useContext(FirebaseContext);
-  const navigate = useNavigate();
   const hasRedirected = useRef(false);
-  const isDelibs =
-    typeof window !== "undefined" &&
-    (window.location.hash.includes("delibs") ||
-      window.location.href.includes("delibs"));
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user: any) => {
+    const unsubscribe = onAuthStateChanged(auth, (user: any) => {
       if (user) {
-        try {
-          await user.getIdToken(true);
-          if (!hasRedirected.current) {
-            hasRedirected.current = true;
-            setTimeout(() => {
-              if (window.location.hash.includes("delibs")) {
-                navigate("/delibs", { replace: true });
-              } else {
-                navigate("/", { replace: true });
-              }
-            }, 100);
-          }
-        } catch {
-          await signOut(auth);
+        // Only redirect once and if we haven't already redirected
+        if (!hasRedirected.current) {
+          hasRedirected.current = true;
+          // Small delay to ensure auth state is stable
+          setTimeout(() => {
+            if (window.location.hash.includes("delibs")) {
+              window.location.href = "/delibs";
+            } else {
+              window.location.href = "/";
+            }
+          }, 100);
         }
       } else {
         console.log("DEBUG: signed out");
-        hasRedirected.current = false;
+        hasRedirected.current = false; // Reset if user logs out
       }
     });
 
     return () => unsubscribe();
-  }, [auth, navigate]);
+  }, [auth]);
 
   return (
     <div className="ktp-rush rush-login flex min-h-full">
@@ -72,9 +59,7 @@ export default function Login() {
                 </div>
                 <div className="relative flex justify-center text-sm">
                   <span className="rush-login-chip px-2 text-gray-500">
-                    {isDelibs
-                      ? "Members: sign in to vote"
-                      : "If you're ready to apply"}
+                    If you're ready to apply
                   </span>
                 </div>
               </div>
@@ -84,32 +69,29 @@ export default function Login() {
               <div>
                 <button
                   onClick={() => {
-                    const goHome = () => {
-                      if (window.location.href.includes("delibs")) {
-                        navigate("/delibs", { replace: true });
-                      } else {
-                        navigate("/", { replace: true });
-                      }
-                    };
-                    const onAuthError = () => {
-                      signOut(auth).then(() => {
-                        Swal.fire({
-                          title: isDelibs
-                            ? "Use a Northwestern gmail account to sign in"
-                            : "Use a Northwestern gmail account to sign up",
-                        }).then(() => {
-                          window.location.reload();
-                        });
-                      });
-                    };
-
                     signInWithPopup(auth, provider)
-                      .then(goHome)
-                      .catch(onAuthError);
+                      .then(() => {
+                        if(window.location.href.includes("delibs")) {
+                          window.location.href = "/delibs";
+                        } else {
+                          window.location.href = "/";
+                        }
+                      })
+                      .catch(() => {
+                        signOut(auth)
+                          .then(() => {
+                            Swal.fire({
+                              title:
+                                "Use a Northwestern gmail account to sign up",
+                            }).then(() => {
+                              window.location.reload();
+                            });
+                          });
+                      });
                   }}
                   className="rush-login-cta flex w-full justify-center rounded-md py-2 px-4 text-sm font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-[#b695e3] focus:ring-offset-2"
                 >
-                  {isDelibs ? "Sign in" : "Sign up"}
+                  Sign up
                 </button>
               </div>
             </div>

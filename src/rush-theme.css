@@ -91,12 +91,6 @@ textarea {
   --tw-ring-shadow: 0 0 #0000 !important;
   --tw-ring-offset-shadow: 0 0 #0000 !important;
 }
-.ktp-rush .rush-app-fieldset {
-  border: 0;
-  margin: 0;
-  padding: 0;
-  min-width: 0;
-}
 .ktp-rush .rush-application--readonly :is(input, select, textarea, button, label[for]) {
   pointer-events: none !important;
   cursor: default !important;
@@ -284,36 +278,6 @@ textarea {
 .ktp-rush .rush-actions .rush-btn-primary:hover,
 .ktp-rush .rush-btn-primary:hover {
   background: #7955a3 !important;
-}
-
-/* Major chips */
-.ktp-rush .rush-major-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-  margin-bottom: 4px;
-}
-.ktp-rush .rush-major-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 9px;
-  border-radius: 5px;
-  background: #ede6f7;
-  border: 1px solid #d8c7e8;
-  color: #392456;
-  font-size: 13px;
-}
-.ktp-rush .rush-major-chip button {
-  font: 18px/1 var(--font-sans);
-  color: #694b84;
-  padding: 0 2px;
-}
-.ktp-rush .rush-major-hint {
-  margin-top: 6px;
-  font-size: 12px;
-  color: var(--rush-muted);
 }
 
 /* Login — plum panel (keep dark) */

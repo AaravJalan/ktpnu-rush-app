@@ -1,7 +1,6 @@
 import useWindowSize from "react-use/lib/useWindowSize";
 import Confetti from "react-confetti";
 import { useState } from "react";
-import { RUSH_CONFIG } from "@/config/rushConfig";
 import Swal, { SweetAlertOptions } from "sweetalert2";
 import "animate.css";
 import { useRushConfig } from "@framework/RushConfigContext";
@@ -18,15 +17,6 @@ const rushSwal: SweetAlertOptions = {
     cancelButton: "rush-swal-cancel",
   },
   buttonsStyling: false,
-  allowEnterKey: false,
-  allowEscapeKey: false,
-  allowOutsideClick: false,
-  showClass: {
-    popup: "animate__animated animate__fadeIn",
-  },
-  hideClass: {
-    popup: "animate__animated animate__fadeOut",
-  },
 };
 
 export default function Congrats() {
@@ -61,6 +51,15 @@ Once again, congratulations on your bid acceptance, and we cannot wait to offici
                 confirmButtonText: "I'm ready, I accept the bid!",
                 cancelButtonText: "No, I need time",
                 showCancelButton: true,
+                allowEnterKey:false,
+                allowEscapeKey:false,
+                allowOutsideClick:false,
+                showClass: {
+                  popup: "animate__animated animate__fadeIn",
+                },
+                hideClass: {
+                  popup: "animate__animated animate__fadeOut",
+                },
               }).then((res) => {
                 if (res.isConfirmed) {
                   Swal.fire({
@@ -69,8 +68,6 @@ Once again, congratulations on your bid acceptance, and we cannot wait to offici
                     title: "Welcome to KTP!",
                     text: "Your bid has been confirmed! Please create an account on the KTP member portal. You will be emailed instructions within the next 24 hours.",
                     showConfirmButton: false,
-                    timer: 3500,
-                    timerProgressBar: true,
                   }).then(() => {
                     window.location.href = "https://ktpnu.com/signup";
                   });
@@ -78,7 +75,7 @@ Once again, congratulations on your bid acceptance, and we cannot wait to offici
                   Swal.fire({
                     ...rushSwal,
                     title: "We understand",
-                    html: `We know that this is a big decision, and we are happy to give you time to think about it.<br><br>Please reach out to us if you have any questions or concerns. Let us know by 2pm on Monday with your decision at ktpnorthwestern@gmail.com.<br><br>We hope you'll join us for our next pledge class, and if not, thank you for joining us for ${RUSH_CONFIG.cycleName} rush! We hope you enjoyed it as much as we did.`,
+                    html: `We know that this is a big decision, and we are happy to give you time to think about it.<br><br>Please reach out to us if you have any questions or concerns. Let us know by 2pm on Monday with your decision at ktpnorthwestern@gmail.com.<br><br>We hope you'll join us for our next pledge class, and if not, thank you for joining us for Winter 2027 rush! We hope you enjoyed it as much as we did.`,
                     confirmButtonText: "I'll let you know soon!",
                   }).then(() => {
                     window.location.href = "https://ktpnu.com";

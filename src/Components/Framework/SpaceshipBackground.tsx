@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { RUSH_CONFIG } from "@/config/rushConfig";
 
 const STAR_CHARS = ["+", "·", "*", ".", "1", "0", "✦", "+", ".", "0", "1"];
 
@@ -131,7 +130,7 @@ export default function SpaceshipBackground({
             fontFamily="JetBrains Mono, monospace"
             fontSize="11"
           >
-            {RUSH_CONFIG.bannerText}
+            KTP // WINTER RUSH 2027
           </text>
         </svg>
       )}

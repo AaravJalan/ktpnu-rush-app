@@ -3,7 +3,6 @@ import { useContext, useEffect, useState } from "react";
 import { httpsCallable } from "firebase/functions";
 import { FirebaseContext } from "@framework/FirebaseContext";
 import { CheckCircleIcon, ClockIcon } from "@heroicons/react/24/outline";
-import { RUSH_CONFIG } from "@/config/rushConfig";
 
 type Slot = {
   time: string;
@@ -99,7 +98,7 @@ export default function GroupInterviewContent(props: {
                     Social Night
                   </p>
                   <p className="text-lg font-bold text-slate-900">Tech F281</p>
-                  <p className="text-xs text-slate-600 mt-1">{RUSH_CONFIG.dates.socialNightFull}</p>
+                  <p className="text-xs text-slate-600 mt-1">Wednesday, January 13th</p>
                 </div>
                 <div className="rounded-xl bg-blue-50 px-4 py-3 border border-blue-100">
                   <p className="text-sm font-semibold text-blue-600 uppercase tracking-wide mb-1">
@@ -107,7 +106,7 @@ export default function GroupInterviewContent(props: {
                   </p>
                   <p className="text-lg font-bold text-slate-900">Tech M345</p>
                   <p className="text-xs text-slate-600 mt-1">
-                    {RUSH_CONFIG.dates.groupInterviewsFull} · Laptop required
+                    Thursday, January 14th · Laptop required
                   </p>
                 </div>
                 <div className="rounded-xl bg-blue-50 px-4 py-3 border border-blue-100">
@@ -193,7 +192,7 @@ export default function GroupInterviewContent(props: {
             {needsSocialSelection && socialTimes.length > 0 && (
               <div className="mt-8 text-left">
                 <p className="text-sm font-semibold text-blue-700 uppercase tracking-wide mb-1">
-                  Social Night · {RUSH_CONFIG.dates.socialNightFull}
+                  Social Night · Wednesday, January 13th
                 </p>
                 <p className="text-sm text-slate-600 mb-2">
                   Tech F281 · choose one of two times
@@ -211,7 +210,7 @@ export default function GroupInterviewContent(props: {
             {needsGroupSelection && groupTimes.length > 0 && (
               <div className="mt-8 text-left">
                 <p className="text-sm font-semibold text-blue-700 uppercase tracking-wide mb-1">
-                  Group Interview · {RUSH_CONFIG.dates.groupInterviewsFull}
+                  Group Interview · Thursday, January 14th
                 </p>
                 <p className="text-sm text-slate-600 mb-2">
                   Tech M345 · choose one of two times

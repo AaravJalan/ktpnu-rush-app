@@ -1,10 +1,9 @@
-import { Fragment, lazy, Suspense, useContext, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Fragment, useContext, useEffect, useState } from "react";
 import { Disclosure, Menu, Transition } from "@headlessui/react";
 import { Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline";
 
 import CoffeeChatContent from "@portal/CoffeeChatContent";
-const Congrats = lazy(() => import("@portal/Congrats"));
+import Congrats from "@portal/Congrats";
 import NetworkingNightContent from "@portal/NetworkingNightContent";
 import GroupInterviewContent from "@portal/GroupInterviewContent";
 import IndivInterviewContent from "@portal/IndivInterviewContent";
@@ -15,7 +14,7 @@ import Dropped from "@portal/Dropped";
 import { FirebaseContext } from "@framework/FirebaseContext";
 import SpaceshipBackground from "@framework/SpaceshipBackground";
 import { signOut } from "firebase/auth";
-import { ref, child, onValue } from "firebase/database";
+import { ref, child, get } from "firebase/database";
 
 var smallNav:any = {
   'rush':{ name: "Rush Process", href: "#"},
@@ -32,43 +31,42 @@ function classNames(...classes: string[]) {
 
 export default function PortalContainer(props: { user: any }) {
   const { auth, database } = useContext(FirebaseContext);
-  const navigate = useNavigate();
   const [userDBEntry, setUserDBEntry]: [ProfileType, any] = useState(null);
   const [userStage, setUserStage]: [number, any] = useState(-1);
   const [activeNav, setActiveNav]:[string, any] = useState("rush");
   const [nav, setNav] = useState(smallNav);
   const [dropped, setDropped] = useState(false);
   useEffect(() => {
-    if (!props.user) return undefined;
-    const unsubscribe = onValue(
-      child(ref(database), "rush_users/" + props.user.uid),
-      (snapshot) => {
-        const dbEntry = snapshot.val();
-        if (dbEntry) {
-          setDropped(!!dbEntry?.dropped);
-          setUserDBEntry(dbEntry);
-          if (!dbEntry.completed_application) {
-            setUserStage(0);
-          } else if (dbEntry.completed_application && !dbEntry.stage) {
-            setUserStage(1);
-            setNav(fullNav);
+    if (props.user) {
+      get(child(ref(database), "rush_users/" + props.user.uid)).then(
+        (snapshot) => {
+          const dbEntry = snapshot.val();
+          if (dbEntry) {
+            if(dbEntry?.dropped) {
+              setDropped(true);
+            }
+            setUserDBEntry(dbEntry);
+            if (!dbEntry.completed_application) {
+              setUserStage(0);
+            } else if (dbEntry.completed_application && !dbEntry.stage) {
+              setUserStage(1);
+              setNav(fullNav);
+            } else {
+              setUserStage(dbEntry.stage);
+              setNav(fullNav);
+            }
           } else {
-            setUserStage(dbEntry.stage);
-            setNav(fullNav);
+            // User not found in database, create initial entry
+            setUserStage(0);
+            setUserDBEntry({});
           }
-        } else {
-          // User not found in database, create initial entry
-          setUserStage(0);
-          setUserDBEntry({});
         }
-      },
-      (error) => {
+      ).catch((error) => {
         console.error("Error fetching user data:", error);
         setUserStage(0);
         setUserDBEntry({});
-      }
-    );
-    return () => unsubscribe();
+      });
+    }
   }, [props.user, database]);
   return (
     <>
@@ -143,7 +141,7 @@ export default function PortalContainer(props: { user: any }) {
                             <button
                               onClick={() =>
                                 signOut(auth)
-                                  .then(() => navigate("/login", { replace: true }))
+                                  .then(() => (window.location.href = "/"))
                               }
                               className="rush-menu-item block w-full px-4 py-2 text-left text-sm text-gray-900"
                             >
@@ -222,7 +220,7 @@ export default function PortalContainer(props: { user: any }) {
                       href="#"
                       onClick={() =>
                         signOut(auth).then(() => {
-                          navigate("/login", { replace: true });
+                          window.location.href = "/";
                         })
                       }
                       className="block px-4 py-2 text-base font-medium text-[#d3c6e4] hover:bg-[#352052] hover:text-white"
@@ -260,9 +258,7 @@ export default function PortalContainer(props: { user: any }) {
               {userStage === 3 && <GroupInterviewContent userDBEntry={userDBEntry}/>}
               {userStage === 4 && <IndivInterviewContent userDBEntry={userDBEntry} />}
               {userStage === 5 && (
-                <Suspense fallback={null}>
-                  <Congrats />
-                </Suspense>
+                <Congrats />
               )}
             </main>
           )}

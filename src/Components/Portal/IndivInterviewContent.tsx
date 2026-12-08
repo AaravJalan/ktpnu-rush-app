@@ -2,7 +2,6 @@ import TimeSelections from "@portal/TimeSelections";
 import { useEffect, useState, useContext } from "react";
 import { httpsCallable } from "firebase/functions";
 import { FirebaseContext } from "@framework/FirebaseContext";
-import { RUSH_CONFIG } from "@/config/rushConfig";
 import { CheckCircleIcon, ClockIcon } from "@heroicons/react/24/outline";
 import Swal from "sweetalert2";
 
@@ -33,7 +32,7 @@ export default function IndivInterviewContent(props: {
           Swal.fire({
             icon: "error",
             title: "No more available timeslots",
-            text: `Please contact ${RUSH_CONFIG.vpTechContact} to let him know. Thank you!`,
+            text: `Please contact Aarav (224-563-5011) to let him know. Thank you!`,
           });
         }
       })
