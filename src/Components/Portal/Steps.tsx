@@ -1,12 +1,13 @@
 import { CheckIcon } from "@heroicons/react/24/solid";
 import { useEffect, useState } from "react";
+import { formatDate, useRushConfig } from "@framework/RushConfigContext";
 
 interface Step {
   id: string;
   name: string;
   href: string;
   status: "upcoming" | "current" | "complete";
-  date: string;
+  date: keyof RushConfig["dates"];
   time: string;
 }
 
@@ -16,7 +17,7 @@ const steps_default: Step[] = [
     name: "Networking Night", 
     href: "#", 
     status: "upcoming",
-    date: "April 6th",
+    date: "networkingNight",
     time: "7:00 PM"
   },
   { 
@@ -24,7 +25,7 @@ const steps_default: Step[] = [
     name: "Coffee Chats", 
     href: "#", 
     status: "upcoming",
-    date: "April 7th",
+    date: "coffeeChats",
     time: "Various Times"
   },
   { 
@@ -32,7 +33,7 @@ const steps_default: Step[] = [
     name: "Social Night", 
     href: "#", 
     status: "upcoming",
-    date: "April 8th",
+    date: "socialNight",
     time: "Times TBD"
   },
   { 
@@ -40,7 +41,7 @@ const steps_default: Step[] = [
     name: "Group Interviews", 
     href: "#", 
     status: "upcoming",
-    date: "April 9th",
+    date: "groupInterviews",
     time: "Times TBD"
   },
   { 
@@ -48,13 +49,14 @@ const steps_default: Step[] = [
     name: "Individual Interviews", 
     href: "#", 
     status: "upcoming",
-    date: "April 10th",
+    date: "individualInterviews",
     time: "Various Times"
   },
 ];
 
 export default function Steps(props: { stage: number }) {
   const [steps, setSteps] = useState(steps_default);
+  const { dates } = useRushConfig();
   
   useEffect(() => {
     var newSteps = steps_default.map((step) => ({ ...step }));
@@ -152,7 +154,7 @@ export default function Steps(props: { stage: number }) {
                           <p className={`text-sm font-semibold ${
                             step.status === "current" ? "text-slate-700" : "text-slate-600"
                           }`}>
-                            {step.date}
+                            {formatDate(dates[step.date])}
                           </p>
                         </div>
                         <div className="flex items-center space-x-2">
@@ -202,7 +204,7 @@ export default function Steps(props: { stage: number }) {
                           <p className={`text-sm font-semibold ${
                             groupInterviewStep.status === "current" ? "text-slate-700" : "text-slate-600"
                           }`}>
-                            {groupInterviewStep.date}
+                            {formatDate(dates[groupInterviewStep.date])}
                           </p>
                         </div>
                         <div className="flex items-center space-x-2">
@@ -257,7 +259,7 @@ export default function Steps(props: { stage: number }) {
                       <p className={`text-sm font-semibold ${
                         step.status === "current" ? "text-slate-700" : "text-slate-600"
                       }`}>
-                        {step.date}
+                        {formatDate(dates[step.date])}
                       </p>
                     </div>
                     <div className="flex items-center space-x-2">

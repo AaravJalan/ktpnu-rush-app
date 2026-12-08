@@ -20,11 +20,11 @@ const isCloudRuntime = !!process.env.K_SERVICE;
 admin.initializeApp(
   isCloudRuntime || !creds
     ? {
-        databaseURL: "https://rush-ktp-default-rtdb.firebaseio.com/",
+        databaseURL: "https://rush-ktp-903f6-default-rtdb.firebaseio.com/",
       }
     : {
         credential: admin.credential.cert(creds),
-        databaseURL: "https://rush-ktp-default-rtdb.firebaseio.com/",
+        databaseURL: "https://rush-ktp-903f6-default-rtdb.firebaseio.com/",
       }
 );
 

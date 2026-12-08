@@ -17,6 +17,7 @@ import {
 import { Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline";
 import Logo from "@images/Logo.png";
 import { FirebaseContext } from "@framework/FirebaseContext";
+import { useRushConfig } from "@framework/RushConfigContext";
 
 const navigation = [
   { name: "Deliberations", href: "#", current: true },
@@ -36,6 +37,7 @@ function classNames(...classes: string[]) {
 export default function DelibPortal(props: { user: any }) {
   const { auth, functions } = useContext(FirebaseContext);
   const database = useContext(FirebaseContext).database;
+  const { vpTechContact } = useRushConfig();
   const swalReact = withReactContent(Swal);
   //@ts-ignore
   const [userGroups, setUserGroups]: [any, any] = useState([{}, {}, {}]); //Under Consideration, flagged for review, dropped
@@ -64,12 +66,12 @@ export default function DelibPortal(props: { user: any }) {
             Swal.fire({
               icon: "error",
               title: "You do not have permission to view this page",
-              text: "Contact Romir (786-637-3059) if you believe this is in error",
+              text: `Contact ${vpTechContact} if you believe this is in error`,
             });
           }
         });
     }
-  }, [database, props.user]);
+  }, [database, props.user, vpTechContact]);
 
   function setUsers(users: any) {
     var dropped: any = {};

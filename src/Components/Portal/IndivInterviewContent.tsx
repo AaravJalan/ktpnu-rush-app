@@ -2,11 +2,13 @@ import { httpsCallable } from "firebase/functions";
 import TimeSelections from "@portal/TimeSelections";
 import { useEffect, useState, useContext } from "react";
 import { FirebaseContext } from "@framework/FirebaseContext";
+import { useRushConfig } from "@framework/RushConfigContext";
 import { CheckCircleIcon, ClockIcon } from "@heroicons/react/24/outline";
 import Swal from 'sweetalert2';
 
 export default function IndivInterviewContent(props:{userDBEntry:ProfileType}) {
   const { functions } = useContext(FirebaseContext);
+  const { vpTechContact } = useRushConfig();
   const [times, setTimes]: [{time:string, i:number,j:number,location:string}[], any] = useState([]);
   const [isLoadingTimes, setIsLoadingTimes] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -24,14 +26,14 @@ export default function IndivInterviewContent(props:{userDBEntry:ProfileType}) {
         setTimes(res.data);
         setIsLoadingTimes(false);
         if(res.data.length === 0) {
-          Swal.fire({icon:'error',title:'No more available timeslots',text:'Please contact Romir (786-637-3059) to let him know. Thank you!'})
+          Swal.fire({icon:'error',title:'No more available timeslots',text:`Please contact ${vpTechContact} to let him know. Thank you!`})
         }
       })
       .catch(() => {
         setLoadFailed(true);
         setIsLoadingTimes(false);
       });
-  }, [functions, props.userDBEntry]);
+  }, [functions, props.userDBEntry, vpTechContact]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
