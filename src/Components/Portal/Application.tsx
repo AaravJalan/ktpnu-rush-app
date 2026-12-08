@@ -285,11 +285,11 @@ export default function Application(props: {
   }
   return (
     <>
-      <div className="bg-white">
+      <div className={classNames("rush-application", props.readonly && "rush-application--readonly")}>
         <div className="mx-auto max-w-7xl py-6 sm:px-6 lg:px-8">
           <div className="space-y-6">
             {!props.readonly && (
-              <div className="bg-white px-4 py-5 shadow sm:rounded-lg sm:p-6">
+              <div className="rush-card bg-white px-4 py-5 shadow sm:rounded-lg sm:p-6">
                 <div className="md:grid md:grid-cols-3 md:gap-6">
                   <div className="md:col-span-3">
                     <h1 className="text-lg font-bold text-blue-900">
@@ -308,7 +308,7 @@ export default function Application(props: {
             )}
 
             {/* Personal Information */}
-            <div className="bg-white px-4 py-5 shadow sm:rounded-lg sm:p-6">
+            <div className="rush-card bg-white px-4 py-5 shadow sm:rounded-lg sm:p-6">
               <div className="md:grid md:grid-cols-3 md:gap-6">
                 <div className="md:col-span-1">
                   <h3 className="text-base font-bold leading-6 text-blue-900">
@@ -357,10 +357,7 @@ export default function Application(props: {
                         name="email-address"
                         id="email-address"
                         ref={emailRef}
-                        className={classNames(
-                          props.readonly ? "bg-gray-100" : "",
-                          "mt-2 block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 bg-gray-100 placeholder:text-gray-400 sm:text-sm sm:leading-6",
-                        )}
+                        className="rush-locked-input mt-2 block w-full cursor-not-allowed rounded-md border-0 py-1.5 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 sm:text-sm sm:leading-6"
                       />
                     </div>
                     <div className="col-span-6 sm:col-span-3">
@@ -440,7 +437,7 @@ export default function Application(props: {
                           <label
                             htmlFor="photo-upload"
                             ref={pfpRef}
-                            className="rounded-md border border-gray-300 py-2 px-3 text-sm font-medium leading-4 text-gray-700 shadow-sm hover:bg-gray-50"
+                            className="rush-upload-btn rounded-md border border-gray-300 py-2 px-3 text-sm font-medium leading-4 text-gray-700 shadow-sm hover:bg-gray-50"
                           >
                             <span>Upload from device</span>
                             <input
@@ -553,7 +550,7 @@ export default function Application(props: {
             </div>
 
             {/* Professional Information */}
-            <div className="bg-white px-4 py-5 shadow sm:rounded-lg sm:p-6">
+            <div className="rush-card bg-white px-4 py-5 shadow sm:rounded-lg sm:p-6">
               <div className="md:grid md:grid-cols-3 md:gap-6">
                 <div className="md:col-span-1">
                   <h3 className="text-base font-bold leading-6 text-blue-900">
@@ -646,7 +643,7 @@ export default function Application(props: {
                         <span
                           className={classNames(
                             props.readonly ? "bg-gray-100" : "",
-                            "inline-flex items-center rounded-l-md border border-r-0 border-gray-300 px-3 text-gray-500 sm:text-sm",
+                            "inline-flex items-center rounded-l-md border border-r-0 border-gray-300 px-3 text-gray-700 sm:text-sm",
                           )}
                         >
                           linkedin.com/in/
@@ -681,7 +678,7 @@ export default function Application(props: {
                           <label
                             htmlFor="resume-upload"
                             ref={resumeRef}
-                            className="rounded-md border border-gray-300 py-2 px-3 text-sm font-medium leading-4 text-gray-700 shadow-sm hover:bg-gray-50"
+                            className="rush-upload-btn rounded-md border border-gray-300 py-2 px-3 text-sm font-medium leading-4 text-gray-700 shadow-sm hover:bg-gray-50"
                           >
                             <span>Upload from device</span>
                             <input
@@ -780,7 +777,7 @@ export default function Application(props: {
             </div>
 
             {/* Short Answers */}
-            <div className="bg-white px-4 py-5 shadow sm:rounded-lg sm:p-6">
+            <div className="rush-card bg-white px-4 py-5 shadow sm:rounded-lg sm:p-6">
               <div className="md:grid md:grid-cols-3 md:gap-6">
                 <div className="md:col-span-1">
                   <h3 className="text-base font-bold leading-6 text-blue-900">
@@ -948,16 +945,16 @@ export default function Application(props: {
             </div>
 
             {!props.readonly && (
-              <div className="flex justify-end gap-3 px-4 sm:px-0">
+              <div className="rush-actions flex justify-end gap-3 px-4 sm:px-0">
                 <button
                   onClick={saveResponses}
-                  className="inline-flex justify-center rounded-lg bg-gray-600 py-3 px-6 text-base font-bold text-white shadow-md hover:bg-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-600 transition-colors"
+                  className="rush-btn-secondary inline-flex justify-center rounded-lg py-3 px-6 text-base font-bold transition-colors"
                 >
                   Save Responses
                 </button>
                 <button
                   onClick={completeSubmission}
-                  className="inline-flex justify-center rounded-lg bg-blue-600 py-3 px-8 text-base font-bold text-white shadow-md hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 transition-colors"
+                  className="rush-btn-primary inline-flex justify-center rounded-lg py-3 px-8 text-base font-bold transition-colors"
                 >
                   Submit Application
                 </button>

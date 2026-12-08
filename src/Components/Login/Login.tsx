@@ -3,6 +3,7 @@ import { useContext, useEffect, useRef } from "react";
 import GroupPic from "@images/groupPC-min.jpg";
 import Logo from "@images/Logo.png";
 import { FirebaseContext } from "@framework/FirebaseContext";
+import SpaceshipBackground from "@framework/SpaceshipBackground";
 import Swal from "sweetalert2";
 
 export default function Login() {
@@ -34,16 +35,16 @@ export default function Login() {
   }, [auth]);
 
   return (
-    <div className="flex min-h-full">
-      <div className="flex flex-1 flex-col justify-center py-12 px-4 sm:px-6 lg:flex-none lg:px-20 xl:px-24">
-        <div className="mx-auto w-full max-w-sm lg:w-96">
+    <div className="ktp-rush rush-login flex min-h-full">
+      <div className="rush-login-panel flex flex-1 flex-col py-12 px-4 sm:px-6 lg:flex-none lg:px-20 xl:px-24">
+        <div className="mx-auto w-full max-w-md pt-4 lg:w-[28rem] lg:pt-10">
           <div>
-            <img className="h-12 w-auto" src={Logo} alt="Kappa Theta Pi" />
-            <h2 className="mt-6 text-3xl font-bold tracking-tight text-gray-900">
+            <img className="h-12 w-auto brightness-0 invert" src={Logo} alt="Kappa Theta Pi" />
+            <h2 className="mt-6 text-3xl font-bold tracking-tight text-gray-900 whitespace-nowrap">
               Welcome to Kappa Theta Pi!
             </h2>
             <p className="mt-2 text-sm text-gray-600 font-medium">
-              Northwestern's premiere co-ed technological fraternity
+              Northwestern&apos;s premiere co-ed technological fraternity
             </p>
           </div>
 
@@ -57,7 +58,7 @@ export default function Login() {
                   <div className="w-full border-t border-gray-300" />
                 </div>
                 <div className="relative flex justify-center text-sm">
-                  <span className="bg-white px-2 text-gray-500">
+                  <span className="rush-login-chip px-2 text-gray-500">
                     If you're ready to apply
                   </span>
                 </div>
@@ -88,7 +89,7 @@ export default function Login() {
                           });
                       });
                   }}
-                  className="flex w-full justify-center rounded-md border border-transparent bg-indigo-600 py-2 px-4 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                  className="rush-login-cta flex w-full justify-center rounded-md py-2 px-4 text-sm font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-[#b695e3] focus:ring-offset-2"
                 >
                   Sign up
                 </button>
@@ -96,6 +97,8 @@ export default function Login() {
             </div>
           </div>
         </div>
+
+        <SpaceshipBackground variant="panel" />
       </div>
       <div className="relative hidden w-0 flex-1 lg:block">
         <img

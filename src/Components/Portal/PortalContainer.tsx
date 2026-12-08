@@ -1,4 +1,3 @@
-import { signOut } from "firebase/auth";
 import { Fragment, useContext, useEffect, useState } from "react";
 import { Disclosure, Menu, Transition } from "@headlessui/react";
 import { Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline";
@@ -13,6 +12,8 @@ import Steps from "@portal/Steps";
 import Logo from "@images/Logo.png";
 import Dropped from "@portal/Dropped";
 import { FirebaseContext } from "@framework/FirebaseContext";
+import SpaceshipBackground from "@framework/SpaceshipBackground";
+import { signOut } from "firebase/auth";
 import { ref, child, get } from "firebase/database";
 
 var smallNav:any = {
@@ -29,8 +30,7 @@ function classNames(...classes: string[]) {
 }
 
 export default function PortalContainer(props: { user: any }) {
-  const { auth } = useContext(FirebaseContext);
-  const database = useContext(FirebaseContext).database;
+  const { auth, database } = useContext(FirebaseContext);
   const [userDBEntry, setUserDBEntry]: [ProfileType, any] = useState(null);
   const [userStage, setUserStage]: [number, any] = useState(-1);
   const [activeNav, setActiveNav]:[string, any] = useState("rush");
@@ -70,8 +70,9 @@ export default function PortalContainer(props: { user: any }) {
   }, [props.user, database]);
   return (
     <>
-      <div className="min-h-full">
-        {userStage !== 5 && userStage !== -1 && <Disclosure as="nav" className="border-b border-gray-200 bg-white">
+      <div className="ktp-rush min-h-full relative">
+        <SpaceshipBackground variant="page" showShip={!dropped && userStage !== 5} />
+        {userStage !== 5 && userStage !== -1 && !dropped && <Disclosure as="nav" className="rush-nav border-b relative z-20">
           {({ open }) => (
             <>
               <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -80,12 +81,12 @@ export default function PortalContainer(props: { user: any }) {
                     <div className="flex flex-shrink-0 items-center pt-2">
                       <a href="https://www.ktpnu.com">
                         <img
-                          className="block h-8 w-auto lg:hidden"
+                          className="block h-8 w-auto lg:hidden brightness-0 invert"
                           src={Logo}
                           alt="KTP Northwestern"
                         />
                         <img
-                          className="hidden h-8 w-auto lg:block"
+                          className="hidden h-8 w-auto lg:block brightness-0 invert"
                           src={Logo}
                           alt="KTP Northwestern"
                         />
@@ -99,8 +100,8 @@ export default function PortalContainer(props: { user: any }) {
                           onClick={() => setActiveNav(navKey)}
                           className={classNames(
                             activeNav===navKey
-                              ? "border-indigo-500 text-gray-900"
-                              : "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700",
+                              ? "rush-nav-active border-[#d8c4ff] text-white"
+                              : "border-transparent hover:border-[#836eaa] hover:text-white",
                             "inline-flex items-center border-b-2 px-1 pt-1 text-sm font-medium"
                           )}
                           aria-current={activeNav===navKey ? "page" : undefined}
@@ -114,7 +115,7 @@ export default function PortalContainer(props: { user: any }) {
                     {/* Profile dropdown */}
                     <Menu as="div" className="relative ml-3">
                       <div>
-                        <Menu.Button className="flex max-w-xs items-center rounded-full bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                        <Menu.Button className="flex max-w-xs items-center rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-[#b695e3] focus:ring-offset-2 focus:ring-offset-[#211235]">
                           <span className="sr-only">Open user menu</span>
                           <img
                             className="h-8 w-8 rounded-full object-cover"
@@ -135,16 +136,14 @@ export default function PortalContainer(props: { user: any }) {
                         leaveFrom="transform opacity-100 scale-100"
                         leaveTo="transform opacity-0 scale-95"
                       >
-                        <Menu.Items className="absolute right-0 z-10 mt-2 w-48 origin-top-right rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
+                        <Menu.Items className="rush-menu absolute right-0 z-10 mt-2 w-48 origin-top-right rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
                           <Menu.Item key="signout">
                             <button
                               onClick={() =>
                                 signOut(auth)
                                   .then(() => (window.location.href = "/"))
                               }
-                              className={
-                                "block px-4 py-2 text-sm text-gray-700"
-                              }
+                              className="rush-menu-item block w-full px-4 py-2 text-left text-sm text-gray-900"
                             >
                               Sign Out
                             </button>
@@ -155,7 +154,7 @@ export default function PortalContainer(props: { user: any }) {
                   </div>
                   <div className="-mr-2 flex items-center sm:hidden">
                     {/* Mobile menu button */}
-                    <Disclosure.Button className="inline-flex items-center justify-center rounded-md bg-white p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                    <Disclosure.Button className="inline-flex items-center justify-center rounded-md p-2 text-[#d3c6e4] hover:bg-[#352052] hover:text-white focus:outline-none focus:ring-2 focus:ring-[#b695e3]">
                       <span className="sr-only">Open main menu</span>
                       {open ? (
                         <XMarkIcon
@@ -173,7 +172,7 @@ export default function PortalContainer(props: { user: any }) {
                 </div>
               </div>
 
-              <Disclosure.Panel className="sm:hidden">
+              <Disclosure.Panel className="rush-nav-panel sm:hidden border-t">
                 <div className="space-y-1 pt-2 pb-3">
                   {Object.keys(nav).map((navKey) => {const item = nav[navKey]; return (
                     <Disclosure.Button
@@ -183,8 +182,8 @@ export default function PortalContainer(props: { user: any }) {
                       onClick={() => setActiveNav(navKey)}
                       className={classNames(
                         activeNav===navKey
-                          ? "border-indigo-500 bg-indigo-50 text-indigo-700"
-                          : "border-transparent text-gray-600 hover:border-gray-300 hover:bg-gray-50 hover:text-gray-800",
+                          ? "border-[#d8c4ff] bg-[#352052] text-white"
+                          : "border-transparent text-[#d3c6e4] hover:border-[#836eaa] hover:bg-[#352052] hover:text-white",
                         "block border-l-4 py-2 pl-3 pr-4 text-base font-medium"
                       )}
                       aria-current={activeNav===navKey ? "page" : undefined}
@@ -193,7 +192,7 @@ export default function PortalContainer(props: { user: any }) {
                     </Disclosure.Button>
                   )})}
                 </div>
-                <div className="border-t border-gray-200 pt-4 pb-3">
+                <div className="border-t border-[#a18aba66] pt-4 pb-3">
                   <div className="flex items-center px-4">
                     <div className="flex-shrink-0">
                       <img
@@ -206,10 +205,10 @@ export default function PortalContainer(props: { user: any }) {
                       />
                     </div>
                     <div className="ml-3">
-                      <div className="text-base font-medium text-gray-800">
+                      <div className="text-base font-medium text-white">
                         {userDBEntry?.fullName || ""}
                       </div>
-                      <div className="text-sm font-medium text-gray-500">
+                      <div className="text-sm font-medium text-[#d3c6e4]">
                         {userDBEntry?.email || ""}
                       </div>
                     </div>
@@ -224,7 +223,7 @@ export default function PortalContainer(props: { user: any }) {
                           window.location.href = "/";
                         })
                       }
-                      className="block px-4 py-2 text-base font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-800"
+                      className="block px-4 py-2 text-base font-medium text-[#d3c6e4] hover:bg-[#352052] hover:text-white"
                     >
                       Sign Out
                     </Disclosure.Button>
@@ -235,7 +234,7 @@ export default function PortalContainer(props: { user: any }) {
           )}
         </Disclosure>}
 
-        <div className="py-10 bg-gray-100">
+        <div className="rush-main relative z-10 py-6 bg-gray-100">
           <header>
             <div className="hidden mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
               <h1 className="text-3xl font-bold leading-tight tracking-tight text-gray-900">
@@ -250,7 +249,7 @@ export default function PortalContainer(props: { user: any }) {
                   <h1 className="text-2xl font-bold">Loading...</h1>
                 </div></div>
               )}
-              <div className="mx-auto max-w-7xl sm:px-6 lg:px-8">
+              <div className="mx-auto max-w-7xl sm:px-6 lg:px-8 mb-2">
                 {userStage > 0 && userStage !== 5 && <Steps stage={userStage} />}
               </div>
               {userStage === 0 && <Application user={props.user} userEntry={userDBEntry} readonly={false}/>}
