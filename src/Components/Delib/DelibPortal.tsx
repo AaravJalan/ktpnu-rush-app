@@ -581,8 +581,11 @@ export default function DelibPortal(props: { user: any }) {
     ? Object.entries(allVotes[activeRoundId] || {})
         .filter(([, votes]: any) => votes?.[selectedUid]?.stars)
         .map(([voterKey, votes]: any) => ({
-          email: voterKey.replace(/,/g, "."),
           ...votes[selectedUid],
+          key: voterKey,
+          email: votes[selectedUid].anonymous
+            ? "Anonymous"
+            : voterKey.replace(/,/g, "."),
         }))
     : [];
   const statusIcon = (uid: string) =>
@@ -744,7 +747,7 @@ export default function DelibPortal(props: { user: any }) {
                 <ul>
                   {evaluations.map((e) => (
                     <li
-                      key={e.email}
+                      key={e.key}
                       className="border-b p-4 text-sm"
                     >
                       <div className="flex justify-between gap-2 font-semibold">
