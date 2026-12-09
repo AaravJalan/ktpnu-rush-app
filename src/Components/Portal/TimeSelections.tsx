@@ -1,6 +1,6 @@
 import { FirebaseContext } from "@framework/FirebaseContext";
 import { httpsCallable } from "firebase/functions";
-import { useContext, type ReactNode } from "react";
+import { useContext } from "react";
 import Swal from "sweetalert2";
 import { Button } from "@/Components/ui/button";
 import { ScrollArea } from "@/Components/ui/scroll-area";
@@ -141,7 +141,6 @@ export default function TimeSelections(props: {
   selectMethod: string;
   name: string;
   layout?: "table" | "banner";
-  thumb?: ReactNode;
 }) {
   const layout = props.layout || "table";
   const selectTime = useSelectTime(props.selectMethod, props.userDBEntry);
@@ -150,7 +149,7 @@ export default function TimeSelections(props: {
     const lines = (t: (typeof props.times)[number]) => [t.time, t.date ?? "", t.location].filter(Boolean);
     const w = Math.max(...props.times.flatMap(lines).map((l) => l.length));
     return (
-      <ScrollArea type={props.thumb ? "always" : "hover"} thumb={props.thumb} className="@container [&_[data-slot=scroll-area-viewport]]:max-h-[44vh]">
+      <ScrollArea className="@container [&_[data-slot=scroll-area-viewport]]:max-h-[44vh]">
         <div className="grid justify-center gap-3 pr-3 @md:grid-cols-[auto_auto]">
           {props.times.map((time) => (
             <button

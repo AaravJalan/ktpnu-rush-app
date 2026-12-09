@@ -90,7 +90,7 @@ export default function PortalContainer(props: { user: any }) {
           />
         )}
 
-        <div className={`rush-main relative z-10 py-6 bg-gray-100 ${userStage === 2 && activeNav === "rush" ? "pointer-events-none" : ""}`}>
+        <div className={`rush-main relative z-10 py-6 bg-gray-100 ${(userStage === 2 || userStage === 4) && activeNav === "rush" ? "pointer-events-none" : ""}`}>
           <header>
             <div className="hidden mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
               <h1 className="text-3xl font-bold leading-tight tracking-tight text-gray-900">

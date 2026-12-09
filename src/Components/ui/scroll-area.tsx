@@ -5,11 +5,8 @@ import { ScrollArea as ScrollAreaPrimitive } from "radix-ui"
 function ScrollArea({
   className,
   children,
-  thumb,
   ...props
-}: React.ComponentProps<typeof ScrollAreaPrimitive.Root> & {
-  thumb?: React.ReactNode
-}) {
+}: React.ComponentProps<typeof ScrollAreaPrimitive.Root>) {
   return (
     <ScrollAreaPrimitive.Root
       data-slot="scroll-area"
@@ -22,7 +19,7 @@ function ScrollArea({
       >
         {children}
       </ScrollAreaPrimitive.Viewport>
-      <ScrollBar thumb={thumb} />
+      <ScrollBar />
       <ScrollAreaPrimitive.Corner />
     </ScrollAreaPrimitive.Root>
   )
@@ -31,11 +28,8 @@ function ScrollArea({
 function ScrollBar({
   className,
   orientation = "vertical",
-  thumb,
   ...props
-}: React.ComponentProps<typeof ScrollAreaPrimitive.ScrollAreaScrollbar> & {
-  thumb?: React.ReactNode
-}) {
+}: React.ComponentProps<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>) {
   return (
     <ScrollAreaPrimitive.ScrollAreaScrollbar
       data-slot="scroll-area-scrollbar"
@@ -49,11 +43,8 @@ function ScrollBar({
     >
       <ScrollAreaPrimitive.ScrollAreaThumb
         data-slot="scroll-area-thumb"
-        forceMount={thumb ? true : undefined}
         className="relative flex-1 rounded-full bg-border"
-      >
-        {thumb}
-      </ScrollAreaPrimitive.ScrollAreaThumb>
+      />
     </ScrollAreaPrimitive.ScrollAreaScrollbar>
   )
 }

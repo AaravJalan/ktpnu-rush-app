@@ -1,6 +1,5 @@
 import TimeSelections, { type Slot } from "@portal/TimeSelections";
 import SlotScreen from "@portal/SlotScreen";
-import { Astronaut } from "@portal/NetworkingNightBackground";
 import { Ship } from "@framework/SpaceshipBackground";
 import { useContext, useEffect, useState } from "react";
 import { httpsCallable } from "firebase/functions";
@@ -46,7 +45,7 @@ export default function IndivInterviewContent(props: { userDBEntry: ProfileType 
       <svg
         viewBox="12 44 282 82"
         shapeRendering="crispEdges"
-        className="relative z-10 -mr-4 -mb-[10px] w-[200px] self-end sm:-mr-[30px] sm:-mb-[15px] sm:w-[300px]"
+        className="w-[200px] self-center sm:w-[300px]"
       >
         <Ship />
       </svg>
@@ -57,21 +56,10 @@ export default function IndivInterviewContent(props: { userDBEntry: ProfileType 
         selected={selected}
         tips={CONFIRMED}
         status={status}
-        frame="rush-hull text-[#d8c4ff]"
+        frame="text-base text-[#d8c4ff] sm:text-xl"
         glass="rush-hull-space"
       >
-        <TimeSelections
-          times={times}
-          userDBEntry={props.userDBEntry}
-          selectMethod="indiv_interviews"
-          name="Individual Interviews"
-          layout="banner"
-          thumb={
-            <svg viewBox="-8 -20 16 21" shapeRendering="crispEdges" className="rush-spacewalker">
-              <g transform="scale(-1 1)"><Astronaut /></g>
-            </svg>
-          }
-        />
+        <TimeSelections times={times} userDBEntry={props.userDBEntry} selectMethod="indiv_interviews" name="Individual Interviews" layout="banner" />
       </SlotScreen>
     </div>
   );
