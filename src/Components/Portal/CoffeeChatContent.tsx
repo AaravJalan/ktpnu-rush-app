@@ -1,26 +1,26 @@
-import TimeSelections from "@portal/TimeSelections";
+import TimeSelections, { BookingCard, useBooking, type Slot } from "@portal/TimeSelections";
 import SlotScreen from "@portal/SlotScreen";
 import { useContext, useEffect, useState } from "react";
 import { httpsCallable } from "firebase/functions";
 import { FirebaseContext } from "@framework/FirebaseContext";
+import { formatDate, useRushConfig } from "@framework/RushConfigContext";
 
 const CONFIRMED = [
   "can't find your interviewer? call them",
   "must reschedule? text them asap",
 ];
 
-type Slot = { time: string; location: string; date: string; i: number; j: number };
-
 export default function CoffeeChatContent(props: { userDBEntry: ProfileType }) {
   const { functions } = useContext(FirebaseContext);
   const [times, setTimes] = useState<Slot[]>([]);
   const [isLoadingTimes, setIsLoadingTimes] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
-  const selected = props.userDBEntry?.selected_cc_timeslot;
+  const { dates } = useRushConfig();
+  const booking = useBooking("coffee_chats");
 
   useEffect(() => {
-    if (!props.userDBEntry) return;
-    if (props.userDBEntry.selected_cc_timeslot) {
+    if (booking === undefined) return;
+    if (booking) {
       setIsLoadingTimes(false);
       return;
     }
@@ -30,7 +30,7 @@ export default function CoffeeChatContent(props: { userDBEntry: ProfileType }) {
       .then((res: any) => setTimes(res.data))
       .catch(() => setLoadFailed(true))
       .finally(() => setIsLoadingTimes(false));
-  }, [functions, props.userDBEntry]);
+  }, [functions, booking]);
 
   const status = isLoadingTimes
     ? "loading slots..."
@@ -52,7 +52,7 @@ export default function CoffeeChatContent(props: { userDBEntry: ProfileType }) {
           </>
         }
         details="business casual, ~20 min chats, no laptop"
-        selected={selected}
+        selected={booking && <BookingCard booking={booking} date={formatDate(dates.coffeeChats, true)} />}
         tips={CONFIRMED}
         status={status}
       >

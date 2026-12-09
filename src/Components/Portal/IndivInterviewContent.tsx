@@ -1,9 +1,10 @@
-import TimeSelections, { type Slot } from "@portal/TimeSelections";
+import TimeSelections, { BookingCard, useBooking, type Slot } from "@portal/TimeSelections";
 import SlotScreen from "@portal/SlotScreen";
 import { Ship } from "@framework/SpaceshipBackground";
 import { useContext, useEffect, useState } from "react";
 import { httpsCallable } from "firebase/functions";
 import { FirebaseContext } from "@framework/FirebaseContext";
+import { formatDate, useRushConfig } from "@framework/RushConfigContext";
 
 const CONFIRMED = [
   "arrive five minutes early",
@@ -16,11 +17,12 @@ export default function IndivInterviewContent(props: { userDBEntry: ProfileType 
   const [times, setTimes] = useState<Slot[]>([]);
   const [isLoadingTimes, setIsLoadingTimes] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
-  const selected = props.userDBEntry?.selected_indiv_timeslot;
+  const { dates } = useRushConfig();
+  const booking = useBooking("indiv_interviews");
 
   useEffect(() => {
-    if (!props.userDBEntry) return;
-    if (props.userDBEntry.selected_indiv_timeslot) {
+    if (booking === undefined) return;
+    if (booking) {
       setIsLoadingTimes(false);
       return;
     }
@@ -30,7 +32,7 @@ export default function IndivInterviewContent(props: { userDBEntry: ProfileType 
       .then((res: any) => setTimes(res.data))
       .catch(() => setLoadFailed(true))
       .finally(() => setIsLoadingTimes(false));
-  }, [functions, props.userDBEntry]);
+  }, [functions, booking]);
 
   const status = isLoadingTimes
     ? "loading slots..."
@@ -53,7 +55,7 @@ export default function IndivInterviewContent(props: { userDBEntry: ProfileType 
         title="INDIVIDUAL INTERVIEWS"
         blurb="final round! one-on-one with leadership"
         details="business casual - 60 min"
-        selected={selected}
+        selected={booking && <BookingCard booking={booking} date={formatDate(dates.individualInterviews, true)} />}
         tips={CONFIRMED}
         status={status}
         frame="text-base text-[#d8c4ff] sm:text-xl"

@@ -1,6 +1,7 @@
 import { FirebaseContext } from "@framework/FirebaseContext";
 import { httpsCallable } from "firebase/functions";
-import { useContext } from "react";
+import { get, ref } from "firebase/database";
+import { useContext, useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import { Button } from "@/Components/ui/button";
 import { ScrollArea } from "@/Components/ui/scroll-area";
@@ -11,6 +12,48 @@ const asciiBox = (lines: string[], w: number) => {
 };
 
 export type Slot = { time: string; location: string; i: number; j: number; date?: string };
+
+type Interviewer = { name: string; phone?: string };
+export type Booking = { time: string; location: string; interviewers: Interviewer[] };
+
+export function useBooking(event: "coffee_chats" | "social_nights" | "group_interviews" | "indiv_interviews") {
+  const { auth, database, functions } = useContext(FirebaseContext);
+  const [booking, setBooking] = useState<Booking | null>();
+  const uid = auth.currentUser?.uid;
+
+  useEffect(() => {
+    if (!uid) return;
+    (async () => {
+      const b = (await get(ref(database, `rush_bookings/${event}/${uid}`))).val();
+      if (!b) return setBooking(null);
+      setBooking({ ...b, interviewers: [] });
+      const res: any = await httpsCallable(functions, "getInterviewers")({ event });
+      setBooking({ ...b, interviewers: res.data });
+    })();
+  }, [database, functions, uid, event]);
+
+  return booking;
+}
+
+export function BookingCard(props: { booking: Booking; date: string }) {
+  return (
+    <>
+      <span className="block font-bold">{props.booking.time}</span>
+      <span className="block">{props.date} - {props.booking.location}</span>
+      {props.booking.interviewers.map((p) => (
+        <span key={p.name} className="mt-2 block">
+          {p.name}
+          {p.phone && (
+            <>
+              {" - "}
+              <a href={`tel:${p.phone}`} className="underline">{p.phone}</a>
+            </>
+          )}
+        </span>
+      ))}
+    </>
+  );
+}
 
 export function useSelectTime(selectMethod: string, userDBEntry: ProfileType) {
   const { functions } = useContext(FirebaseContext);

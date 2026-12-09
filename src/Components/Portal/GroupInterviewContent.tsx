@@ -1,5 +1,5 @@
 import SlotScreen from "@portal/SlotScreen";
-import { useSelectTime, type Slot } from "@portal/TimeSelections";
+import { BookingCard, useBooking, useSelectTime, type Booking, type Slot } from "@portal/TimeSelections";
 import { Couch, PingPong, Vignette } from "@portal/SocialGroupBackground";
 import { useContext, useEffect, useState } from "react";
 import { httpsCallable } from "firebase/functions";
@@ -34,17 +34,17 @@ export const PLANETS = [
   { color: "#ff8fab", art: SPOTTY },
 ];
 
-function useSlots(type: "social" | "group", selected?: string) {
+function useSlots(type: "social" | "group", booking?: Booking | null) {
   const { functions } = useContext(FirebaseContext);
   const [times, setTimes] = useState<Slot[] | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (selected) return;
+    if (booking !== null) return;
     httpsCallable(functions, "getGITimes")({ type })
       .then((res: any) => setTimes(res.data))
       .catch(() => setFailed(true));
-  }, [functions, type, selected]);
+  }, [functions, type, booking]);
 
   const status = failed
     ? "couldn't load slots. refresh or email help@ktpnu.com"
@@ -90,8 +90,10 @@ function Checklist(props: { times: Slot[]; onSelect: (t: Slot) => void }) {
 
 export default function GroupInterviewContent(props: { userDBEntry: ProfileType }) {
   const { dates } = useRushConfig();
-  const social = useSlots("social", props.userDBEntry?.selected_social_timeslot);
-  const group = useSlots("group", props.userDBEntry?.selected_gi_timeslot);
+  const socialBooking = useBooking("social_nights");
+  const groupBooking = useBooking("group_interviews");
+  const social = useSlots("social", socialBooking);
+  const group = useSlots("group", groupBooking);
   const selectSocial = useSelectTime("social_interviews", props.userDBEntry);
   const selectGroup = useSelectTime("group_interviews", props.userDBEntry);
 
@@ -110,7 +112,7 @@ export default function GroupInterviewContent(props: { userDBEntry: ProfileType 
           title="SOCIAL NIGHT"
           blurb="hang out and get to know the chapter!"
           details={`${formatDate(dates.socialNight, true).toLowerCase()} - tech f281 - business casual`}
-          selected={props.userDBEntry?.selected_social_timeslot}
+          selected={socialBooking && <BookingCard booking={socialBooking} date={formatDate(dates.socialNight, true)} />}
           tips={TIPS}
           status={social.status}
         >
@@ -133,7 +135,7 @@ export default function GroupInterviewContent(props: { userDBEntry: ProfileType 
             </>
           }
           details={`${formatDate(dates.groupInterviews, true).toLowerCase()} - tech m345 - business casual`}
-          selected={props.userDBEntry?.selected_gi_timeslot}
+          selected={groupBooking && <BookingCard booking={groupBooking} date={formatDate(dates.groupInterviews, true)} />}
           tips={["bring a charged laptop", ...TIPS]}
           status={group.status}
         >

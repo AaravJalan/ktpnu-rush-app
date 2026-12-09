@@ -4,7 +4,7 @@ export default function SlotScreen(props: {
   title: string;
   blurb: ReactNode;
   details: string;
-  selected?: string;
+  selected?: ReactNode;
   tips: string[];
   status: string | null;
   frame?: string;
@@ -19,7 +19,7 @@ export default function SlotScreen(props: {
         <p className="mt-1 mb-4 text-center text-[0.8em] opacity-70">{props.selected ? "see you there!" : props.details}</p>
         {props.selected ? (
           <div className="space-y-3 text-center">
-            <p className="mx-auto max-w-xs border border-dashed border-current p-3 text-sm">{props.selected}</p>
+            <div className="mx-auto max-w-xs border border-dashed border-current p-3 text-sm">{props.selected}</div>
             {props.tips.map((line) => (
               <p key={line} className="opacity-70">{line}</p>
             ))}
