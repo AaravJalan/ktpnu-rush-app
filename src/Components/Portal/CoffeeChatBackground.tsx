@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Astronaut } from "@portal/NetworkingNightBackground";
+import { formatDate, useRushConfig } from "@framework/RushConfigContext";
 
 const HOME = { x: 0, y: -11, tilt: 0, dur: 0.35 };
 const CUPS = [-9, 9];
 
 function Room() {
+  const { dates } = useRushConfig();
   return (
     <>
       <rect width="560" height="250" fill="#30194d" />
@@ -13,13 +15,16 @@ function Room() {
         <rect y="206" width="560" height="1" />
       </g>
       <g transform="translate(36 120)">
-        <rect x="18" y="24" width="64" height="50" fill="#4e2a84" />
-        <rect x="21" y="27" width="58" height="44" fill="#160e27" />
-        <g fill="#d8c4ff" fontFamily="JetBrains Mono, monospace" fontSize="6">
-          <text x="50" y="37" textAnchor="middle" fontWeight="700" fill="#7ee08a">MENU</text>
-          <text x="26" y="48">LATTE</text>
-          <text x="26" y="57">MOCHA</text>
-          <text x="26" y="66">COLD BREW</text>
+        <rect x="11" y="14" width="98" height="62" fill="#4e2a84" />
+        <rect x="14" y="17" width="92" height="56" fill="#160e27" />
+        <g fill="#d8c4ff" fontFamily="JetBrains Mono, monospace" fontSize="5.5" textAnchor="middle">
+          <text x="60" y="30" fontWeight="700" fill="#7ee08a">
+            HAPPENING {formatDate(dates.coffeeChats).toUpperCase()}
+          </text>
+          <rect x="22" y="35" width="76" height="1" fill="#654095" />
+          <text x="60" y="46">IF YOU HAVE QUESTIONS,</text>
+          <text x="60" y="54">PLEASE REACH OUT TO</text>
+          <text x="60" y="62">HELP@KTPNU.COM!</text>
         </g>
         <rect x="20" y="104" width="90" height="26" fill="#4e2a84" />
         <rect x="20" y="102" width="90" height="3" fill="#9b84b8" />
