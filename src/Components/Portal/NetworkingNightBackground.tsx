@@ -69,6 +69,63 @@ export function Alien() {
   );
 }
 
+const BULB_COLORS = ["#ff8fab", "#7ee08a", "#ffd36e", "#d8c4ff"];
+const SWAGS = [[404, 472, 100], [472, 540, 100]];
+const BULBS = SWAGS.flatMap(([x0, x1, y]) =>
+  [1, 2, 3, 4, 5].map((k) => {
+    const t = k / 6;
+    return [Math.round(x0 + t * (x1 - x0)), Math.round(y + 64 * t * (1 - t) * 0.5)];
+  })
+);
+
+function Lights() {
+  return (
+    <>
+      <path
+        d={SWAGS.map(([x0, x1, y]) => `M${x0} ${y}Q${(x0 + x1) / 2} ${y + 32} ${x1} ${y}`).join("")}
+        fill="none"
+        stroke="#211235"
+        strokeWidth="1"
+        shapeRendering="auto"
+      />
+      {BULBS.map(([x, y], i) => (
+        <g
+          key={i}
+          className="rush-bulb"
+          fill={BULB_COLORS[i % 4]}
+          style={{ animationDelay: `${-(i % 3) * 0.6}s`, filter: `drop-shadow(0 0 2px ${BULB_COLORS[i % 4]})` }}
+        >
+          <rect x={x - 1} y={y} width="3" height="5" />
+          <rect x={x} y={y - 1} width="1" height="1" fill="#211235" />
+        </g>
+      ))}
+    </>
+  );
+}
+
+function Neon() {
+  return (
+    <g className="rush-neon" fill="none" stroke="#ff8fab" style={{ filter: "drop-shadow(0 0 3px #ff8fab)" }}>
+      <rect x="474" y="128" width="50" height="24" />
+      <text x="499" y="145" fill="#ff8fab" stroke="none" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="13" fontWeight="700">
+        KTP
+      </text>
+    </g>
+  );
+}
+
+function Clock() {
+  return (
+    <g fill="#211235">
+      <rect x="442" y="150" width="16" height="16" />
+      <rect x="444" y="152" width="12" height="12" fill="#d8c4ff" />
+      <rect x="449" y="153" width="2" height="6" />
+      <rect x="447" y="159" width="2" height="2" />
+      <rect x="446" y="161" width="2" height="2" />
+    </g>
+  );
+}
+
 function Room() {
   return (
     <>
@@ -111,6 +168,9 @@ function Room() {
           <rect x="153" y="73" width="94" height="1" fill="#7ee08a" />
         </g>
       </g>
+      <Lights />
+      <Clock />
+      <Neon />
       <g transform="translate(80 120)">
         <rect x="356" y="80" width="28" height="50" fill="#211235" />
         <rect x="378" y="104" width="2" height="2" fill="#d8c4ff" />
