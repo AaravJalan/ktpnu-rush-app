@@ -532,7 +532,8 @@ textarea {
   .ktp-rush .rush-room-stars,
   .ktp-rush .rush-steam,
   .ktp-rush .rush-planet,
-  .ktp-rush .rush-pong {
+  .ktp-rush .rush-pong,
+  .ktp-rush .rush-spacewalker {
     animation: none !important;
   }
   .ktp-rush .rush-starfield span,
@@ -825,4 +826,66 @@ textarea {
   border-right-color: #d8c4ff;
   border-bottom-color: #d8c4ff;
   border-left-color: #cab0f3;
+}
+
+.ktp-rush .rush-hull {
+  position: relative;
+  overflow: hidden;
+  padding-top: 36px;
+}
+.ktp-rush .rush-hull::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 36px;
+  clip-path: polygon(16px 0, calc(100% - 16px) 0, calc(100% - 16px) 8px, 100% 8px, 100% 24px, calc(100% - 16px) 24px, calc(100% - 16px) 100%, 16px 100%, 16px 24px, 0 24px, 0 8px, 16px 8px);
+  background:
+    linear-gradient(#30194d, #30194d) 0 100% / 100% 4px no-repeat,
+    linear-gradient(#654095, #654095) 0 0 / 100% 4px no-repeat,
+    repeating-linear-gradient(90deg, #d8c4ff 0 12px, transparent 12px 52px) 50% 12px / calc(100% - 72px) 8px no-repeat,
+    #4e2a84;
+}
+.ktp-rush .rush-hull-space .rush-ascii-slot:not(:hover, :focus-visible) {
+  background: rgba(22, 14, 39, 0.55);
+}
+.ktp-rush .rush-hull [data-slot="scroll-area"] {
+  padding-right: 60px;
+}
+.ktp-rush .rush-hull [data-slot="scroll-area-scrollbar"] {
+  width: 56px;
+  padding: 0;
+  border: 0;
+}
+.ktp-rush .rush-hull [data-slot="scroll-area-thumb"] {
+  background: none;
+  cursor: grab;
+}
+.ktp-rush .rush-hull [data-slot="scroll-area-thumb"]::before {
+  content: "";
+  position: absolute;
+  right: 12px;
+  bottom: calc(50% + 8px);
+  width: 2px;
+  height: 100vh;
+  background: #9b84b8;
+}
+.ktp-rush .rush-hull [data-slot="scroll-area-thumb"]::after {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 32px) 0 auto;
+  height: 64px;
+}
+.ktp-rush .rush-spacewalker {
+  position: absolute;
+  top: calc(50% - 31px);
+  right: 4px;
+  width: 48px;
+  pointer-events: none;
+  transform-origin: 39px 21px;
+  animation: rush-spacewalk 3.2s ease-in-out infinite alternate;
+}
+@keyframes rush-spacewalk {
+  from { transform: rotate(-4deg); }
+  to { transform: rotate(18deg); }
 }
