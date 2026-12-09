@@ -78,6 +78,7 @@ function Room() {
         <rect y="206" width="560" height="1" />
       </g>
       <g transform="translate(80 72)">
+        <g transform="translate(-30 10) scale(0.8)">
         <rect x="2" y="58" width="104" height="44" fill="#4e2a84" />
         <rect x="6" y="62" width="96" height="36" fill="#160e27" />
         <rect x="53" y="62" width="2" height="36" fill="#4e2a84" />
@@ -90,7 +91,8 @@ function Room() {
         </g>
         <rect x="76" y="74" width="8" height="8" fill="#654095" />
         <rect x="72" y="77" width="16" height="2" fill="#d8c4ff" opacity=".6" />
-        <g transform="translate(200 82) scale(1.4) translate(-200 -82)">
+        </g>
+        <g className="rush-wb">
           <rect x="144" y="50" width="112" height="62" fill="#654095" />
           <rect x="147" y="53" width="106" height="56" fill="#b695e3" />
           <rect x="160" y="112" width="80" height="2" fill="#654095" />

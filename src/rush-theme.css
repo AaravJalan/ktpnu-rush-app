@@ -830,3 +830,12 @@ textarea {
 .ktp-rush .rush-hull-space .rush-ascii-slot:not(:hover, :focus-visible) {
   background: rgba(22, 14, 39, 0.55);
 }
+
+.ktp-rush .rush-wb {
+  transform: translate(200px, 82px) scale(1.4) translate(-200px, -82px);
+}
+@media (min-width: 768px) {
+  .ktp-rush .rush-wb {
+    transform: translate(200px, 78px) scale(2) translate(-200px, -82px);
+  }
+}
