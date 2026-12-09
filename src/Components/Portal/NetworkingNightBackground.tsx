@@ -11,11 +11,12 @@ type Guest = {
 };
 
 const SPOTS = [
-  [90, 162],
-  [170, 204],
-  [240, 156],
-  [320, 192],
+  [150, 268],
+  [240, 284],
+  [320, 264],
+  [410, 280],
 ];
+const [X0, X1, Y0, Y1] = [50, 510, 260, 286];
 const LINES = ["hi!", "...", "</>", "haha", "?!", "orz", "i love ktp!", "gm", "o7", "wow"];
 const SPEED = 22;
 
@@ -25,15 +26,15 @@ const pick = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
 const initialGuests = (): Guest[] =>
   Array.from({ length: 8 }, (_, i) => ({
     kind: i % 2 ? "alien" : "astronaut",
-    x: 30 + i * 46,
-    y: rand(150, 215),
+    x: X0 + 20 + i * 58,
+    y: rand(Y0, Y1),
     dur: 0,
     face: i % 2 ? -1 : 1,
     walking: false,
     say: "",
   }));
 
-function Astronaut() {
+export function Astronaut() {
   return (
     <>
       <rect x="-6" y="-13" width="2" height="7" fill="#9b84b8" />
@@ -71,51 +72,56 @@ function Alien() {
 function Room() {
   return (
     <>
-      <rect width="400" height="130" fill="#30194d" />
+      <rect width="560" height="250" fill="#30194d" />
       <g fill="#352052">
-        <rect y="106" width="400" height="2" />
-        <rect y="86" width="400" height="1" />
+        <rect y="226" width="560" height="2" />
+        <rect y="206" width="560" height="1" />
       </g>
-      <rect x="26" y="58" width="104" height="44" fill="#4e2a84" />
-      <rect x="30" y="62" width="96" height="36" fill="#160e27" />
-      <rect x="77" y="62" width="2" height="36" fill="#4e2a84" />
-      <g className="rush-room-stars" fill="#d8c4ff">
-        <rect x="38" y="68" width="2" height="2" />
-        <rect x="60" y="86" width="1" height="1" />
-        <rect x="92" y="70" width="1" height="1" />
-        <rect x="114" y="84" width="2" height="2" />
-        <rect x="50" y="76" width="1" height="1" />
+      <g transform="translate(80 72)">
+        <rect x="2" y="58" width="104" height="44" fill="#4e2a84" />
+        <rect x="6" y="62" width="96" height="36" fill="#160e27" />
+        <rect x="53" y="62" width="2" height="36" fill="#4e2a84" />
+        <g className="rush-room-stars" fill="#d8c4ff">
+          <rect x="14" y="68" width="2" height="2" />
+          <rect x="36" y="86" width="1" height="1" />
+          <rect x="68" y="70" width="1" height="1" />
+          <rect x="90" y="84" width="2" height="2" />
+          <rect x="26" y="76" width="1" height="1" />
+        </g>
+        <rect x="76" y="74" width="8" height="8" fill="#654095" />
+        <rect x="72" y="77" width="16" height="2" fill="#d8c4ff" opacity=".6" />
+        <g transform="translate(200 82) scale(1.4) translate(-200 -82)">
+          <rect x="144" y="50" width="112" height="62" fill="#654095" />
+          <rect x="147" y="53" width="106" height="56" fill="#b695e3" />
+          <rect x="160" y="112" width="80" height="2" fill="#654095" />
+          <rect x="214" y="110" width="8" height="2" fill="#4e2a84" />
+          <rect x="226" y="110" width="8" height="2" fill="#7ee08a" />
+          <g fill="#211235" fontFamily="JetBrains Mono, monospace" textAnchor="middle">
+            <text x="200" y="70" fontSize="9" fontWeight="700">7:00 PM</text>
+            <text x="200" y="84" fontSize="8">TECH L211</text>
+            <text x="200" y="98" fontSize="7">BUSINESS CASUAL</text>
+          </g>
+          <rect x="166" y="73" width="68" height="1" fill="#7ee08a" />
+        </g>
       </g>
-      <rect x="100" y="74" width="8" height="8" fill="#654095" />
-      <rect x="96" y="77" width="16" height="2" fill="#d8c4ff" opacity=".6" />
-      <rect x="144" y="50" width="112" height="62" fill="#654095" />
-      <rect x="147" y="53" width="106" height="56" fill="#b695e3" />
-      <rect x="160" y="112" width="80" height="2" fill="#654095" />
-      <rect x="214" y="110" width="8" height="2" fill="#4e2a84" />
-      <rect x="226" y="110" width="8" height="2" fill="#7ee08a" />
-      <g fill="#211235" fontFamily="JetBrains Mono, monospace" textAnchor="middle">
-        <text x="200" y="70" fontSize="9" fontWeight="700">7:00 PM</text>
-        <text x="200" y="84" fontSize="8">TECH L211</text>
-        <text x="200" y="98" fontSize="7">BUSINESS CASUAL</text>
+      <g transform="translate(80 120)">
+        <rect x="356" y="80" width="28" height="50" fill="#211235" />
+        <rect x="378" y="104" width="2" height="2" fill="#d8c4ff" />
+        <rect x="282" y="114" width="48" height="4" fill="#9b84b8" />
+        <rect x="286" y="118" width="3" height="16" fill="#654095" />
+        <rect x="323" y="118" width="3" height="16" fill="#654095" />
+        <g fill="#f6f1fc">
+          <rect x="290" y="109" width="4" height="5" />
+          <rect x="298" y="109" width="4" height="5" />
+          <rect x="318" y="109" width="4" height="5" />
+        </g>
+        <rect x="306" y="110" width="9" height="4" fill="#d8c4ff" />
       </g>
-      <rect x="166" y="73" width="68" height="1" fill="#7ee08a" />
-      <rect x="352" y="80" width="28" height="50" fill="#211235" />
-      <rect x="374" y="104" width="2" height="2" fill="#d8c4ff" />
-      <rect x="276" y="114" width="48" height="4" fill="#9b84b8" />
-      <rect x="280" y="118" width="3" height="16" fill="#654095" />
-      <rect x="317" y="118" width="3" height="16" fill="#654095" />
-      <g fill="#f6f1fc">
-        <rect x="284" y="109" width="4" height="5" />
-        <rect x="292" y="109" width="4" height="5" />
-        <rect x="312" y="109" width="4" height="5" />
-      </g>
-      <rect x="300" y="110" width="9" height="4" fill="#d8c4ff" />
-      <rect y="130" width="400" height="3" fill="#4e2a84" />
-      <rect y="133" width="400" height="92" fill="#211235" />
+      <rect y="250" width="560" height="3" fill="#4e2a84" />
+      <rect y="253" width="560" height="62" fill="#211235" />
       <g fill="#30194d">
-        <rect y="150" width="400" height="1" />
-        <rect y="172" width="400" height="1" />
-        <rect y="198" width="400" height="1" />
+        <rect y="268" width="560" height="1" />
+        <rect y="288" width="560" height="1" />
       </g>
     </>
   );
@@ -139,8 +145,8 @@ export default function NetworkingNightBackground() {
 
   const drop = (i: number) => {
     const g = guests.current[i];
-    const y = Math.min(Math.max(g.y, 150), 215);
-    Object.assign(g, { x: Math.min(Math.max(g.x, 10), 390), y, dur: Math.max(y - g.y, 0) / 150 });
+    const y = Math.min(Math.max(g.y, Y0), Y1);
+    Object.assign(g, { x: Math.min(Math.max(g.x, X0), X1), y, dur: Math.max(y - g.y, 0) / 150 });
     held.current = null;
     render();
   };
@@ -184,7 +190,7 @@ export default function NetworkingNightBackground() {
 
     const wander = (i: number) => {
       busy.add(i);
-      later(move(i, rand(20, 380), rand(150, 215)) + rand(0.5, 2), () => busy.delete(i));
+      later(move(i, rand(X0, X1), rand(Y0, Y1)) + rand(0.5, 2), () => busy.delete(i));
     };
 
     const tick = () => {
@@ -205,7 +211,7 @@ export default function NetworkingNightBackground() {
 
   return (
     <div className="fixed inset-0 z-0 pointer-events-none bg-[#211235]">
-      <svg ref={svg} viewBox="0 0 400 225" className="block h-full w-full" preserveAspectRatio="xMidYMax slice" shapeRendering="crispEdges" aria-hidden="true">
+      <svg ref={svg} viewBox="0 0 560 315" className="block h-full w-full" preserveAspectRatio="xMidYMax slice" shapeRendering="crispEdges" aria-hidden="true">
         <Room />
         {guests.current.map((g, i) => (
           <g

@@ -67,37 +67,22 @@ const navigation: { name: string; href: string; icon: any }[] = [
 export default function Footer() {
   return (
     <footer className="ktp-rush rush-footer mt-auto w-screen">
-      <div className="mx-auto max-w-7xl py-6 px-4 sm:px-6 lg:flex lg:items-center lg:justify-between lg:px-8">
-        <div className="flex justify-center space-x-6 lg:order-3">
-          <p className="text-center text-base text-[#e9e4ef]">Contact Us</p>
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 text-sm text-[#e9e4ef] sm:px-6 lg:px-8 lg:py-6 lg:text-base">
+        <p className="truncate">
+          &copy; {new Date().getFullYear()} Kappa Theta Pi<span className="hidden md:inline"> Kappa Chapter. All Rights Reserved.</span>
+        </p>
+        <div className="flex shrink-0 items-center gap-4 sm:gap-6">
+          <p className="hidden sm:block">Contact Us</p>
           {navigation.map((item) => (
             <a
               key={item.name}
               href={item.href}
               className="text-[#d8c4ff] transition hover:text-white"
             >
-              <span className="sr-only ">{item.name}</span>
-              <item.icon className="h-6 w-6" />
+              <span className="sr-only">{item.name}</span>
+              <item.icon className="h-5 w-5 lg:h-6 lg:w-6" />
             </a>
           ))}
-        </div>
-        <div className="mt-8 lg:order-1 lg:mt-0">
-          <p className="text-center text-base text-[#e9e4ef]">
-            &copy; {new Date().getFullYear()} Kappa Theta Pi Kappa Chapter. All Rights Reserved.
-          </p>
-        </div>
-        <div className="lg:order-2 lg:mt-0 mt-8">
-          <p className="text-base text-center text-[#e9e4ef]">
-            Website made by{" "}
-            <a
-              className="text-[#d8c4ff] underline hover:text-white"
-              target="_blank"
-              rel="noreferrer"
-              href="https://www.linkedin.com/in/steven-ewald/"
-            >
-              Steve Ewald
-            </a>
-          </p>
         </div>
       </div>
     </footer>

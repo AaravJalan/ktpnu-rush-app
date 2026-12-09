@@ -19,7 +19,7 @@ const STEPS: Step[] = [
     id: "02", 
     name: "Coffee Chats", 
     date: "coffeeChats",
-    time: "Various Times"
+    time: "All Day"
   },
   { 
     id: "03", 

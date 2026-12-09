@@ -3,13 +3,19 @@ import { httpsCallable } from "firebase/functions";
 import { useContext } from "react";
 import Swal from "sweetalert2";
 import { Button } from "@/Components/ui/button";
+import { ScrollArea } from "@/Components/ui/scroll-area";
+
+const asciiBox = (lines: string[], w: number) => {
+  const edge = `+${"-".repeat(w + 2)}+`;
+  return [edge, ...lines.map((l) => `| ${l.slice(0, w).padEnd(w)} |`), edge].join("\n");
+};
 
 export default function TimeSelections(props: {
   times: { time: string; location: string; i: number; j: number; date?: string }[];
   userDBEntry: ProfileType;
   selectMethod: string;
   name: string;
-  layout?: "table" | "grid";
+  layout?: "table" | "grid" | "banner";
 }) {
   const { functions } = useContext(FirebaseContext);
   const layout = props.layout || "table";
@@ -135,6 +141,26 @@ export default function TimeSelections(props: {
         }
       }
     });
+  }
+
+  if (layout === "banner") {
+    const lines = (t: (typeof props.times)[number]) => [t.time, t.date ?? "", t.location];
+    const w = Math.max(...props.times.flatMap(lines).map((l) => l.length));
+    return (
+      <ScrollArea className="h-[44vh]">
+        <div className="grid grid-cols-1 gap-3 pr-3 sm:grid-cols-2 l:grid-cols-2">
+          {props.times.map((time) => (
+            <button
+              key={`${time.i}-${time.j}-${time.time}`}
+              onClick={() => selectTime(time)}
+              className="rush-ascii-slot text-left"
+            >
+              <pre>{asciiBox(lines(time), w)}</pre>
+            </button>
+          ))}
+        </div>
+      </ScrollArea>
+    );
   }
 
   if (layout === "grid") {
