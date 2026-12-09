@@ -17,7 +17,7 @@ type Interviewer = { name: string; phone?: string };
 export type Booking = { time: string; location: string; interviewers: Interviewer[] };
 
 export function useBooking(event: "coffee_chat" | "social" | "group" | "indiv") {
-  const { auth, database } = useContext(FirebaseContext);
+  const { auth, database, functions } = useContext(FirebaseContext);
   const [booking, setBooking] = useState<Booking | null>();
   const uid = auth.currentUser?.uid;
 
@@ -26,13 +26,11 @@ export function useBooking(event: "coffee_chat" | "social" | "group" | "indiv") 
     (async () => {
       const b = (await get(ref(database, `rush_bookings/${uid}/${event}`))).val();
       if (!b) return setBooking(null);
-      const ids = Object.keys(b.interviewers ?? {});
-      const interviewers = await Promise.all(
-        ids.map(async (id) => (await get(ref(database, `rush_interviewers/${id}/info`))).val() as Interviewer)
-      );
-      setBooking({ ...b, interviewers });
+      setBooking({ ...b, interviewers: [] });
+      const res: any = await httpsCallable(functions, "getInterviewers")({ event });
+      setBooking({ ...b, interviewers: res.data });
     })();
-  }, [auth, database, uid, event]);
+  }, [database, functions, uid, event]);
 
   return booking;
 }
