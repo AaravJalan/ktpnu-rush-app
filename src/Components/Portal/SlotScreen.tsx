@@ -16,7 +16,7 @@ export default function SlotScreen(props: {
       <div className={`${props.glass ?? "rush-screen-glass"} flex flex-1 flex-col justify-center px-5 py-5 sm:px-8 sm:py-6`}>
         <pre className="text-center text-sm font-bold sm:text-base lg:text-lg">{`* ${props.title} *`}</pre>
         {!props.selected && <p className="mt-1 text-center">{props.blurb}</p>}
-        <p className="mt-1 mb-4 text-center opacity-70">{props.selected ? "see you there!" : props.details}</p>
+        <p className="mt-1 mb-4 text-center text-[0.8em] opacity-70">{props.selected ? "see you there!" : props.details}</p>
         {props.selected ? (
           <div className="space-y-3 text-center">
             <p className="mx-auto max-w-xs border border-dashed border-current p-3 text-sm">{props.selected}</p>

@@ -44,8 +44,14 @@ export default function CoffeeChatContent(props: { userDBEntry: ProfileType }) {
     <div className="flex justify-center px-4 pt-6 pb-8">
       <SlotScreen
         title="COFFEE CHATS"
-        blurb="chat with 1-2 members so we learn more about you!"
-        details="business casual, ~20 min chats"
+        blurb={
+          <>
+            Congrats! We&apos;d like to invite you to a coffee chat!
+            <br />
+            Select a time to chat with 1-2 of our brothers below.
+          </>
+        }
+        details="business casual, ~20 min chats, no laptop"
         selected={selected}
         tips={CONFIRMED}
         status={status}
