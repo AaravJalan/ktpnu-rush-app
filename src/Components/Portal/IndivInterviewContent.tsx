@@ -26,7 +26,7 @@ export default function IndivInterviewContent(props: {
     }
     setLoadFailed(false);
     setIsLoadingTimes(true);
-    httpsCallable(functions, "getIndivTimes")({ cs: props.userDBEntry.cs })
+    httpsCallable(functions, "getIndivTimes")()
       .then((res: any) => {
         setTimes(res.data);
         setIsLoadingTimes(false);

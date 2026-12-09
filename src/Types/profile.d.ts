@@ -17,8 +17,8 @@ declare type ProfileType = {
   ResumeURL?: string;
   completed_application?: boolean;
   selected_cc_timeslot?: string;
-  selected_social_timeslot?: boolean;
-  selected_gi_timeslot?: boolean;
+  selected_social_timeslot?: string;
+  selected_gi_timeslot?: string;
   admin?: boolean;
   readonly?: boolean;
   dropped?: boolean;
