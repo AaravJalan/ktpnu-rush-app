@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import CoffeeChatContent from "@portal/CoffeeChatContent";
 import CoffeeChatBackground from "@portal/CoffeeChatBackground";
+import SocialGroupBackground from "@portal/SocialGroupBackground";
 import Congrats from "@portal/Congrats";
 import NetworkingNightBackground from "@portal/NetworkingNightBackground";
 import GroupInterviewContent from "@portal/GroupInterviewContent";
@@ -70,6 +71,8 @@ export default function PortalContainer(props: { user: any }) {
           <NetworkingNightBackground />
         ) : !dropped && userStage === 2 && activeNav === "rush" ? (
           <CoffeeChatBackground />
+        ) : !dropped && userStage === 3 && activeNav === "rush" ? (
+          <SocialGroupBackground />
         ) : (
           <SpaceshipBackground variant="page" showShip={!dropped && userStage !== 5} />
         )}

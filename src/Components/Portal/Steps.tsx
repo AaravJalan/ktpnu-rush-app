@@ -5,7 +5,7 @@ interface Step {
   id: string;
   name: string;
   date: keyof RushConfig["dates"];
-  time: string;
+  time?: string;
 }
 
 const STEPS: Step[] = [
@@ -36,8 +36,7 @@ const STEPS: Step[] = [
   { 
     id: "05", 
     name: "Individual Interviews", 
-    date: "individualInterviews",
-    time: "Various Times"
+    date: "individualInterviews"
   },
 ];
 
@@ -66,7 +65,7 @@ export default function Steps(props: { stage: number }) {
               <span className={`truncate ${status === "current" ? "" : "hidden xl:inline"}`}>{step.name}</span>
               {status === "current" && (
                 <span className="hidden whitespace-nowrap font-normal sm:inline">
-                  {formatDate(dates[step.date])} · {step.time}
+                  {formatDate(dates[step.date])}{step.time && ` · ${step.time}`}
                 </span>
               )}
             </li>

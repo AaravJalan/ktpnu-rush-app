@@ -243,95 +243,56 @@ exports.getCCTimes = onCall(async (request) => {
   }
 });
 
+const INDIV_ROOMS = [1, 5, 9, 13];
+
+const isBlue = (cell) => {
+  const c = cell.effectiveFormat?.backgroundColor ?? {};
+  return (c.blue ?? 0) - (c.red ?? 0) > 0.1;
+};
+
+async function loadIndivSheet() {
+  const doc = getSpreadsheet(gdocIdIndiv);
+  await doc.loadInfo();
+  const sheet = doc.sheetsByIndex[0];
+  await sheet.loadCells("A1:Q40");
+  return sheet;
+}
+
+function indivSlots(sheet, user) {
+  const slots = [];
+  for (let i = 0; i < 40; i += 1) {
+    const label = String(sheet.getCell(i, 0).value ?? "").trim();
+    if (label === "UPPERCLASSMEN") break;
+    if (!/\d/.test(label)) continue;
+    for (const j of INDIV_ROOMS) {
+      const interviewers = [sheet.getCell(i, j + 1), sheet.getCell(i, j + 2)].filter((c) => c.value);
+      const location = sheet.getCell(i, j + 3).value;
+      if (sheet.getCell(i, j).value || !location || !interviewers.length) continue;
+      if (user.cs && !interviewers.some(isBlue)) continue;
+      slots.push({ time: label, location, i, j });
+    }
+  }
+  return slots;
+}
+
 exports.reserveIndivTime = onCall(async (request) => {
   const { data, auth } = request;
-  const indiv_signup_doc = getSpreadsheet(gdocIdIndiv);
-  await indiv_signup_doc.loadInfo();
-  const sheet = indiv_signup_doc.sheetsByIndex[0];
-  await sheet.loadCells("A3:R13");
-  const toReserve = sheet.getCell(data.i, data.j);
-  if (toReserve.value) {
-    console.log("Time already reserved!");
-    return false;
-  } else {
-    toReserve.value = data.name + " (" + data.phone + ")";
-    await sheet.saveUpdatedCells();
-    await rush_users.child(auth.uid).update({
-      selected_indiv_timeslot:
-        "Your interview is at " +
-        sheet.getCell(data.i, data.j + 3).value +
-        " on " +
-        sheet.getCell(data.i, 0).value +
-        ".",
-    });
-    return true;
-  }
+  const user = (await rush_users.child(auth.uid).get()).val() ?? {};
+  if (user.selected_indiv_timeslot) return false;
+  const sheet = await loadIndivSheet();
+  const slot = indivSlots(sheet, user).find((s) => s.i === data.i && s.j === data.j);
+  if (!slot) return false;
+  sheet.getCell(slot.i, slot.j).value = data.name + " (" + data.phone + ")";
+  await sheet.saveUpdatedCells();
+  await rush_users.child(auth.uid).update({
+    selected_indiv_timeslot: "Your interview is at " + slot.location + " on " + slot.time + ".",
+  });
+  return true;
 });
 
 exports.getIndivTimes = onCall(async (request) => {
-  const { data } = request;
-  const csInterviewers = {
-    "Samar Saleem 516-669-4433": null,
-    "Steve Ewald 781-800-4140": null,
-    "Rohan Badani 617-909-8536": null,
-    "Nicole Liu 408-768-9300": null,
-    "John Hileman 618-975-6183": null,
-    "Caroline Guerra 239-300-3076": null,
-    "Caleb Weldon 617-416-3646": null,
-    "Alexis Robles 781-666-9422": null,
-    "Eagan Notokusumo 331-304-8434": null,
-    "Dhruv Saoji 408-455-0336": null,
-    "Iris Ely 847-306-2213": null,
-    "Louis Chavey 650-686-1770": null,
-    "Alyssa Shou 925-858-0608": null,
-    "Chloe Lu 760-421-4932": null,
-    "Alex Shen 630-853-6680": null,
-    "Josh Prunty 440-371-3543": null,
-    "Olivia Li 630-935-8930": null,
-    "Joseph Shim 309-684-8021": null,
-    "Leilani Kulkarni 773-397-2062": null,
-  };
-
-  const times = [];
-  const indiv_signup_doc = getSpreadsheet(gdocIdIndiv);
-  await indiv_signup_doc.loadInfo();
-  const sheet = indiv_signup_doc.sheetsByIndex[0];
-  await sheet.loadCells("A3:Q13");
-  if (data.cs) {
-    console.log("Requesting CS times");
-  } else {
-    console.log("Requesting non cs times");
-  }
-  for (let i = 2; i < 13; i += 1) {
-    for (let j = 4; j < 17; j += 4) {
-      if (
-        sheet.getCell(i, j).value &&
-        (sheet.getCell(i, j - 1).value || sheet.getCell(i, j - 2).value) &&
-        !sheet.getCell(i, j - 3).value
-      ) {
-        if (
-          data.cs &&
-          (sheet.getCell(i, j - 1).value in csInterviewers ||
-            sheet.getCell(i, j - 2).value in csInterviewers)
-        ) {
-          times.push({
-            time: sheet.getCell(i, 0).value,
-            location: sheet.getCell(i, j).value,
-            i: i,
-            j: j - 3,
-          });
-        } else if (!data.cs) {
-          times.push({
-            time: sheet.getCell(i, 0).value,
-            location: sheet.getCell(i, j).value,
-            i: i,
-            j: j - 3,
-          });
-        }
-      }
-    }
-  }
-  return times;
+  const user = (await rush_users.child(request.auth.uid).get()).val() ?? {};
+  return indivSlots(await loadIndivSheet(), user);
 });
 
 exports.getGITimes = onCall(async (request) => {

@@ -530,7 +530,9 @@ textarea {
   .ktp-rush .rush-leg-r,
   .ktp-rush .rush-bubble,
   .ktp-rush .rush-room-stars,
-  .ktp-rush .rush-steam {
+  .ktp-rush .rush-steam,
+  .ktp-rush .rush-planet,
+  .ktp-rush .rush-pong {
     animation: none !important;
   }
   .ktp-rush .rush-starfield span,
@@ -691,6 +693,82 @@ textarea {
   color: #160e27;
   outline: none;
 }
+
+.ktp-rush .rush-window {
+  position: relative;
+  padding: 10px;
+  background: #4e2a84;
+  box-shadow: 0 0 0 3px #211235;
+}
+.ktp-rush .rush-window::after {
+  content: "";
+  position: absolute;
+  left: -12px;
+  right: -12px;
+  bottom: -10px;
+  height: 10px;
+  background: #654095;
+}
+.ktp-rush .rush-window-glass {
+  background-color: #160e27;
+  background-image: radial-gradient(#d8c4ff 1px, transparent 1.5px), radial-gradient(#9b84b8 1px, transparent 1.5px);
+  background-size: 97px 83px, 61px 53px;
+  background-position: 13px 17px, 41px 29px;
+}
+.ktp-rush .rush-planet {
+  animation: rush-planet-float 2.6s ease-in-out infinite alternate;
+}
+.ktp-rush .rush-board {
+  position: relative;
+  padding: 8px;
+  background: #654095;
+  box-shadow: 0 0 0 3px #211235;
+}
+.ktp-rush .rush-board::after {
+  content: "";
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  bottom: -8px;
+  height: 8px;
+  background: #654095;
+  box-shadow: inset -40px 0 0 -32px #7ee08a;
+}
+.ktp-rush .rush-board-glass {
+  background: #b695e3;
+}
+.ktp-rush :is(.rush-ascii-slot, .rush-board-item) {
+  font-family: inherit;
+}
+.ktp-rush pre {
+  font-variant-ligatures: none;
+}
+.ktp-rush .rush-window-glass .rush-ascii-slot:not(:hover, :focus-visible) {
+  background: #160e27;
+}
+.ktp-rush .rush-board-item:hover,
+.ktp-rush .rush-board-item:focus-visible {
+  background: #7ee08a;
+  outline: none;
+}
+.ktp-rush .rush-pong {
+  animation: rush-pong 1.8s linear infinite;
+}
+@keyframes rush-pong {
+  0%, 100% { transform: translate(-19px, -14px); }
+  8% { transform: translate(-12px, -19px); }
+  16% { transform: translate(-5px, -21px); }
+  24% { transform: translate(2px, -18px); }
+  32% { transform: translate(8px, -12px); }
+  41% { transform: translate(12px, -15px); }
+  50% { transform: translate(17px, -14px); }
+  58% { transform: translate(10px, -19px); }
+  66% { transform: translate(3px, -21px); }
+  74% { transform: translate(-4px, -18px); }
+  82% { transform: translate(-10px, -12px); }
+  91% { transform: translate(-14px, -15px); }
+}
+
 
 /* Stage shells: keep original layouts, swap blue→plum */
 .ktp-rush .rush-main {

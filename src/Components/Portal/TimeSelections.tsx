@@ -10,15 +10,10 @@ const asciiBox = (lines: string[], w: number) => {
   return [edge, ...lines.map((l) => `| ${l.slice(0, w).padEnd(w)} |`), edge].join("\n");
 };
 
-export default function TimeSelections(props: {
-  times: { time: string; location: string; i: number; j: number; date?: string }[];
-  userDBEntry: ProfileType;
-  selectMethod: string;
-  name: string;
-  layout?: "table" | "grid" | "banner";
-}) {
+export type Slot = { time: string; location: string; i: number; j: number; date?: string };
+
+export function useSelectTime(selectMethod: string, userDBEntry: ProfileType) {
   const { functions } = useContext(FirebaseContext);
-  const layout = props.layout || "table";
 
   function handleReservationResult(res: any) {
     if (res.data) {
@@ -45,13 +40,7 @@ export default function TimeSelections(props: {
     });
   }
 
-  function selectTime(time: {
-    time: string;
-    location: string;
-    i: number;
-    j: number;
-    date?: string;
-  }) {
+  function selectTime(time: Slot) {
     const coffeeOptions: any = {
       icon: "info",
       title: "Are you sure you want to select this time slot?",
@@ -76,12 +65,12 @@ export default function TimeSelections(props: {
       showCancelButton: true,
     };
     const needsPhone =
-      props.selectMethod === "coffee_chats" ||
-      props.selectMethod === "indiv_interviews";
+      selectMethod === "coffee_chats" ||
+      selectMethod === "indiv_interviews";
     Swal.fire(
-      props.selectMethod === "coffee_chats"
+      selectMethod === "coffee_chats"
         ? coffeeOptions
-        : props.selectMethod === "indiv_interviews"
+        : selectMethod === "indiv_interviews"
           ? indivOptions
           : groupOptions
     ).then((res) => {
@@ -105,26 +94,26 @@ export default function TimeSelections(props: {
           allowEnterKey: false,
         });
         Swal.showLoading();
-        if (props.selectMethod === "coffee_chats") {
+        if (selectMethod === "coffee_chats") {
           httpsCallable(functions, "reserveCCTime")({
             i: time.i,
-            name: props.userDBEntry.fullName,
+            name: userDBEntry.fullName,
             phone,
           })
             .then(handleReservationResult)
             .catch(handleReservationError);
-        } else if (props.selectMethod === "group_interviews") {
+        } else if (selectMethod === "group_interviews") {
           httpsCallable(functions, "reserveGITime")({
             i: time.i,
-            name: props.userDBEntry.fullName,
+            name: userDBEntry.fullName,
             type: "group",
           })
             .then(handleReservationResult)
             .catch(handleReservationError);
-        } else if (props.selectMethod === "social_interviews") {
+        } else if (selectMethod === "social_interviews") {
           httpsCallable(functions, "reserveGITime")({
             i: time.i,
-            name: props.userDBEntry.fullName,
+            name: userDBEntry.fullName,
             type: "social",
           })
             .then(handleReservationResult)
@@ -133,7 +122,7 @@ export default function TimeSelections(props: {
           httpsCallable(functions, "reserveIndivTime")({
             i: time.i,
             j: time.j,
-            name: props.userDBEntry.fullName,
+            name: userDBEntry.fullName,
             phone,
           })
             .then(handleReservationResult)
@@ -143,12 +132,25 @@ export default function TimeSelections(props: {
     });
   }
 
+  return selectTime;
+}
+
+export default function TimeSelections(props: {
+  times: Slot[];
+  userDBEntry: ProfileType;
+  selectMethod: string;
+  name: string;
+  layout?: "table" | "grid" | "banner";
+}) {
+  const layout = props.layout || "table";
+  const selectTime = useSelectTime(props.selectMethod, props.userDBEntry);
+
   if (layout === "banner") {
-    const lines = (t: (typeof props.times)[number]) => [t.time, t.date ?? "", t.location];
+    const lines = (t: (typeof props.times)[number]) => [t.time, t.date ?? "", t.location].filter(Boolean);
     const w = Math.max(...props.times.flatMap(lines).map((l) => l.length));
     return (
-      <ScrollArea className="h-[44vh]">
-        <div className="grid grid-cols-1 gap-3 pr-3 sm:grid-cols-2 l:grid-cols-2">
+      <ScrollArea className="@container [&_[data-slot=scroll-area-viewport]]:max-h-[44vh]">
+        <div className="grid justify-center gap-3 pr-3 @md:grid-cols-[auto_auto]">
           {props.times.map((time) => (
             <button
               key={`${time.i}-${time.j}-${time.time}`}

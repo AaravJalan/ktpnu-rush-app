@@ -1,0 +1,35 @@
+import type { ReactNode } from "react";
+
+export default function SlotScreen(props: {
+  title: string;
+  blurb: ReactNode;
+  details: string;
+  selected?: string;
+  tips: string[];
+  status: string | null;
+  frame?: string;
+  glass?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={`${props.frame ?? "rush-screen text-[#d8c4ff]"} pointer-events-auto flex w-full max-w-xl flex-1 flex-col font-mono text-xs sm:text-sm`}>
+      <div className={`${props.glass ?? "rush-screen-glass"} flex flex-1 flex-col justify-center px-5 py-5 sm:px-8 sm:py-6`}>
+        <pre className="text-center text-sm font-bold sm:text-base lg:text-lg">{`* ${props.title} *`}</pre>
+        {!props.selected && <p className="mt-1 text-center">{props.blurb}</p>}
+        <p className="mt-1 mb-4 text-center opacity-70">{props.selected ? "see you there!" : props.details}</p>
+        {props.selected ? (
+          <div className="space-y-3 text-center">
+            <p className="mx-auto max-w-xs border border-dashed border-current p-3 text-sm">{props.selected}</p>
+            {props.tips.map((line) => (
+              <p key={line} className="opacity-70">{line}</p>
+            ))}
+          </div>
+        ) : props.status ? (
+          <p className="py-8 text-center">{props.status}</p>
+        ) : (
+          props.children
+        )}
+      </div>
+    </div>
+  );
+}

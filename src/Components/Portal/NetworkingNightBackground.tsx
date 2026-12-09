@@ -50,7 +50,7 @@ export function Astronaut() {
   );
 }
 
-function Alien() {
+export function Alien() {
   return (
     <>
       <rect x="-3" y="-20" width="1" height="3" fill="#7ee08a" />
