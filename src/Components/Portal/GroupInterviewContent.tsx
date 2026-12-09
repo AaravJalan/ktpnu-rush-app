@@ -28,7 +28,7 @@ const SPOTTY = [
   String.raw`    \::. o  /    `,
   String.raw`     '-...-'     `,
 ].join("\n");
-const PLANETS = [
+export const PLANETS = [
   { color: "#b695e3", art: RINGED },
   { color: "#7ee08a", art: PLAIN },
   { color: "#ff8fab", art: SPOTTY },

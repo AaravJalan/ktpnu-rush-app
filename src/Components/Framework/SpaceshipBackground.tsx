@@ -11,6 +11,22 @@ function formatHexTime(date: Date) {
   return { clock: `0x${h}${m}${s}`, unix: `0x${unix}` };
 }
 
+export function Ship() {
+  return (
+    <>
+      <path fill="#160e27" d="M58 90h190v22H58zM78 72h150v18H78zM108 56h90v16H108zM128 44h50v12h-50z" />
+      <path fill="#4e2a84" d="M68 94h170v14H68zM88 76h130v14H88zM116 58h74v12h-74zM134 46h38v10h-38z" />
+      <path fill="#d8c4ff" d="M126 62h18v6h-18zM152 62h18v6h-18zM178 62h18v6h-18z" />
+      <path fill="#654095" d="M238 98h36v10h-36zM262 88h30v10h-30z" />
+      <path fill="#cab0f3" d="M284 90h10v6h-10z" />
+      <path fill="#7955a3" d="M48 98h20v10H48z" />
+      <path className="rush-ship-flame" fill="#d8c4ff" d="M32 100h16v6H32zM20 100h12v6H20zM12 101h8v4h-8z" />
+      <path fill="#30194d" d="M140 114h60v8h-60z" />
+      <path fill="#352052" d="M150 122h40v4h-40z" />
+    </>
+  );
+}
+
 export default function SpaceshipBackground({
   variant = "panel",
   showShip = true,
@@ -114,15 +130,7 @@ export default function SpaceshipBackground({
             <rect x="260" y="66" width="6" height="2" fill="#cab0f3" opacity=".7" />
           </g>
           <g className="rush-ship">
-            <path fill="#160e27" d="M58 90h190v22H58zM78 72h150v18H78zM108 56h90v16H108zM128 44h50v12h-50z" />
-            <path fill="#4e2a84" d="M68 94h170v14H68zM88 76h130v14H88zM116 58h74v12h-74zM134 46h38v10h-38z" />
-            <path fill="#d8c4ff" d="M126 62h18v6h-18zM152 62h18v6h-18zM178 62h18v6h-18z" />
-            <path fill="#654095" d="M238 98h36v10h-36zM262 88h30v10h-30z" />
-            <path fill="#cab0f3" d="M284 90h10v6h-10z" />
-            <path fill="#7955a3" d="M48 98h20v10H48z" />
-            <path className="rush-ship-flame" fill="#d8c4ff" d="M32 100h16v6H32zM20 100h12v6H20zM12 101h8v4h-8z" />
-            <path fill="#30194d" d="M140 114h60v8h-60z" />
-            <path fill="#352052" d="M150 122h40v4h-40z" />
+            <Ship />
           </g>
           <text
             x="180"

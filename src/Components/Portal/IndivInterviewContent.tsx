@@ -1,6 +1,7 @@
 import TimeSelections, { type Slot } from "@portal/TimeSelections";
 import SlotScreen from "@portal/SlotScreen";
 import { Astronaut } from "@portal/NetworkingNightBackground";
+import { Ship } from "@framework/SpaceshipBackground";
 import { useContext, useEffect, useState } from "react";
 import { httpsCallable } from "firebase/functions";
 import { FirebaseContext } from "@framework/FirebaseContext";
@@ -41,7 +42,14 @@ export default function IndivInterviewContent(props: { userDBEntry: ProfileType 
         : null;
 
   return (
-    <div className="flex justify-center px-4 pt-6 pb-8">
+    <div className="mx-auto flex max-w-xl flex-col px-4 pt-6 pb-8 sm:px-0">
+      <svg
+        viewBox="12 44 282 82"
+        shapeRendering="crispEdges"
+        className="relative z-10 -mr-4 -mb-[10px] w-[200px] self-end sm:-mr-[30px] sm:-mb-[15px] sm:w-[300px]"
+      >
+        <Ship />
+      </svg>
       <SlotScreen
         title="INDIVIDUAL INTERVIEWS"
         blurb="final round! one-on-one with leadership"
