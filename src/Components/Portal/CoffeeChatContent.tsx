@@ -46,7 +46,7 @@ export default function CoffeeChatContent(props: { userDBEntry: ProfileType }) {
         title="COFFEE CHATS"
         blurb={
           <>
-            Congrats! We&apos;d like to invite you to a coffee chat!
+            Congrats, we&apos;d like to invite you to a coffee chat!
             <br />
             Select a time to chat with 1-2 of our brothers below.
           </>

@@ -19,12 +19,12 @@ function Room() {
         <rect x="14" y="17" width="92" height="56" fill="#160e27" />
         <g fill="#d8c4ff" fontFamily="JetBrains Mono, monospace" fontSize="5.5" textAnchor="middle">
           <text x="60" y="30" fontWeight="700" fill="#7ee08a">
-            HAPPENING {formatDate(dates.coffeeChats).toUpperCase()}
+            ALL TIMES ON {formatDate(dates.coffeeChats).toUpperCase()}
           </text>
           <rect x="22" y="35" width="76" height="1" fill="#654095" />
-          <text x="60" y="46">IF YOU HAVE QUESTIONS,</text>
-          <text x="60" y="54">PLEASE REACH OUT TO</text>
-          <text x="60" y="62">HELP@KTPNU.COM!</text>
+          <text x="60" y="46">If you have questions,</text>
+          <text x="60" y="54">please reach out to</text>
+          <text x="60" y="62">ktpnorthwestern@gmail.com!</text>
         </g>
         <rect x="20" y="104" width="90" height="26" fill="#4e2a84" />
         <rect x="20" y="102" width="90" height="3" fill="#9b84b8" />
