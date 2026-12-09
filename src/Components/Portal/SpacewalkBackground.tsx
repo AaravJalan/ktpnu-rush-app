@@ -15,6 +15,7 @@ function Floater() {
   useEffect(() => {
     const el = ref.current!;
     const box = el.parentElement!;
+    const main = box.parentElement!.querySelector<HTMLElement>(".rush-main")!;
     let [x, y, vx, vy, angle, spin] = [box.clientWidth * 0.75, box.clientHeight * 0.3, -0.5, 0.3, 0, 0.3];
     let held = false;
     let last = [0, 0];
@@ -29,9 +30,9 @@ function Floater() {
         angle += spin;
         const [maxX, maxY] = [box.clientWidth - SIZE, box.clientHeight - SIZE];
         if (x < 0 || x > maxX) vx = -vx;
-        if (y < 0 || y > maxY) vy = -vy;
+        if (y < main.offsetTop || y > maxY) vy = -vy;
         x = Math.min(Math.max(x, 0), maxX);
-        y = Math.min(Math.max(y, 0), maxY);
+        y = Math.min(Math.max(y, main.offsetTop), maxY);
       }
       el.style.transform = `translate(${x}px, ${y}px) rotate(${angle}deg)`;
       raf = requestAnimationFrame(tick);
