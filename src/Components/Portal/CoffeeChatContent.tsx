@@ -16,7 +16,7 @@ export default function CoffeeChatContent(props: { userDBEntry: ProfileType }) {
   const [isLoadingTimes, setIsLoadingTimes] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const { dates } = useRushConfig();
-  const booking = useBooking("coffee_chat");
+  const booking = useBooking("coffee_chats");
 
   useEffect(() => {
     if (booking === undefined) return;

@@ -18,7 +18,7 @@ export default function IndivInterviewContent(props: { userDBEntry: ProfileType 
   const [isLoadingTimes, setIsLoadingTimes] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const { dates } = useRushConfig();
-  const booking = useBooking("indiv");
+  const booking = useBooking("indiv_interviews");
 
   useEffect(() => {
     if (booking === undefined) return;

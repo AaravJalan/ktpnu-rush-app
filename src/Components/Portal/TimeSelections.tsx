@@ -16,7 +16,7 @@ export type Slot = { time: string; location: string; i: number; j: number; date?
 type Interviewer = { name: string; phone?: string };
 export type Booking = { time: string; location: string; interviewers: Interviewer[] };
 
-export function useBooking(event: "coffee_chat" | "social" | "group" | "indiv") {
+export function useBooking(event: "coffee_chats" | "social_nights" | "group_interviews" | "indiv_interviews") {
   const { auth, database, functions } = useContext(FirebaseContext);
   const [booking, setBooking] = useState<Booking | null>();
   const uid = auth.currentUser?.uid;
@@ -24,7 +24,7 @@ export function useBooking(event: "coffee_chat" | "social" | "group" | "indiv") 
   useEffect(() => {
     if (!uid) return;
     (async () => {
-      const b = (await get(ref(database, `rush_bookings/${uid}/${event}`))).val();
+      const b = (await get(ref(database, `rush_bookings/${event}/${uid}`))).val();
       if (!b) return setBooking(null);
       setBooking({ ...b, interviewers: [] });
       const res: any = await httpsCallable(functions, "getInterviewers")({ event });

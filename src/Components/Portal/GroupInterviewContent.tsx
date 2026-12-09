@@ -90,8 +90,8 @@ function Checklist(props: { times: Slot[]; onSelect: (t: Slot) => void }) {
 
 export default function GroupInterviewContent(props: { userDBEntry: ProfileType }) {
   const { dates } = useRushConfig();
-  const socialBooking = useBooking("social");
-  const groupBooking = useBooking("group");
+  const socialBooking = useBooking("social_nights");
+  const groupBooking = useBooking("group_interviews");
   const social = useSlots("social", socialBooking);
   const group = useSlots("group", groupBooking);
   const selectSocial = useSelectTime("social_interviews", props.userDBEntry);
