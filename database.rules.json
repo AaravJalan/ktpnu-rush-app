@@ -28,6 +28,20 @@
           ".write": "auth != null && auth.token.email != null && auth.token.email.matches(/.*@(u\\.)?northwestern\\.edu$/) && $voterKey === auth.token.email.replace('.', ',') && root.child('ktp_member_emails').child(auth.token.email.replace('.', ',')).val() === true"
         }
       }
+    },
+    "rush_bookings": {
+      ".read": "auth != null && (root.child('rush_users').child(auth.uid).child('admin').val() === true || root.child('rush_users').child(auth.uid).child('readonly').val() === true || (auth.token.email != null && root.child('ktp_member_emails').child(auth.token.email.replace('.', ',')).val() === true))",
+      "$user_id": {
+        ".read": "$user_id === auth.uid"
+      }
+    },
+    "rush_interviewers": {
+      ".read": "auth != null && (root.child('rush_users').child(auth.uid).child('admin').val() === true || root.child('rush_users').child(auth.uid).child('readonly').val() === true || (auth.token.email != null && root.child('ktp_member_emails').child(auth.token.email.replace('.', ',')).val() === true))",
+      "$id": {
+        "info": {
+          ".read": "auth != null && data.parent().child('rushees').child(auth.uid).val() === true"
+        }
+      }
     }
   }
 }

@@ -40,6 +40,33 @@ const GI_CAPACITY_PER_ROW = 25;
 const GI_SIGNUP_END_COL = GI_SIGNUP_START_COL + GI_CAPACITY_PER_ROW - 1;
 const rush_users = admin.database().ref("rush_users");
 
+const booked = async (uid, event) =>
+  (await admin.database().ref(`rush_bookings/${uid}/${event}`).get()).exists();
+
+function parseInterviewer(text) {
+  const name = String(text).split(/[,(]/)[0].trim();
+  const d = String(text).replace(/\D/g, "");
+  const phone = d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}` : null;
+  return { id: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), name, phone };
+}
+
+async function book(uid, event, time, location, interviewers = []) {
+  const people = interviewers.filter(Boolean).map(parseInterviewer).filter((p) => p.id);
+  const updates = {
+    [`rush_bookings/${uid}/${event}`]: {
+      time,
+      location,
+      interviewers: Object.fromEntries(people.map((p) => [p.id, true])),
+    },
+  };
+  for (const p of people) {
+    updates[`rush_interviewers/${p.id}/info/name`] = p.name;
+    updates[`rush_interviewers/${p.id}/info/phone`] = p.phone;
+    updates[`rush_interviewers/${p.id}/rushees/${uid}`] = true;
+  }
+  await admin.database().ref().update(updates);
+}
+
 function getSpreadsheet(docIdParam) {
   if (!creds) {
     throw new HttpsError(
@@ -75,6 +102,7 @@ exports.reserveCCTime = onCall(async (request) => {
     );
   }
 
+  if (await booked(auth.uid, "coffee_chat")) return false;
   try {
     const cc_signup_doc = getSpreadsheet(gdocIdCc);
     await cc_signup_doc.loadInfo();
@@ -92,28 +120,16 @@ exports.reserveCCTime = onCall(async (request) => {
       console.log("No spots!");
       return false;
     } else {
-      const interviewer1 = sheet.getCell(data.i, 2).value;
-      const interviewer2 = sheet.getCell(data.i, 3).value;
-      const interviewerNames = [interviewer1, interviewer2]
-        .filter((name) => !!name)
-        .join(" and ");
-      const interviewerText = interviewerNames
-        ? " with " + interviewerNames
-        : "";
-
       sheet.getCell(reserve_row, reserve_col).value =
         data.name + " (" + data.phone + ")";
       await sheet.saveUpdatedCells();
-      await rush_users.child(auth.uid).update({
-        selected_cc_timeslot:
-          "Your first meeting is" +
-          interviewerText +
-          " at " +
-          sheet.getCell(data.i, 4).value +
-          ". The timeslot is " +
-          sheet.getCell(data.i, 0).value +
-          " on January 12th.",
-      });
+      await book(
+        auth.uid,
+        "coffee_chat",
+        sheet.getCell(data.i, 0).value,
+        sheet.getCell(data.i, 4).value,
+        [sheet.getCell(data.i, 2).value, sheet.getCell(data.i, 3).value]
+      );
       return true;
     }
   } catch (e) {
@@ -127,6 +143,7 @@ exports.reserveCCTime = onCall(async (request) => {
 
 exports.reserveGITime = onCall(async (request) => {
   const { data, auth } = request;
+  if (await booked(auth.uid, data.type)) return false;
   const doc = getSpreadsheet(data.type === "social" ? gdocIdSocial : gdocIdGi);
   await doc.loadInfo();
   const sheet = doc.sheetsByIndex[0];
@@ -171,21 +188,12 @@ exports.reserveGITime = onCall(async (request) => {
   sheet.getCell(data.i, reserveCol).value = data.name;
   sheet.getCell(data.i, 1).value = numTimeSignups + 1;
   await sheet.saveUpdatedCells();
-  if (data.type === "group") {
-    await rush_users.child(auth.uid).update({
-      selected_gi_timeslot:
-        "Your group interview timeslot is at Tech M345 from " +
-        sheet.getCell(data.i, 0).value +
-        " on Thursday, January 14th.",
-    });
-  } else {
-    await rush_users.child(auth.uid).update({
-      selected_social_timeslot:
-        "Your social night timeslot is at Tech F281 from " +
-        sheet.getCell(data.i, 0).value +
-        " on Wednesday, January 13th.",
-    });
-  }
+  await book(
+    auth.uid,
+    data.type,
+    sheet.getCell(data.i, 0).value,
+    data.type === "social" ? "Tech F281" : "Tech M345"
+  );
   return true;
 });
 
@@ -277,16 +285,17 @@ function indivSlots(sheet, user) {
 
 exports.reserveIndivTime = onCall(async (request) => {
   const { data, auth } = request;
+  if (await booked(auth.uid, "indiv")) return false;
   const user = (await rush_users.child(auth.uid).get()).val() ?? {};
-  if (user.selected_indiv_timeslot) return false;
   const sheet = await loadIndivSheet();
   const slot = indivSlots(sheet, user).find((s) => s.i === data.i && s.j === data.j);
   if (!slot) return false;
   sheet.getCell(slot.i, slot.j).value = data.name + " (" + data.phone + ")";
   await sheet.saveUpdatedCells();
-  await rush_users.child(auth.uid).update({
-    selected_indiv_timeslot: "Your interview is at " + slot.location + " on " + slot.time + ".",
-  });
+  await book(auth.uid, "indiv", slot.time, slot.location, [
+    sheet.getCell(slot.i, slot.j + 1).value,
+    sheet.getCell(slot.i, slot.j + 2).value,
+  ]);
   return true;
 });
 
