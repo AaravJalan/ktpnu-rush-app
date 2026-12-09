@@ -532,7 +532,8 @@ textarea {
   .ktp-rush .rush-room-stars,
   .ktp-rush .rush-steam,
   .ktp-rush .rush-planet,
-  .ktp-rush .rush-pong {
+  .ktp-rush .rush-pong,
+  .ktp-rush .rush-bulb {
     animation: none !important;
   }
   .ktp-rush .rush-starfield span,
@@ -829,4 +830,20 @@ textarea {
 
 .ktp-rush .rush-hull-space .rush-ascii-slot:not(:hover, :focus-visible) {
   background: rgba(22, 14, 39, 0.55);
+}
+
+.ktp-rush .rush-wb {
+  transform: translate(200px, 82px) scale(1.4) translate(-200px, -82px);
+}
+@media (min-width: 768px) {
+  .ktp-rush .rush-wb {
+    transform: translate(200px, 78px) scale(2) translate(-200px, -82px);
+  }
+}
+.ktp-rush .rush-bulb {
+  animation: rush-bulb 1.8s steps(1, end) infinite;
+}
+@keyframes rush-bulb {
+  0%, 100% { opacity: 1; }
+  66% { opacity: 0.35; }
 }

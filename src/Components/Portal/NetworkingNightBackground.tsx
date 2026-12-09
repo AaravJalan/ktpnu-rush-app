@@ -69,6 +69,76 @@ export function Alien() {
   );
 }
 
+const BULB_COLORS = ["#ff8fab", "#7ee08a", "#ffd36e", "#d8c4ff"];
+const SWAGS = [[404, 472, 100], [472, 540, 100]];
+const BULBS = SWAGS.flatMap(([x0, x1, y]) =>
+  [1, 2, 3, 4, 5].map((k) => {
+    const t = k / 6;
+    return [Math.round(x0 + t * (x1 - x0)), Math.round(y + 64 * t * (1 - t) * 0.5)];
+  })
+);
+
+function Lights() {
+  return (
+    <>
+      <path
+        d={SWAGS.map(([x0, x1, y]) => `M${x0} ${y}Q${(x0 + x1) / 2} ${y + 32} ${x1} ${y}`).join("")}
+        fill="none"
+        stroke="#211235"
+        strokeWidth="1"
+        shapeRendering="auto"
+      />
+      {BULBS.map(([x, y], i) => (
+        <g
+          key={i}
+          className="rush-bulb"
+          fill={BULB_COLORS[i % 4]}
+          style={{ animationDelay: `${-(i % 3) * 0.6}s`, filter: `drop-shadow(0 0 2px ${BULB_COLORS[i % 4]})` }}
+        >
+          <rect x={x - 1} y={y} width="3" height="5" />
+          <rect x={x} y={y - 1} width="1" height="1" fill="#211235" />
+        </g>
+      ))}
+    </>
+  );
+}
+
+function PlanetSign() {
+  return (
+    <g>
+      <rect x="472" y="118" width="54" height="40" fill="#654095" />
+      <rect x="475" y="121" width="48" height="34" fill="#160e27" />
+      <g fill="#d8c4ff">
+        <rect x="479" y="125" width="1" height="1" />
+        <rect x="517" y="128" width="1" height="1" />
+        <rect x="485" y="149" width="1" height="1" />
+        <rect x="514" y="146" width="2" height="2" />
+      </g>
+      <g className="rush-planet">
+        <rect x="493" y="130" width="12" height="16" fill="#b695e3" />
+        <rect x="491" y="132" width="16" height="12" fill="#b695e3" />
+        <rect x="495" y="132" width="4" height="3" fill="#d8c4ff" />
+        <rect x="501" y="139" width="6" height="5" fill="#9b84b8" />
+        <rect x="483" y="138" width="32" height="2" fill="#7ee08a" />
+        <rect x="481" y="137" width="3" height="2" fill="#7ee08a" />
+        <rect x="514" y="139" width="3" height="2" fill="#7ee08a" />
+      </g>
+    </g>
+  );
+}
+
+function Clock() {
+  return (
+    <g fill="#211235">
+      <rect x="442" y="150" width="16" height="16" />
+      <rect x="444" y="152" width="12" height="12" fill="#d8c4ff" />
+      <rect x="449" y="153" width="2" height="6" />
+      <rect x="447" y="159" width="2" height="2" />
+      <rect x="446" y="161" width="2" height="2" />
+    </g>
+  );
+}
+
 function Room() {
   return (
     <>
@@ -78,32 +148,68 @@ function Room() {
         <rect y="206" width="560" height="1" />
       </g>
       <g transform="translate(80 72)">
-        <rect x="2" y="58" width="104" height="44" fill="#4e2a84" />
-        <rect x="6" y="62" width="96" height="36" fill="#160e27" />
-        <rect x="53" y="62" width="2" height="36" fill="#4e2a84" />
-        <g className="rush-room-stars" fill="#d8c4ff">
-          <rect x="14" y="68" width="2" height="2" />
-          <rect x="36" y="86" width="1" height="1" />
-          <rect x="68" y="70" width="1" height="1" />
-          <rect x="90" y="84" width="2" height="2" />
-          <rect x="26" y="76" width="1" height="1" />
+        <g transform="translate(-80 -72)">
+          <rect x="50" y="84" width="88" height="122" fill="#4e2a84" />
+          <rect x="54" y="88" width="80" height="114" fill="#160e27" />
+          <rect x="93" y="88" width="2" height="114" fill="#4e2a84" />
+          <rect x="54" y="144" width="80" height="2" fill="#4e2a84" />
+          <rect x="46" y="206" width="96" height="4" fill="#654095" />
+          <g className="rush-room-stars" fill="#d8c4ff">
+            <rect x="59" y="93" width="2" height="2" />
+            <rect x="86" y="130" width="1" height="1" />
+            <rect x="62" y="136" width="1" height="1" />
+            <rect x="100" y="96" width="1" height="1" />
+            <rect x="126" y="122" width="2" height="2" />
+            <rect x="60" y="190" width="1" height="1" />
+            <rect x="84" y="160" width="2" height="2" />
+            <rect x="128" y="196" width="1" height="1" />
+            <rect x="104" y="186" width="1" height="1" />
+          </g>
+          <g fill="#7ee08a">
+            <rect x="67" y="102" width="10" height="16" />
+            <rect x="64" y="105" width="16" height="10" />
+            <rect x="69" y="105" width="4" height="3" fill="#c8ff9e" />
+            <rect x="74" y="112" width="6" height="3" fill="#4fb860" />
+            <rect x="71" y="115" width="6" height="3" fill="#4fb860" />
+          </g>
+          <g fill="#ff8fab">
+            <rect x="112" y="108" width="8" height="8" />
+            <rect x="111" y="109" width="10" height="6" />
+            <rect x="116" y="111" width="2" height="2" fill="#c96b85" />
+          </g>
+          <g fill="#b695e3">
+            <rect x="106" y="164" width="10" height="14" />
+            <rect x="104" y="166" width="14" height="10" />
+            <rect x="108" y="166" width="3" height="3" fill="#d8c4ff" />
+            <rect x="98" y="170" width="26" height="2" fill="#ff8fab" />
+          </g>
+          <g fill="#d8c4ff">
+            <rect x="68" y="172" width="5" height="5" />
+            <rect x="69" y="173" width="2" height="2" fill="#9b84b8" />
+          </g>
         </g>
-        <rect x="76" y="74" width="8" height="8" fill="#654095" />
-        <rect x="72" y="77" width="16" height="2" fill="#d8c4ff" opacity=".6" />
-        <g transform="translate(200 82) scale(1.4) translate(-200 -82)">
+        <g className="rush-wb">
           <rect x="144" y="50" width="112" height="62" fill="#654095" />
           <rect x="147" y="53" width="106" height="56" fill="#b695e3" />
           <rect x="160" y="112" width="80" height="2" fill="#654095" />
           <rect x="214" y="110" width="8" height="2" fill="#4e2a84" />
           <rect x="226" y="110" width="8" height="2" fill="#7ee08a" />
-          <g fill="#211235" fontFamily="JetBrains Mono, monospace" textAnchor="middle">
-            <text x="200" y="70" fontSize="9" fontWeight="700">7:00 PM</text>
-            <text x="200" y="84" fontSize="8">TECH L211</text>
-            <text x="200" y="98" fontSize="7">BUSINESS CASUAL</text>
+          <g fill="#211235" fontFamily="JetBrains Mono, monospace" fontSize="5.4">
+            <g textAnchor="middle" fontWeight="700">
+              <text x="200" y="62">CONGRATS, YOU&apos;RE INVITED</text>
+              <text x="200" y="69">TO OUR NETWORKING NIGHT!</text>
+            </g>
+            <text x="153" y="82">LOCATION: TECH L211</text>
+            <text x="153" y="89">TIME: 7:00 PM</text>
+            <text x="153" y="96">DRESS CODE: BUSINESS CASUAL</text>
+            <text x="153" y="103">NO LAPTOP REQUIRED</text>
           </g>
-          <rect x="166" y="73" width="68" height="1" fill="#7ee08a" />
+          <rect x="153" y="73" width="94" height="1" fill="#7ee08a" />
         </g>
       </g>
+      <Lights />
+      <Clock />
+      <PlanetSign />
       <g transform="translate(80 120)">
         <rect x="356" y="80" width="28" height="50" fill="#211235" />
         <rect x="378" y="104" width="2" height="2" fill="#d8c4ff" />
