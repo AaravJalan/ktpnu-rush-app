@@ -79,7 +79,7 @@ export default function SocialGroupBackground() {
           <rect x="26" y="226" width="6" height="3" />
           <rect x="39" y="220" width="6" height="3" />
         </g>
-        <g className="max-md:hidden" transform="translate(140 252) scale(2.2)">
+        <g className="max-md:hidden" transform="translate(140 252) scale(1.6)">
           <PingPong />
         </g>
       </Half>
@@ -90,7 +90,7 @@ export default function SocialGroupBackground() {
         <rect className="rush-room-stars" x="233" y="219" width="4" height="4" fill="#7ee08a" />
         <rect x="238" y="222" width="3" height="2" fill="#d8c4ff" />
         <rect x="229" y="230" width="16" height="3" fill="#9b84b8" />
-        <g className="max-md:hidden" transform="translate(130 252) scale(2.2)">
+        <g className="max-md:hidden" transform="translate(130 252) scale(1.6)">
           <Couch />
         </g>
       </Half>

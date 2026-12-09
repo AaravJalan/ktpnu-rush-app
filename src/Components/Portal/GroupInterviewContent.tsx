@@ -96,7 +96,13 @@ export default function GroupInterviewContent(props: { userDBEntry: ProfileType 
   const selectGroup = useSelectTime("group_interviews", props.userDBEntry);
 
   return (
-    <div className="grid justify-items-center gap-8 px-4 pt-6 pb-8 md:grid-cols-2 md:px-8 md:pt-16">
+    <div className="px-4 pt-6 pb-8 md:px-8 md:pt-8">
+      <p className="mb-8 text-center font-mono text-sm text-[#d8c4ff] sm:text-base md:mb-8 lg:text-lg">
+        Congrats, we&apos;d like to invite you to our social night and group interview!
+        <br />
+        Please select a time for both events below.
+      </p>
+      <div className="grid justify-items-center gap-8 md:grid-cols-2">
       <div className="flex w-full flex-col items-center">
         <SlotScreen
           frame="rush-window text-[#d8c4ff] lg:text-base"
@@ -136,6 +142,7 @@ export default function GroupInterviewContent(props: { userDBEntry: ProfileType 
         <Vignette>
           <Couch />
         </Vignette>
+      </div>
       </div>
     </div>
   );
