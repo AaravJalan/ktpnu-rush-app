@@ -96,12 +96,16 @@ function Room() {
           <rect x="160" y="112" width="80" height="2" fill="#654095" />
           <rect x="214" y="110" width="8" height="2" fill="#4e2a84" />
           <rect x="226" y="110" width="8" height="2" fill="#7ee08a" />
-          <g fill="#211235" fontFamily="JetBrains Mono, monospace" textAnchor="middle">
-            <text x="200" y="70" fontSize="9" fontWeight="700">7:00 PM</text>
-            <text x="200" y="84" fontSize="8">TECH L211</text>
-            <text x="200" y="98" fontSize="7">BUSINESS CASUAL</text>
+          <g fill="#211235" fontFamily="JetBrains Mono, monospace" fontSize="5.4">
+            <g textAnchor="middle" fontWeight="700">
+              <text x="200" y="63">CONGRATS, YOU&apos;RE INVITED</text>
+              <text x="200" y="70">TO OUR NETWORKING NIGHT!</text>
+            </g>
+            <text x="153" y="86">LOCATION: TECH L211</text>
+            <text x="153" y="94">TIME: 7:00 PM</text>
+            <text x="153" y="102">DRESS CODE: BUSINESS CASUAL</text>
           </g>
-          <rect x="166" y="73" width="68" height="1" fill="#7ee08a" />
+          <rect x="153" y="75" width="94" height="1" fill="#7ee08a" />
         </g>
       </g>
       <g transform="translate(80 120)">
