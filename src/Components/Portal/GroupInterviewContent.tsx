@@ -96,8 +96,8 @@ export default function GroupInterviewContent(props: { userDBEntry: ProfileType 
   const selectGroup = useSelectTime("group_interviews", props.userDBEntry);
 
   return (
-    <div className="px-4 pt-8 pb-8 md:px-8 md:pt-14">
-      <p className="mb-8 text-center font-mono text-sm text-[#d8c4ff] sm:text-base md:mb-16 lg:text-lg">
+    <div className="px-4 pt-6 pb-8 md:px-8 md:pt-8">
+      <p className="mb-8 text-center font-mono text-sm text-[#d8c4ff] sm:text-base md:mb-8 lg:text-lg">
         Congrats, we&apos;d like to invite you to our social night and group interview!
         <br />
         Please select a time for both events below.
