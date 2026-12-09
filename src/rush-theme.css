@@ -826,3 +826,7 @@ textarea {
   border-bottom-color: #d8c4ff;
   border-left-color: #cab0f3;
 }
+
+.ktp-rush .rush-hull-space .rush-ascii-slot:not(:hover, :focus-visible) {
+  background: rgba(22, 14, 39, 0.55);
+}

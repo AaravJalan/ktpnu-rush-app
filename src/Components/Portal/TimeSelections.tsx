@@ -140,7 +140,7 @@ export default function TimeSelections(props: {
   userDBEntry: ProfileType;
   selectMethod: string;
   name: string;
-  layout?: "table" | "grid" | "banner";
+  layout?: "table" | "banner";
 }) {
   const layout = props.layout || "table";
   const selectTime = useSelectTime(props.selectMethod, props.userDBEntry);
@@ -162,30 +162,6 @@ export default function TimeSelections(props: {
           ))}
         </div>
       </ScrollArea>
-    );
-  }
-
-  if (layout === "grid") {
-    return (
-      <div className="mt-3 text-left">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {props.times.map((time) => (
-            <div
-              key={`${time.i}-${time.j}-${time.time}`}
-              className="flex items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-3"
-            >
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-slate-900">{time.time}</p>
-                {time.date && (
-                  <p className="text-xs font-medium text-slate-700">{time.date}</p>
-                )}
-                <p className="text-sm text-slate-600 truncate">{time.location}</p>
-              </div>
-              <Button onClick={() => selectTime(time)}>Select</Button>
-            </div>
-          ))}
-        </div>
-      </div>
     );
   }
 

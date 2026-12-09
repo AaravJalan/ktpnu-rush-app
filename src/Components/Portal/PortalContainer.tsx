@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import CoffeeChatContent from "@portal/CoffeeChatContent";
 import CoffeeChatBackground from "@portal/CoffeeChatBackground";
 import SocialGroupBackground from "@portal/SocialGroupBackground";
+import SpacewalkBackground from "@portal/SpacewalkBackground";
 import Congrats from "@portal/Congrats";
 import NetworkingNightBackground from "@portal/NetworkingNightBackground";
 import GroupInterviewContent from "@portal/GroupInterviewContent";
@@ -73,6 +74,8 @@ export default function PortalContainer(props: { user: any }) {
           <CoffeeChatBackground />
         ) : !dropped && userStage === 3 && activeNav === "rush" ? (
           <SocialGroupBackground />
+        ) : !dropped && userStage === 4 && activeNav === "rush" ? (
+          <SpacewalkBackground />
         ) : (
           <SpaceshipBackground variant="page" showShip={!dropped && userStage !== 5} />
         )}
@@ -87,7 +90,7 @@ export default function PortalContainer(props: { user: any }) {
           />
         )}
 
-        <div className={`rush-main relative z-10 py-6 bg-gray-100 ${userStage === 2 && activeNav === "rush" ? "pointer-events-none" : ""}`}>
+        <div className={`rush-main relative z-10 py-6 bg-gray-100 ${(userStage === 2 || userStage === 4) && activeNav === "rush" ? "pointer-events-none" : ""}`}>
           <header>
             <div className="hidden mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
               <h1 className="text-3xl font-bold leading-tight tracking-tight text-gray-900">
