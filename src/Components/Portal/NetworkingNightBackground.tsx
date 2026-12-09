@@ -149,39 +149,43 @@ function Room() {
       </g>
       <g transform="translate(80 72)">
         <g transform="translate(-80 -72)">
-          <rect x="20" y="104" width="134" height="82" fill="#4e2a84" />
-          <rect x="24" y="108" width="126" height="74" fill="#160e27" />
-          <rect x="65" y="108" width="2" height="74" fill="#4e2a84" />
-          <rect x="107" y="108" width="2" height="74" fill="#4e2a84" />
-          <rect x="16" y="186" width="142" height="4" fill="#654095" />
+          <rect x="50" y="84" width="88" height="122" fill="#4e2a84" />
+          <rect x="54" y="88" width="80" height="114" fill="#160e27" />
+          <rect x="93" y="88" width="2" height="114" fill="#4e2a84" />
+          <rect x="54" y="144" width="80" height="2" fill="#4e2a84" />
+          <rect x="46" y="206" width="96" height="4" fill="#654095" />
           <g className="rush-room-stars" fill="#d8c4ff">
-            <rect x="30" y="114" width="2" height="2" />
-            <rect x="57" y="170" width="1" height="1" />
-            <rect x="34" y="160" width="1" height="1" />
-            <rect x="74" y="118" width="1" height="1" />
-            <rect x="99" y="128" width="2" height="2" />
-            <rect x="78" y="172" width="1" height="1" />
-            <rect x="116" y="150" width="1" height="1" />
-            <rect x="140" y="170" width="2" height="2" />
-            <rect x="144" y="116" width="1" height="1" />
+            <rect x="59" y="93" width="2" height="2" />
+            <rect x="86" y="130" width="1" height="1" />
+            <rect x="62" y="136" width="1" height="1" />
+            <rect x="100" y="96" width="1" height="1" />
+            <rect x="126" y="122" width="2" height="2" />
+            <rect x="60" y="190" width="1" height="1" />
+            <rect x="84" y="160" width="2" height="2" />
+            <rect x="128" y="196" width="1" height="1" />
+            <rect x="104" y="186" width="1" height="1" />
           </g>
           <g fill="#7ee08a">
-            <rect x="42" y="124" width="10" height="16" />
-            <rect x="39" y="127" width="16" height="10" />
-            <rect x="44" y="127" width="4" height="3" fill="#c8ff9e" />
-            <rect x="49" y="134" width="6" height="3" fill="#4fb860" />
-            <rect x="46" y="137" width="6" height="3" fill="#4fb860" />
-          </g>
-          <g fill="#b695e3">
-            <rect x="83" y="144" width="10" height="14" />
-            <rect x="81" y="146" width="14" height="10" />
-            <rect x="85" y="146" width="3" height="3" fill="#d8c4ff" />
-            <rect x="75" y="150" width="26" height="2" fill="#ff8fab" />
+            <rect x="67" y="102" width="10" height="16" />
+            <rect x="64" y="105" width="16" height="10" />
+            <rect x="69" y="105" width="4" height="3" fill="#c8ff9e" />
+            <rect x="74" y="112" width="6" height="3" fill="#4fb860" />
+            <rect x="71" y="115" width="6" height="3" fill="#4fb860" />
           </g>
           <g fill="#ff8fab">
-            <rect x="126" y="124" width="8" height="8" />
-            <rect x="125" y="125" width="10" height="6" />
-            <rect x="130" y="127" width="2" height="2" fill="#c96b85" />
+            <rect x="112" y="108" width="8" height="8" />
+            <rect x="111" y="109" width="10" height="6" />
+            <rect x="116" y="111" width="2" height="2" fill="#c96b85" />
+          </g>
+          <g fill="#b695e3">
+            <rect x="106" y="164" width="10" height="14" />
+            <rect x="104" y="166" width="14" height="10" />
+            <rect x="108" y="166" width="3" height="3" fill="#d8c4ff" />
+            <rect x="98" y="170" width="26" height="2" fill="#ff8fab" />
+          </g>
+          <g fill="#d8c4ff">
+            <rect x="68" y="172" width="5" height="5" />
+            <rect x="69" y="173" width="2" height="2" fill="#9b84b8" />
           </g>
         </g>
         <g className="rush-wb">
