@@ -1,0 +1,252 @@
+import { useEffect, useReducer, useRef } from "react";
+
+type Guest = {
+  kind: "astronaut" | "alien";
+  x: number;
+  y: number;
+  dur: number;
+  face: 1 | -1;
+  walking: boolean;
+  say: string;
+};
+
+const SPOTS = [
+  [90, 162],
+  [170, 204],
+  [240, 156],
+  [320, 192],
+];
+const LINES = ["hi!", "...", "</>", "haha", "?!", "orz", "i love ktp!", "gm", "o7", "wow"];
+const SPEED = 22;
+
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
+const pick = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
+
+const initialGuests = (): Guest[] =>
+  Array.from({ length: 8 }, (_, i) => ({
+    kind: i % 2 ? "alien" : "astronaut",
+    x: 30 + i * 46,
+    y: rand(150, 215),
+    dur: 0,
+    face: i % 2 ? -1 : 1,
+    walking: false,
+    say: "",
+  }));
+
+function Astronaut() {
+  return (
+    <>
+      <rect x="-6" y="-13" width="2" height="7" fill="#9b84b8" />
+      <rect x="-5" y="-9" width="10" height="4" fill="#f6f1fc" />
+      <rect x="-4" y="-10" width="8" height="7" fill="#f6f1fc" />
+      <rect x="0" y="-8" width="2" height="2" fill="#654095" />
+      <rect x="-4" y="-18" width="8" height="8" fill="#f6f1fc" />
+      <rect x="-1" y="-16" width="5" height="4" fill="#4e2a84" />
+      <rect x="2" y="-16" width="1" height="1" fill="#d8c4ff" />
+      <rect className="rush-leg-l" x="-3" y="-3" width="2" height="3" fill="#d3c6e4" />
+      <rect className="rush-leg-r" x="1" y="-3" width="2" height="3" fill="#d3c6e4" />
+    </>
+  );
+}
+
+function Alien() {
+  return (
+    <>
+      <rect x="-3" y="-20" width="1" height="3" fill="#7ee08a" />
+      <rect x="2" y="-20" width="1" height="3" fill="#7ee08a" />
+      <rect x="-4" y="-22" width="2" height="2" fill="#c8ff9e" />
+      <rect x="2" y="-22" width="2" height="2" fill="#c8ff9e" />
+      <rect x="-4" y="-17" width="8" height="7" fill="#7ee08a" />
+      <rect x="-1" y="-15" width="2" height="2" fill="#160e27" />
+      <rect x="2" y="-15" width="2" height="2" fill="#160e27" />
+      <rect x="-4" y="-9" width="8" height="4" fill="#7ee08a" />
+      <rect x="-3" y="-10" width="6" height="7" fill="#654095" />
+      <rect x="-1" y="-10" width="2" height="1" fill="#d8c4ff" />
+      <rect className="rush-leg-l" x="-3" y="-3" width="2" height="3" fill="#4fb860" />
+      <rect className="rush-leg-r" x="1" y="-3" width="2" height="3" fill="#4fb860" />
+    </>
+  );
+}
+
+function Room() {
+  return (
+    <>
+      <rect width="400" height="130" fill="#30194d" />
+      <g fill="#352052">
+        <rect y="106" width="400" height="2" />
+        <rect y="86" width="400" height="1" />
+      </g>
+      <rect x="26" y="58" width="104" height="44" fill="#4e2a84" />
+      <rect x="30" y="62" width="96" height="36" fill="#160e27" />
+      <rect x="77" y="62" width="2" height="36" fill="#4e2a84" />
+      <g className="rush-room-stars" fill="#d8c4ff">
+        <rect x="38" y="68" width="2" height="2" />
+        <rect x="60" y="86" width="1" height="1" />
+        <rect x="92" y="70" width="1" height="1" />
+        <rect x="114" y="84" width="2" height="2" />
+        <rect x="50" y="76" width="1" height="1" />
+      </g>
+      <rect x="100" y="74" width="8" height="8" fill="#654095" />
+      <rect x="96" y="77" width="16" height="2" fill="#d8c4ff" opacity=".6" />
+      <rect x="144" y="50" width="112" height="62" fill="#654095" />
+      <rect x="147" y="53" width="106" height="56" fill="#b695e3" />
+      <rect x="160" y="112" width="80" height="2" fill="#654095" />
+      <rect x="214" y="110" width="8" height="2" fill="#4e2a84" />
+      <rect x="226" y="110" width="8" height="2" fill="#7ee08a" />
+      <g fill="#211235" fontFamily="JetBrains Mono, monospace" textAnchor="middle">
+        <text x="200" y="70" fontSize="9" fontWeight="700">7:00 PM</text>
+        <text x="200" y="84" fontSize="8">TECH L211</text>
+        <text x="200" y="98" fontSize="7">BUSINESS CASUAL</text>
+      </g>
+      <rect x="166" y="73" width="68" height="1" fill="#7ee08a" />
+      <rect x="352" y="80" width="28" height="50" fill="#211235" />
+      <rect x="374" y="104" width="2" height="2" fill="#d8c4ff" />
+      <rect x="276" y="114" width="48" height="4" fill="#9b84b8" />
+      <rect x="280" y="118" width="3" height="16" fill="#654095" />
+      <rect x="317" y="118" width="3" height="16" fill="#654095" />
+      <g fill="#f6f1fc">
+        <rect x="284" y="109" width="4" height="5" />
+        <rect x="292" y="109" width="4" height="5" />
+        <rect x="312" y="109" width="4" height="5" />
+      </g>
+      <rect x="300" y="110" width="9" height="4" fill="#d8c4ff" />
+      <rect y="130" width="400" height="3" fill="#4e2a84" />
+      <rect y="133" width="400" height="92" fill="#211235" />
+      <g fill="#30194d">
+        <rect y="150" width="400" height="1" />
+        <rect y="172" width="400" height="1" />
+        <rect y="198" width="400" height="1" />
+      </g>
+    </>
+  );
+}
+
+export default function NetworkingNightBackground() {
+  const guests = useRef(initialGuests());
+  const [, render] = useReducer((n: number) => n + 1, 0);
+  const svg = useRef<SVGSVGElement>(null);
+  const held = useRef<number | null>(null);
+
+  const toSvg = (e: React.PointerEvent) =>
+    new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.current!.getScreenCTM()!.inverse());
+
+  const drag = (e: React.PointerEvent, i: number) => {
+    if (held.current !== i) return;
+    const p = toSvg(e);
+    Object.assign(guests.current[i], { x: p.x, y: p.y + 10, dur: 0 });
+    render();
+  };
+
+  const drop = (i: number) => {
+    const g = guests.current[i];
+    const y = Math.min(Math.max(g.y, 150), 215);
+    Object.assign(g, { x: Math.min(Math.max(g.x, 10), 390), y, dur: Math.max(y - g.y, 0) / 150 });
+    held.current = null;
+    render();
+  };
+
+  useEffect(() => {
+    const timers: number[] = [];
+    const later = (s: number, fn: () => void) => timers.push(window.setTimeout(fn, s * 1000));
+    const busy = new Set<number>();
+    const usedSpots = new Set<number>();
+
+    const move = (i: number, x: number, y: number) => {
+      const g = guests.current[i];
+      g.dur = Math.hypot(x - g.x, y - g.y) / SPEED;
+      g.face = x < g.x ? -1 : 1;
+      Object.assign(g, { x, y, walking: true, say: "" });
+      later(g.dur, () => {
+        g.walking = false;
+        render();
+      });
+      return g.dur;
+    };
+
+    const meet = (a: number, b: number, s: number) => {
+      busy.add(a).add(b);
+      usedSpots.add(s);
+      const [sx, sy] = SPOTS[s];
+      const t = Math.max(move(a, sx - 8, sy), move(b, sx + 8, sy));
+      later(t, () => {
+        Object.assign(guests.current[a], { face: 1, say: pick(LINES) });
+        Object.assign(guests.current[b], { face: -1, say: pick(LINES) });
+        render();
+      });
+      later(t + rand(4, 7), () => {
+        guests.current[a].say = guests.current[b].say = "";
+        busy.delete(a);
+        busy.delete(b);
+        usedSpots.delete(s);
+        render();
+      });
+    };
+
+    const wander = (i: number) => {
+      busy.add(i);
+      later(move(i, rand(20, 380), rand(150, 215)) + rand(0.5, 2), () => busy.delete(i));
+    };
+
+    const tick = () => {
+      const free = guests.current.map((_, i) => i).filter((i) => !busy.has(i) && i !== held.current).sort(() => Math.random() - 0.5);
+      const spot = SPOTS.findIndex((_, s) => !usedSpots.has(s));
+      if (free.length >= 2 && spot >= 0 && Math.random() < 0.7) meet(free[0], free[1], spot);
+      else if (free.length) wander(free[0]);
+      render();
+    };
+
+    tick();
+    const id = window.setInterval(tick, 1200);
+    return () => {
+      window.clearInterval(id);
+      timers.forEach(window.clearTimeout);
+    };
+  }, []);
+
+  return (
+    <div className="fixed inset-0 z-0 pointer-events-none bg-[#211235]">
+      <svg ref={svg} viewBox="0 0 400 225" className="block h-full w-full" preserveAspectRatio="xMidYMax slice" shapeRendering="crispEdges" aria-hidden="true">
+        <Room />
+        {guests.current.map((g, i) => (
+          <g
+            key={i}
+            className={`rush-guest${g.walking || held.current === i ? " rush-guest--walking" : ""}`}
+            style={{
+              transform: `translate(${g.x}px, ${g.y}px)`,
+              transition: `transform ${g.dur}s linear`,
+              pointerEvents: "auto",
+              touchAction: "none",
+              cursor: held.current === i ? "grabbing" : "grab",
+            }}
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              held.current = i;
+              guests.current[i].say = "";
+              drag(e, i);
+            }}
+            onPointerMove={(e) => drag(e, i)}
+            onPointerUp={() => drop(i)}
+            onPointerCancel={() => drop(i)}
+          >
+            <rect x="-5" y="0" width="10" height="1" fill="#000" opacity=".35" />
+            <g className="rush-guest-body">
+              <g transform={g.face === -1 ? "scale(-1 1)" : undefined}>
+                {g.kind === "astronaut" ? <Astronaut /> : <Alien />}
+              </g>
+            </g>
+            {g.say && held.current !== i && (
+              <g className="rush-bubble" style={{ animationDelay: g.face === 1 ? "0s" : "-1.3s" }}>
+                <rect x={-(g.say.length * 2.2 + 3)} y="-34" width={g.say.length * 4.4 + 6} height="9" fill="#f6f1fc" />
+                <rect x={g.face === 1 ? 0 : -2} y="-25" width="2" height="2" fill="#f6f1fc" />
+                <text y="-27.5" textAnchor="middle" fill="#211235" fontFamily="JetBrains Mono, monospace" fontSize="6">
+                  {g.say}
+                </text>
+              </g>
+            )}
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}
+

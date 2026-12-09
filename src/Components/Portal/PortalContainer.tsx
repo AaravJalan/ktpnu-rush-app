@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import CoffeeChatContent from "@portal/CoffeeChatContent";
 import Congrats from "@portal/Congrats";
-import NetworkingNightContent from "@portal/NetworkingNightContent";
+import NetworkingNightBackground from "@portal/NetworkingNightBackground";
 import GroupInterviewContent from "@portal/GroupInterviewContent";
 import IndivInterviewContent from "@portal/IndivInterviewContent";
 import Application from "@portal/Application";
@@ -64,8 +64,12 @@ export default function PortalContainer(props: { user: any }) {
   }, [props.user, database, role]);
   return (
     <>
-      <div className="ktp-rush min-h-full relative">
-        <SpaceshipBackground variant="page" showShip={!dropped && userStage !== 5} />
+      <div className="ktp-rush relative flex-1">
+        {!dropped && userStage === 1 && activeNav === "rush" ? (
+          <NetworkingNightBackground />
+        ) : (
+          <SpaceshipBackground variant="page" showShip={!dropped && userStage !== 5} />
+        )}
         {userStage !== 5 && userStage !== -1 && !dropped && (
           <PortalNav
             tabs={nav}
@@ -96,7 +100,6 @@ export default function PortalContainer(props: { user: any }) {
                 {userStage > 0 && userStage !== 5 && <Steps stage={userStage} />}
               </div>
               {userStage === 0 && <Application user={props.user} userEntry={userDBEntry} readonly={false}/>}
-              {userStage === 1 && <NetworkingNightContent />}
               {userStage === 2 && <CoffeeChatContent userDBEntry={userDBEntry}/>}
               {userStage === 3 && <GroupInterviewContent userDBEntry={userDBEntry}/>}
               {userStage === 4 && <IndivInterviewContent userDBEntry={userDBEntry} />}

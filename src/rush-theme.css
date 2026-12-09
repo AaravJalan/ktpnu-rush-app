@@ -40,6 +40,12 @@ body,
   background: var(--rush-plum);
 }
 
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
 html,
 button,
 input,
@@ -488,7 +494,40 @@ textarea {
   from { transform: translate(0px, 0px); }
   to { transform: translate(6px, -5px); }
 }
+.ktp-rush .rush-guest--walking .rush-guest-body {
+  animation: rush-guest-bob 0.36s steps(2, end) infinite;
+}
+.ktp-rush .rush-guest--walking .rush-leg-l {
+  animation: rush-guest-bob 0.36s steps(2, end) infinite;
+}
+.ktp-rush .rush-guest--walking .rush-leg-r {
+  animation: rush-guest-bob 0.36s steps(2, end) -0.18s infinite;
+}
+.ktp-rush .rush-bubble {
+  animation: rush-bubble 2.6s steps(1, end) infinite;
+}
+.ktp-rush .rush-room-stars {
+  animation: rush-flame 2.4s steps(2, end) infinite;
+}
+@keyframes rush-guest-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1px); }
+}
+@keyframes rush-bubble {
+  0% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
+  .ktp-rush .rush-guest {
+    transition: none !important;
+  }
+  .ktp-rush .rush-guest-body,
+  .ktp-rush .rush-leg-l,
+  .ktp-rush .rush-leg-r,
+  .ktp-rush .rush-bubble,
+  .ktp-rush .rush-room-stars {
+    animation: none !important;
+  }
   .ktp-rush .rush-starfield span,
   .ktp-rush .rush-ship,
   .ktp-rush .rush-ship-flame,
@@ -605,27 +644,15 @@ textarea {
   background-color: transparent !important;
 }
 
-/* Progress steps: current pops, upcoming recedes */
-.ktp-rush .rush-step--current h3 {
-  color: #4e2a84 !important;
+.ktp-rush .rush-seg {
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%);
+  margin-left: -9px;
+  padding-left: 22px;
 }
-.ktp-rush .rush-step--upcoming {
-  filter: saturate(0.7);
-}
-.ktp-rush .rush-step--upcoming:hover {
-  opacity: 0.55;
-}
-.ktp-rush .rush-step--upcoming h3 {
-  color: #8a7a9e !important;
-}
-.ktp-rush .rush-step--upcoming p,
-.ktp-rush .rush-step--upcoming svg {
-  color: #a18aba !important;
-}
-.ktp-rush .rush-step--upcoming .rush-bubble-badge--upcoming,
-.ktp-rush .rush-step--upcoming span {
-  color: #9b84b8 !important;
-  border-color: #c4b4d8 !important;
+.ktp-rush .rush-seg:first-child {
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%);
+  margin-left: 0;
+  padding-left: 14px;
 }
 
 /* Stage shells: keep original layouts, swap blue→plum */
