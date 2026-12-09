@@ -533,8 +533,7 @@ textarea {
   .ktp-rush .rush-steam,
   .ktp-rush .rush-planet,
   .ktp-rush .rush-pong,
-  .ktp-rush .rush-bulb,
-  .ktp-rush .rush-neon {
+  .ktp-rush .rush-bulb {
     animation: none !important;
   }
   .ktp-rush .rush-starfield span,
@@ -847,11 +846,4 @@ textarea {
 @keyframes rush-bulb {
   0%, 100% { opacity: 1; }
   66% { opacity: 0.35; }
-}
-.ktp-rush .rush-neon {
-  animation: rush-neon 5s steps(1, end) infinite;
-}
-@keyframes rush-neon {
-  0%, 90%, 94%, 100% { opacity: 1; }
-  92%, 96% { opacity: 0.4; }
 }

@@ -103,13 +103,26 @@ function Lights() {
   );
 }
 
-function Neon() {
+function PlanetSign() {
   return (
-    <g className="rush-neon" fill="none" stroke="#ff8fab" style={{ filter: "drop-shadow(0 0 3px #ff8fab)" }}>
-      <rect x="474" y="128" width="50" height="24" />
-      <text x="499" y="145" fill="#ff8fab" stroke="none" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="13" fontWeight="700">
-        KTP
-      </text>
+    <g>
+      <rect x="472" y="118" width="54" height="40" fill="#654095" />
+      <rect x="475" y="121" width="48" height="34" fill="#160e27" />
+      <g fill="#d8c4ff">
+        <rect x="479" y="125" width="1" height="1" />
+        <rect x="517" y="128" width="1" height="1" />
+        <rect x="485" y="149" width="1" height="1" />
+        <rect x="514" y="146" width="2" height="2" />
+      </g>
+      <g className="rush-planet">
+        <rect x="493" y="130" width="12" height="16" fill="#b695e3" />
+        <rect x="491" y="132" width="16" height="12" fill="#b695e3" />
+        <rect x="495" y="132" width="4" height="3" fill="#d8c4ff" />
+        <rect x="501" y="139" width="6" height="5" fill="#9b84b8" />
+        <rect x="483" y="138" width="32" height="2" fill="#7ee08a" />
+        <rect x="481" y="137" width="3" height="2" fill="#7ee08a" />
+        <rect x="514" y="139" width="3" height="2" fill="#7ee08a" />
+      </g>
     </g>
   );
 }
@@ -170,7 +183,7 @@ function Room() {
       </g>
       <Lights />
       <Clock />
-      <Neon />
+      <PlanetSign />
       <g transform="translate(80 120)">
         <rect x="356" y="80" width="28" height="50" fill="#211235" />
         <rect x="378" y="104" width="2" height="2" fill="#d8c4ff" />
