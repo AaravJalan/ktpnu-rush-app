@@ -24,7 +24,7 @@ export default function SpacewalkBackground() {
       {PLANETS.map((planet, i) => (
         <pre
           key={planet.color}
-          className="rush-planet absolute text-sm"
+          className="rush-planet absolute text-sm max-lg:hidden"
           style={{ left: SPOTS[i][0], top: SPOTS[i][1], color: planet.color, animationDelay: `${-i * 1.3}s` }}
         >
           {planet.art}
