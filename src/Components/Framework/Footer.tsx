@@ -1,22 +1,7 @@
 
-const navigation: { name: string; href: string; icon: any }[] = [
-  {
-    name: "Email",
-    href: "mailto:ktpnorthwestern@gmail.com",
-    icon: (props: any) => (
-      <svg
-        fill="currentColor"
-        viewBox="0 0 24 24"
-        {...props}
-        onClick={() => {
-          window.location.href = "mailto:ktpnorthwestern@gmail.com";
-        }}
-      >
-        <path d="M1.5 8.67v8.58a3 3 0 003 3h15a3 3 0 003-3V8.67l-8.928 5.493a3 3 0 01-3.144 0L1.5 8.67z" />
-        <path d="M22.5 6.908V6.75a3 3 0 00-3-3h-15a3 3 0 00-3 3v.158l9.714 5.978a1.5 1.5 0 001.572 0L22.5 6.908z" />
-      </svg>
-    ),
-  },
+import { useRushConfig } from "@framework/RushConfigContext";
+
+const socialLinks: { name: string; href: string; icon: any }[] = [
   {
     name: "Instagram",
     href: "https://www.instagram.com/ktpnorthwestern/",
@@ -61,6 +46,27 @@ const navigation: { name: string; href: string; icon: any }[] = [
   },
 ];
 export default function Footer() {
+  const { contactEmail = "ktpnorthwestern@gmail.com" } = useRushConfig();
+  const navigation = [
+    {
+      name: "Email",
+      href: `mailto:${contactEmail}`,
+      icon: (props: any) => (
+        <svg
+          fill="currentColor"
+          viewBox="0 0 24 24"
+          {...props}
+          onClick={() => {
+            window.location.href = `mailto:${contactEmail}`;
+          }}
+        >
+          <path d="M1.5 8.67v8.58a3 3 0 003 3h15a3 3 0 003-3V8.67l-8.928 5.493a3 3 0 01-3.144 0L1.5 8.67z" />
+          <path d="M22.5 6.908V6.75a3 3 0 00-3-3h-15a3 3 0 00-3 3v.158l9.714 5.978a1.5 1.5 0 001.572 0L22.5 6.908z" />
+        </svg>
+      ),
+    },
+    ...socialLinks,
+  ];
   return (
     <footer className="ktp-rush rush-footer mt-auto w-screen">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 text-sm text-[#e9e4ef] sm:px-6 lg:px-8 lg:py-6 lg:text-base">

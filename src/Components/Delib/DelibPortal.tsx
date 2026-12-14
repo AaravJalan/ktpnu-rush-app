@@ -24,14 +24,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/Components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/Components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/Components/ui/toggle-group";
 import { ApplicantRow, RoundSelect, SearchInput, formatGrade, ratingBadgeClass } from "@delib/Sidebar";
 import PortalNav from "@framework/PortalNav";
@@ -54,7 +46,7 @@ import {
 
 export default function DelibPortal(props: { user: any }) {
   const { auth, database, functions } = useContext(FirebaseContext);
-  const { vpTechContact } = useRushConfig();
+  const { techEmail = "ktpnorthwesterntech@gmail.com" } = useRushConfig();
   const navigate = useNavigate();
   //@ts-ignore
   const [userGroups, setUserGroups]: [any, any] = useState([{}, {}, {}]); //Under Consideration, flagged for review, dropped
@@ -152,7 +144,7 @@ export default function DelibPortal(props: { user: any }) {
           Swal.fire({
             icon: "error",
             title: "You do not have permission to view this page",
-            text: `Contact ${vpTechContact} if you believe this is in error`,
+            text: `Contact ${techEmail} if you believe this is in error`,
           });
         }
       }
@@ -591,11 +583,32 @@ export default function DelibPortal(props: { user: any }) {
     );
     moveGroups(uid, allUsers[uid], to);
   };
-  const filters = [
-    ["All Applicants", Object.keys(roundGroups[0]).length + Object.keys(roundGroups[1]).length + Object.keys(roundGroups[2]).length],
-    ["Consideration", Object.keys(roundGroups[0]).length],
-    ["Flagged for Review", Object.keys(roundGroups[1]).length],
-    ["Dropped", Object.keys(roundGroups[2]).length],
+  const considerationCount = Object.keys(roundGroups[0]).length;
+  const flaggedCount = Object.keys(roundGroups[1]).length;
+  const droppedCount = Object.keys(roundGroups[2]).length;
+  const totalCount = considerationCount + flaggedCount + droppedCount;
+  const statusFilters = [
+    {
+      nav: "Consideration",
+      label: "Consideration",
+      count: considerationCount,
+      activeClass: "border-green-600 bg-green-100 text-green-950 ring-2 ring-green-600/30",
+      idleClass: "border-green-300 bg-green-100 text-green-950 hover:border-green-400",
+    },
+    {
+      nav: "Flagged for Review",
+      label: "Flagged",
+      count: flaggedCount,
+      activeClass: "border-amber-600 bg-amber-100 text-amber-950 ring-2 ring-amber-600/30",
+      idleClass: "border-amber-300 bg-amber-100 text-amber-950 hover:border-amber-400",
+    },
+    {
+      nav: "Dropped",
+      label: "Dropped",
+      count: droppedCount,
+      activeClass: "border-rose-600 bg-rose-100 text-rose-950 ring-2 ring-rose-600/30",
+      idleClass: "border-rose-300 bg-rose-100 text-rose-950 hover:border-rose-400",
+    },
   ];
 
   return (
@@ -624,34 +637,35 @@ export default function DelibPortal(props: { user: any }) {
                 published={publishedRounds}
                 onChange={setActiveRoundId}
               />
-              <Select value={currNav} onValueChange={setCurrNav}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent position="popper">
-                  <SelectGroup>
-                    {filters.map(([name, count]) => (
-                      <SelectItem key={name} value={String(name)}>
-                        {name} ({count})
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
+              <button
+                type="button"
+                onClick={() => setCurrNav("All Applicants")}
+                className={cn(
+                  "flex h-8 w-full items-center justify-between rounded-lg border px-3 text-sm font-medium transition-colors",
+                  currNav === "All Applicants"
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-input bg-background text-foreground hover:bg-muted"
+                )}
+              >
+                <span className="truncate">All Applicants</span>
+                <span className="ml-1 font-bold tabular-nums">{totalCount}</span>
+              </button>
             </div>
             <div className="grid grid-cols-3 gap-2 text-xs font-medium">
-              <div className="flex items-center justify-between rounded-md border border-green-300 bg-green-100 px-2.5 py-2 text-green-950">
-                <span className="truncate">Consideration</span>
-                <span className="ml-1 font-bold tabular-nums">{Object.keys(roundGroups[0]).length}</span>
-              </div>
-              <div className="flex items-center justify-between rounded-md border border-amber-300 bg-amber-100 px-2.5 py-2 text-amber-950">
-                <span>Flagged</span>
-                <span className="font-bold tabular-nums">{Object.keys(roundGroups[1]).length}</span>
-              </div>
-              <div className="flex items-center justify-between rounded-md border border-rose-300 bg-rose-100 px-2.5 py-2 text-rose-950">
-                <span>Dropped</span>
-                <span className="font-bold tabular-nums">{Object.keys(roundGroups[2]).length}</span>
-              </div>
+              {statusFilters.map((f) => (
+                <button
+                  key={f.nav}
+                  type="button"
+                  onClick={() => setCurrNav(f.nav)}
+                  className={cn(
+                    "flex items-center justify-between rounded-md border px-2.5 py-2 transition-all",
+                    currNav === f.nav ? f.activeClass : f.idleClass
+                  )}
+                >
+                  <span className="truncate">{f.label}</span>
+                  <span className="ml-1 font-bold tabular-nums">{f.count}</span>
+                </button>
+              ))}
             </div>
             <ToggleGroup
               type="single"
