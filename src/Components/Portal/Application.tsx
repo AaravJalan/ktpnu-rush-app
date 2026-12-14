@@ -78,7 +78,7 @@ export default function Application(props: {
 
   const database = useContext(FirebaseContext).database;
   const storage = useContext(FirebaseContext).storage;
-  const { applicationDeadline, cycleName } = useRushConfig();
+  const { applicationDeadline, cycleName, contactEmail = "ktpnorthwestern@gmail.com" } = useRushConfig();
 
   const [showFailureNotif, setFailureNotif] = useState(false);
   const [resumeAdded, setResumeAdded] = useState(false);
@@ -340,7 +340,7 @@ export default function Application(props: {
             Swal.fire({
               icon: "error",
               title: "Error submitting application",
-              text: "Please email ktpnorthwestern@gmail.com if this issue persists.",
+              text: `Please email ${contactEmail} if this issue persists.`,
             }).then(() => {
               window.location.reload();
             });
@@ -389,7 +389,7 @@ export default function Application(props: {
       Swal.fire({
         icon: "error",
         title: "Error saving responses",
-        text: "Please try again. If this continues, email ktpnorthwestern@gmail.com.",
+        text: `Please try again. If this continues, email ${contactEmail}.`,
       });
     }
   }
@@ -409,7 +409,7 @@ export default function Application(props: {
                       We are Northwestern's premiere pre-professional technical fraternity and offer the best opportunities for students pursuing tech careers. We look forward to getting to know you and potentially welcoming you to our organization.
                     </p>
                     <p className="mt-4 text-sm font-medium text-blue-700">
-                      Complete the application below to proceed through our rush process. Contact ktpnorthwestern@gmail.com with any questions.
+                      Complete the application below to proceed through our rush process. Contact {contactEmail} with any questions.
                     </p>
                     <p className="mt-3 text-xs text-gray-600"><span className="text-red-600 font-semibold">*</span> indicates required fields</p>
                   </div>

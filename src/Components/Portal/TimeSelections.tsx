@@ -1,4 +1,5 @@
 import { FirebaseContext } from "@framework/FirebaseContext";
+import { useRushConfig } from "@framework/RushConfigContext";
 import { httpsCallable } from "firebase/functions";
 import { get, ref } from "firebase/database";
 import { useContext, useEffect, useState } from "react";
@@ -57,6 +58,7 @@ export function BookingCard(props: { booking: Booking; date: string }) {
 
 export function useSelectTime(selectMethod: string, userDBEntry: ProfileType) {
   const { functions } = useContext(FirebaseContext);
+  const { contactEmail = "ktpnorthwestern@gmail.com" } = useRushConfig();
 
   function handleReservationResult(res: any) {
     if (res.data) {
@@ -75,7 +77,7 @@ export function useSelectTime(selectMethod: string, userDBEntry: ProfileType) {
   function handleReservationError(err: any) {
     const errorMessage =
       err?.message ||
-      "We could not reserve your timeslot. Please try again. If this continues, contact ktpnorthwestern@gmail.com.";
+      `We could not reserve your timeslot. Please try again. If this continues, contact ${contactEmail}.`;
     Swal.fire({
       icon: "error",
       title: "Unable to reserve timeslot",

@@ -6,7 +6,6 @@ import { httpsCallable } from "firebase/functions";
 import { FirebaseContext } from "@framework/FirebaseContext";
 import { formatDate, useRushConfig } from "@framework/RushConfigContext";
 
-const TIPS = ["Business casual", "Need to reschedule? Email ktpnorthwesterntech@gmail.com"];
 const RINGED = [
   String.raw`     .-"""-.     `,
   String.raw`  ,-/:: .   \-,  `,
@@ -36,6 +35,7 @@ export const PLANETS = [
 
 function useSlots(type: "social" | "group", booking?: Booking | null) {
   const { functions } = useContext(FirebaseContext);
+  const { techEmail = "ktpnorthwesterntech@gmail.com" } = useRushConfig();
   const [times, setTimes] = useState<Slot[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -47,7 +47,7 @@ function useSlots(type: "social" | "group", booking?: Booking | null) {
   }, [functions, type, booking]);
 
   const status = failed
-    ? "Couldn't load slots. Refresh or email ktpnorthwesterntech@gmail.com"
+    ? `Couldn't load slots. Refresh or email ${techEmail}`
     : !times
       ? "Loading slots..."
       : times.length === 0
@@ -89,7 +89,8 @@ function Checklist(props: { times: Slot[]; onSelect: (t: Slot) => void }) {
 }
 
 export default function GroupInterviewContent(props: { userDBEntry: ProfileType }) {
-  const { dates, rooms } = useRushConfig();
+  const { dates, rooms, techEmail = "ktpnorthwesterntech@gmail.com" } = useRushConfig();
+  const tips = ["Business casual", `Need to reschedule? Email ${techEmail}`];
   const socialBooking = useBooking("social_nights");
   const groupBooking = useBooking("group_interviews");
   const social = useSlots("social", socialBooking);
@@ -117,7 +118,7 @@ export default function GroupInterviewContent(props: { userDBEntry: ProfileType 
           blurb="Hang out and get to know the chapter!"
           details={`${formatDate(dates.socialNight, true)} - ${rooms?.socialNight || "Tech F281"} - Business Casual`}
           selected={socialBooking && <BookingCard booking={socialBooking} date={formatDate(dates.socialNight, true)} />}
-          tips={["No laptop required", ...TIPS]}
+          tips={["No laptop required", ...tips]}
           status={social.status}
         >
           <Planets times={social.times} onSelect={selectSocial} />
@@ -140,7 +141,7 @@ export default function GroupInterviewContent(props: { userDBEntry: ProfileType 
           }
           details={`${formatDate(dates.groupInterviews, true)} - ${rooms?.groupInterviews || "Tech M345"} - Business Casual`}
           selected={groupBooking && <BookingCard booking={groupBooking} date={formatDate(dates.groupInterviews, true)} />}
-          tips={["Bring a charged laptop", ...TIPS]}
+          tips={["Bring a charged laptop", ...tips]}
           status={group.status}
         >
           <Checklist times={group.times} onSelect={selectGroup} />

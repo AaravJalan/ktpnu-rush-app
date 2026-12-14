@@ -15,7 +15,7 @@ export default function CoffeeChatContent(props: { userDBEntry: ProfileType }) {
   const [times, setTimes] = useState<Slot[]>([]);
   const [isLoadingTimes, setIsLoadingTimes] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
-  const { dates } = useRushConfig();
+  const { dates, techEmail = "ktpnorthwesterntech@gmail.com", contactEmail = "ktpnorthwestern@gmail.com" } = useRushConfig();
   const booking = useBooking("coffee_chats");
 
   useEffect(() => {
@@ -35,7 +35,7 @@ export default function CoffeeChatContent(props: { userDBEntry: ProfileType }) {
   const status = isLoadingTimes
     ? "Loading slots..."
     : loadFailed
-      ? "Couldn't load slots. Refresh or email ktpnorthwesterntech@gmail.com"
+      ? `Couldn't load slots. Refresh or email ${techEmail}`
       : times.length === 0
         ? "No slots open. Check back soon"
         : null;
@@ -74,8 +74,8 @@ export default function CoffeeChatContent(props: { userDBEntry: ProfileType }) {
           <div className="my-2 h-px w-full bg-[#654095]" />
           <p>
             Please reach out to{" "}
-            <a href="mailto:ktpnorthwestern@gmail.com" className="underline decoration-[#654095] underline-offset-2 hover:text-[#7ee08a]">
-              ktpnorthwestern@gmail.com
+            <a href={`mailto:${contactEmail}`} className="underline decoration-[#654095] underline-offset-2 hover:text-[#7ee08a]">
+              {contactEmail}
             </a>
             !
           </p>

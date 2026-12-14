@@ -1,7 +1,8 @@
 declare type RushConfig = {
   cycleName: string;
   applicationDeadline: string;
-  vpTechContact: string;
+  techEmail?: string;
+  contactEmail?: string;
   dates: {
     networkingNight: string;
     coffeeChats: string;

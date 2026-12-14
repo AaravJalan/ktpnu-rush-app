@@ -6,7 +6,7 @@ const HOME = { x: 0, y: -11, tilt: 0, dur: 0.35 };
 const CUPS = [-9, 9];
 
 function Room() {
-  const { dates } = useRushConfig();
+  const { dates, contactEmail = "ktpnorthwestern@gmail.com" } = useRushConfig();
   return (
     <>
       <rect width="560" height="250" fill="#30194d" />
@@ -48,7 +48,7 @@ function Room() {
         </text>
         <rect x="459" y="89" width="76" height="1" fill="#654095" />
         <text x="497" y="101">Please reach out to</text>
-        <text x="497" y="110">ktpnorthwestern@gmail.com!</text>
+        <text x="497" y="110">{contactEmail}!</text>
       </g>
       <rect x="456" y="140" width="64" height="56" fill="#4e2a84" />
       <rect x="460" y="144" width="56" height="48" fill="#160e27" />
