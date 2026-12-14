@@ -15,16 +15,18 @@ function Room() {
         <rect y="206" width="560" height="1" />
       </g>
       <g transform="translate(36 120)">
-        <rect x="11" y="14" width="98" height="62" fill="#4e2a84" />
-        <rect x="14" y="17" width="92" height="56" fill="#160e27" />
-        <g fill="#d8c4ff" fontFamily="JetBrains Mono, monospace" fontSize="5.5" textAnchor="middle">
-          <text x="60" y="30" fontWeight="700" fill="#7ee08a">
+        <rect x="11" y="-32" width="98" height="60" fill="#4e2a84" />
+        <rect x="14" y="-29" width="92" height="54" fill="#160e27" />
+        <g fill="#d8c4ff" fontFamily="JetBrains Mono, monospace">
+          <text x="60" y="-16" fontSize="5.5" fontWeight="700" fill="#7ee08a" textAnchor="middle">
             ALL TIMES ON {formatDate(dates.coffeeChats).toUpperCase()}
           </text>
-          <rect x="22" y="35" width="76" height="1" fill="#654095" />
-          <text x="60" y="46">If you have questions,</text>
-          <text x="60" y="54">please reach out to</text>
-          <text x="60" y="62">ktpnorthwestern@gmail.com!</text>
+          <rect x="22" y="-11" width="76" height="1" fill="#654095" />
+          <g fontSize="4.6" textAnchor="start">
+            <text x="18" y="0">→ Dress Code: Business Casual</text>
+            <text x="18" y="9">→ No laptop required</text>
+            <text x="18" y="18">→ Chat with 1-2 brothers</text>
+          </g>
         </g>
         <rect x="20" y="104" width="90" height="26" fill="#4e2a84" />
         <rect x="20" y="102" width="90" height="3" fill="#9b84b8" />
@@ -37,6 +39,16 @@ function Room() {
           <rect x="72" y="97" width="4" height="5" />
           <rect x="80" y="97" width="4" height="5" />
         </g>
+      </g>
+      <rect x="448" y="68" width="98" height="54" fill="#4e2a84" />
+      <rect x="451" y="71" width="92" height="48" fill="#160e27" />
+      <g fill="#d8c4ff" fontFamily="JetBrains Mono, monospace" fontSize="5.5" textAnchor="middle">
+        <text x="497" y="84" fontWeight="700" fill="#7ee08a">
+          HAVE ANY QUESTIONS?
+        </text>
+        <rect x="459" y="89" width="76" height="1" fill="#654095" />
+        <text x="497" y="101">Please reach out to</text>
+        <text x="497" y="110">ktpnorthwestern@gmail.com!</text>
       </g>
       <rect x="456" y="140" width="64" height="56" fill="#4e2a84" />
       <rect x="460" y="144" width="56" height="48" fill="#160e27" />

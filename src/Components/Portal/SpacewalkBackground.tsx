@@ -76,7 +76,7 @@ function Floater() {
 
 export default function SpacewalkBackground() {
   return (
-    <div className="rush-starfield overflow-hidden bg-black" aria-hidden="true">
+    <div className="rush-starfield overflow-hidden bg-[#1b1132]" aria-hidden="true">
       {Array.from({ length: 90 }, (_, i) => (
         <span
           key={i}

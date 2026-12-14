@@ -7,9 +7,11 @@ import { FirebaseContext } from "@framework/FirebaseContext";
 import { formatDate, useRushConfig } from "@framework/RushConfigContext";
 
 const CONFIRMED = [
-  "arrive five minutes early",
-  "bring a copy of your resume",
-  "need to reschedule? email ktpnorthwestern@gmail.com",
+  "60 min · Business Casual",
+  "Bring a copy of your resume",
+  "Bring a copy of your resume",
+  "Arrive 5 minutes early",
+  "Need to reschedule? Email ktpnorthwestern@gmail.com",
 ];
 
 export default function IndivInterviewContent(props: { userDBEntry: ProfileType }) {
@@ -35,15 +37,15 @@ export default function IndivInterviewContent(props: { userDBEntry: ProfileType 
   }, [functions, booking]);
 
   const status = isLoadingTimes
-    ? "loading slots..."
+    ? "Loading slots..."
     : loadFailed
-      ? "couldn't load slots. refresh or email ktpnorthwestern@gmail.com"
+      ? "Couldn't load slots. Refresh or email ktpnorthwesterntech@gmail.com"
       : times.length === 0
-        ? "no slots open. check back soon"
+        ? "No slots open. Check back soon"
         : null;
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col px-4 pt-6 pb-8 sm:px-0">
+    <div className="mx-auto flex max-w-xl flex-col gap-3 px-4 pt-6 pb-8 sm:px-0">
       <svg
         viewBox="12 44 282 82"
         shapeRendering="crispEdges"
@@ -53,13 +55,11 @@ export default function IndivInterviewContent(props: { userDBEntry: ProfileType 
       </svg>
       <SlotScreen
         title="INDIVIDUAL INTERVIEWS"
-        blurb="final round! one-on-one with leadership"
-        details="business casual - 60 min"
+        blurb="Final round! One-on-one with leadership"
+        details="Business Casual - 60 min"
         selected={booking && <BookingCard booking={booking} date={formatDate(dates.individualInterviews, true)} />}
         tips={CONFIRMED}
         status={status}
-        frame="text-base text-[#d8c4ff] sm:text-xl"
-        glass="rush-hull-space"
       >
         <TimeSelections times={times} userDBEntry={props.userDBEntry} selectMethod="indiv_interviews" name="Individual Interviews" layout="banner" />
       </SlotScreen>
