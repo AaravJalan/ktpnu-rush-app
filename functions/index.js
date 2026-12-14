@@ -51,6 +51,8 @@ function parseInterviewer(text) {
   return { name, phone };
 }
 
+let cachedAuth = null;
+
 function getSpreadsheet(docIdParam) {
   if (!creds) {
     throw new HttpsError(
@@ -58,12 +60,14 @@ function getSpreadsheet(docIdParam) {
       "Missing functions/creds.json service account credentials."
     );
   }
-  const serviceAccountAuth = new JWT({
-    email: creds.client_email,
-    key: creds.private_key,
-    scopes: ["https://www.googleapis.com/auth/spreadsheets"],
-  });
-  return new GoogleSpreadsheet(docIdParam.value(), serviceAccountAuth);
+  if (!cachedAuth) {
+    cachedAuth = new JWT({
+      email: creds.client_email,
+      key: creds.private_key,
+      scopes: ["https://www.googleapis.com/auth/spreadsheets"],
+    });
+  }
+  return new GoogleSpreadsheet(docIdParam.value(), cachedAuth);
 }
 
 function getTransporter() {
@@ -233,35 +237,46 @@ exports.getCCTimes = onCall(async (request) => {
   }
 });
 
-const INDIV_ROOMS = [1, 5, 9, 13];
-
 const isBlue = (cell) => {
   const c = cell.effectiveFormat?.backgroundColor ?? {};
   return (c.blue ?? 0) - (c.red ?? 0) > 0.1;
 };
 
+const INDIV_FIRST_ROW = 18;
+const INDIV_LAST_ROW = 61;
+
 async function loadIndivSheet() {
   const doc = getSpreadsheet(gdocIdIndiv);
   await doc.loadInfo();
   const sheet = doc.sheetsByIndex[0];
-  await sheet.loadCells("A1:Q40");
+  await sheet.loadCells(`A${INDIV_FIRST_ROW}:D${INDIV_LAST_ROW}`);
   return sheet;
 }
 
 function indivSlots(sheet, user) {
   const slots = [];
-  for (let i = 0; i < 40; i += 1) {
+  let location = null;
+
+  for (let i = INDIV_FIRST_ROW - 1; i < INDIV_LAST_ROW; i += 1) {
     const label = String(sheet.getCell(i, 0).value ?? "").trim();
-    if (label === "UPPERCLASSMEN") break;
-    if (!/\d/.test(label)) continue;
-    for (const j of INDIV_ROOMS) {
-      const interviewers = [sheet.getCell(i, j + 1), sheet.getCell(i, j + 2)].filter((c) => c.value);
-      const location = sheet.getCell(i, j + 3).value;
-      if (sheet.getCell(i, j).value || !location || !interviewers.length) continue;
-      if (user.cs && !interviewers.some(isBlue)) continue;
-      slots.push({ time: label, location, i, j });
+    if (!label) continue;
+
+    if (label.includes("/")) {
+      const fridayMatch = label.match(/^Friday\s*\/\s*(.+)$/i);
+      location = fridayMatch ? fridayMatch[1].trim() : null;
+      continue;
     }
+
+    if (!location || !/\d/.test(label)) continue;
+
+    const j = 1;
+    const interviewers = [sheet.getCell(i, 2), sheet.getCell(i, 3)].filter((c) => c.value);
+    if (sheet.getCell(i, j).value || !interviewers.length) continue;
+    if (user.cs && !interviewers.some(isBlue)) continue;
+
+    slots.push({ time: label, location, i, j });
   }
+
   return slots;
 }
 
