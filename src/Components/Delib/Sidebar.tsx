@@ -17,6 +17,40 @@ import {
   SelectValue,
 } from "@/Components/ui/select";
 
+const RATING_BADGE_COLORS: Record<number, string> = {
+  1: "border-red-200 bg-red-100 text-red-900",
+  2: "border-orange-200 bg-orange-100 text-orange-900",
+  3: "border-yellow-200 bg-yellow-100 text-yellow-900",
+  4: "border-green-200 bg-green-100 text-green-900",
+  5: "border-emerald-300 bg-emerald-200 text-emerald-950",
+};
+
+const ACTIVE_ITEM_BOX = "data-[state=on]:z-10 data-[state=on]:!border-l data-[state=on]:not-first:-ml-px";
+
+export const RATING_ACTIVE_COLORS: Record<number, string> = {
+  1: `${ACTIVE_ITEM_BOX} data-[state=on]:!bg-red-100 data-[state=on]:!text-red-900 data-[state=on]:!border-red-300`,
+  2: `${ACTIVE_ITEM_BOX} data-[state=on]:!bg-orange-100 data-[state=on]:!text-orange-900 data-[state=on]:!border-orange-300`,
+  3: `${ACTIVE_ITEM_BOX} data-[state=on]:!bg-yellow-100 data-[state=on]:!text-yellow-900 data-[state=on]:!border-yellow-300`,
+  4: `${ACTIVE_ITEM_BOX} data-[state=on]:!bg-green-100 data-[state=on]:!text-green-900 data-[state=on]:!border-green-300`,
+  5: `${ACTIVE_ITEM_BOX} data-[state=on]:!bg-emerald-200 data-[state=on]:!text-emerald-950 data-[state=on]:!border-emerald-400`,
+};
+
+export function ratingBadgeClass(score: number) {
+  const bucket = Math.min(5, Math.max(1, Math.round(score)));
+  return RATING_BADGE_COLORS[bucket];
+}
+
+const GRADE_LABELS: Record<string, string> = {
+  "First Year": "Freshman",
+  "Second Year": "Sophomore",
+  "Third Year": "Junior",
+  "Fourth Year": "Senior",
+};
+
+export function formatGrade(grade?: string) {
+  return grade ? GRADE_LABELS[grade] ?? grade : "";
+}
+
 export function RoundSelect(props: {
   value: string;
   published: Record<string, boolean>;
@@ -72,18 +106,20 @@ export function ApplicantRow(props: {
 }) {
   const a = props.applicant;
   return (
-    <li>
+    <li
+      className={cn(
+        "flex w-full items-center gap-2 border-b border-border/40 px-4 py-2 hover:bg-muted/70",
+        props.selected && "bg-accent hover:bg-accent"
+      )}
+    >
       <button
         type="button"
         onClick={props.onClick}
-        className={cn(
-          "flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-muted",
-          props.selected && "bg-accent"
-        )}
+        className="flex min-w-0 flex-1 items-center gap-3 text-left"
       >
-        <Avatar>
+        <Avatar className="size-14 shrink-0">
           <AvatarImage src={a.PfpURL} className="object-cover" />
-          <AvatarFallback>
+          <AvatarFallback className="text-base font-semibold">
             {a.fullName
               .split(" ")
               .map((w) => w[0])
@@ -94,11 +130,11 @@ export function ApplicantRow(props: {
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{a.fullName}</p>
           <p className="truncate text-xs text-muted-foreground">
-            {[a.major, a.grade].filter(Boolean).join(" · ") || "—"}
+            {[a.major, a.grade ? GRADE_LABELS[a.grade] ?? a.grade : ""].filter(Boolean).join(" · ") || "—"}
           </p>
         </div>
-        {props.children}
       </button>
+      {props.children}
     </li>
   );
 }

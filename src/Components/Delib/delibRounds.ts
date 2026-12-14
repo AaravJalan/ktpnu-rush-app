@@ -86,7 +86,9 @@ export function isInDelibRound(
 
   const stage = Number(user.stage);
   const normalized = Number.isFinite(stage) ? stage : 0;
-  return normalized >= round.minStage && normalized <= round.maxStage;
+  return opts?.includeDropped
+    ? normalized >= round.minStage
+    : normalized >= round.minStage && normalized <= round.maxStage;
 }
 
 export function emptyStarScore(): StarScore {
