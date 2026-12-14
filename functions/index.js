@@ -389,7 +389,8 @@ exports.publishResults = onCall(
       }
       try {
         const mailOptions = {
-          from: `KTP Northwestern <${contactEmail}>`,
+          from: "KTP Northwestern <rush@ktpnu.com>",
+          replyTo: contactEmail,
           to: user.email,
           subject: "KTP Application Update",
           html:
