@@ -75,7 +75,7 @@ export function useSelectTime(selectMethod: string, userDBEntry: ProfileType) {
   function handleReservationError(err: any) {
     const errorMessage =
       err?.message ||
-      "We could not reserve your timeslot. Please try again. If this continues, contact help@ktpnu.com.";
+      "We could not reserve your timeslot. Please try again. If this continues, contact ktpnorthwestern@gmail.com.";
     Swal.fire({
       icon: "error",
       title: "Unable to reserve timeslot",

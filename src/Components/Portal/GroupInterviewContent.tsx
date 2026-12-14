@@ -6,7 +6,7 @@ import { httpsCallable } from "firebase/functions";
 import { FirebaseContext } from "@framework/FirebaseContext";
 import { formatDate, useRushConfig } from "@framework/RushConfigContext";
 
-const TIPS = ["business casual", "need to reschedule? email help@ktpnu.com"];
+const TIPS = ["business casual", "need to reschedule? email ktpnorthwestern@gmail.com"];
 const RINGED = [
   String.raw`     .-"""-.     `,
   String.raw`  ,-/:: .   \-,  `,
@@ -47,7 +47,7 @@ function useSlots(type: "social" | "group", booking?: Booking | null) {
   }, [functions, type, booking]);
 
   const status = failed
-    ? "couldn't load slots. refresh or email help@ktpnu.com"
+    ? "couldn't load slots. refresh or email ktpnorthwestern@gmail.com"
     : !times
       ? "loading slots..."
       : times.length === 0

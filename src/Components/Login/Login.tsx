@@ -70,7 +70,7 @@ export default function Login() {
               <div>
                 <Button
                   size="lg"
-                  className="w-full"
+                  className="w-full rounded-[4px]"
                   onClick={() => {
                     signInWithPopup(auth, provider)
                       .then(() => {

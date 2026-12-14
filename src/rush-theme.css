@@ -14,7 +14,7 @@
   --rush-text: #f6f1fc;
   --rush-muted-text: #d3c6e4;
   --terminal-line: #a18aba66;
-  --terminal-radius: 0;
+  --terminal-radius: 4px;
 }
 
 @font-face {
@@ -38,6 +38,7 @@ body,
 #root {
   min-height: 100%;
   background: var(--rush-plum);
+  overscroll-behavior-y: none;
 }
 
 #root {
@@ -55,6 +56,7 @@ textarea {
 }
 
 .ktp-rush {
+  --rush-field-height: 2.375rem;
   --indigo-600: #4e2a84;
   --indigo-700: #30194d;
   color: var(--rush-ink);
@@ -109,13 +111,53 @@ textarea {
   textarea:disabled,
   .rush-application--readonly input,
   .rush-application--readonly select,
-  .rush-application--readonly textarea
+  .rush-application--readonly textarea,
+  .rush-application--readonly [data-slot="select-trigger"]
 ) {
   background: #efe8f6 !important;
   color: #5c4a72 !important;
   border-color: #c4b4d8 !important;
   cursor: default;
-  opacity: 1;
+  opacity: 1 !important;
+}
+.ktp-rush .rush-application--readonly [data-slot="select-trigger"] span {
+  color: #5c4a72 !important;
+  opacity: 1 !important;
+}
+.ktp-rush .rush-application--readonly [data-slot="select-trigger"] > svg {
+  display: none;
+}
+.ktp-rush [data-slot="input"],
+.ktp-rush [data-slot="select-trigger"],
+.ktp-rush [data-slot="input-group"] {
+  height: var(--rush-field-height) !important;
+  min-height: var(--rush-field-height) !important;
+}
+.ktp-rush .rush-application--readonly .rush-program-tag {
+  min-height: var(--rush-field-height);
+}
+.ktp-rush [data-slot="input-group"] {
+  border: 1px solid #b7adc8 !important;
+  border-radius: var(--terminal-radius);
+  background: #fff !important;
+}
+.ktp-rush [data-slot="input-group"] input {
+  border: 0 !important;
+  background: transparent !important;
+  padding-left: 0.625rem !important;
+}
+.ktp-rush [data-slot="input-group-addon"] {
+  padding-right: 0.625rem !important;
+  border-right: 1px solid #c4b4d8 !important;
+  height: 100%;
+}
+.ktp-rush .rush-linkedin-preview {
+  min-height: var(--rush-field-height);
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--rush-line);
+  border-radius: var(--terminal-radius);
+  background: #efe8f6;
+  color: #6b5b7c;
 }
 
 .ktp-rush :is(input, select, textarea):not([data-slot]):focus {
@@ -191,7 +233,7 @@ textarea {
 .ktp-rush :is(.border-gray-200, .border-gray-300, .border-slate-200, .border-slate-300) {
   border-color: var(--rush-line);
 }
-.ktp-rush :is(.rounded-md, .rounded-lg, .rounded-xl, .sm\:rounded-lg):not([data-slot]) {
+.ktp-rush :is(.rounded-md, .rounded-lg, .rounded-xl, .sm\:rounded-lg, [data-slot="button"]) {
   border-radius: var(--terminal-radius);
 }
 
@@ -213,19 +255,31 @@ textarea {
   color: #fff;
   border-color: #836eaa !important;
 }
-.ktp-rush .rush-nav .rush-menu {
-  background: #fff !important;
-  border: 1px solid var(--rush-line);
+/* The account dropdown renders in a portal outside .ktp-rush. */
+.rush-account-menu {
+  min-width: 7rem;
+  padding: 0;
+  border-radius: var(--terminal-radius);
+  background: transparent;
+  box-shadow: 0 6px 18px #21123540;
 }
-.ktp-rush .rush-nav .rush-menu-item,
-.ktp-rush .rush-nav .rush-menu button {
-  background: #fff !important;
-  color: #302938 !important;
+.rush-sign-out {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid #f5e5ff;
+  border-radius: var(--terminal-radius);
+  background: linear-gradient(110deg, #f5d7ef, var(--rush-lilac));
+  color: var(--rush-panel);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
 }
-.ktp-rush .rush-nav .rush-menu-item:hover,
-.ktp-rush .rush-nav .rush-menu button:hover {
-  background: #eee6f7 !important;
-  color: #211235 !important;
+.rush-sign-out:is(:hover, :focus-visible, [data-highlighted]) {
+  background: linear-gradient(110deg, #f5c3e8, #c5a6fa);
+  box-shadow: inset 0 0 0 2px var(--rush-purple);
 }
 .ktp-rush .rush-nav .rush-nav-panel {
   background: var(--rush-panel);

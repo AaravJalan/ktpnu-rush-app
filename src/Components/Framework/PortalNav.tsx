@@ -74,15 +74,15 @@ export default function PortalNav(props: {
                 </div>
                 <div className="hidden sm:ml-6 sm:flex sm:items-center">
                   <DropdownMenu>
-                    <DropdownMenuTrigger className="ml-3 rounded-full">
+                    <DropdownMenuTrigger className="ml-3 rounded-full" aria-label="Account menu">
                       <Avatar>
                         <AvatarImage src={pfp} className="object-cover" />
                         <AvatarFallback>{props.name?.[0] || "?"}</AvatarFallback>
                       </Avatar>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
+                    <DropdownMenuContent align="end" sideOffset={8} className="rush-account-menu">
                       <DropdownMenuGroup>
-                        <DropdownMenuItem onSelect={logOut}>
+                        <DropdownMenuItem className="rush-sign-out" onSelect={logOut}>
                           Sign out
                         </DropdownMenuItem>
                       </DropdownMenuGroup>
@@ -137,14 +137,13 @@ export default function PortalNav(props: {
                     </div>
                   </div>
                 </div>
-                <div className="mt-3 space-y-1">
+                <div className="mt-3 px-4">
                   <Disclosure.Button
-                    as="a"
-                    href="#"
+                    type="button"
                     onClick={logOut}
-                    className="block px-4 py-2 text-base font-medium text-[#d3c6e4] hover:bg-[#352052] hover:text-white"
+                    className="rush-sign-out"
                   >
-                    Sign Out
+                    Sign out
                   </Disclosure.Button>
                 </div>
               </div>

@@ -35,7 +35,7 @@ export default function CoffeeChatContent(props: { userDBEntry: ProfileType }) {
   const status = isLoadingTimes
     ? "loading slots..."
     : loadFailed
-      ? "couldn't load slots. refresh or email help@ktpnu.com"
+      ? "couldn't load slots. refresh or email ktpnorthwestern@gmail.com"
       : times.length === 0
         ? "no slots open. check back soon"
         : null;

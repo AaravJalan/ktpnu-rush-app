@@ -4,6 +4,7 @@ declare type ProfileType = {
   gender: string;
   grade: string;
   major: string;
+  minor?: string;
   gpa: string;
   linkedinURL: string;
   techInterest: string;

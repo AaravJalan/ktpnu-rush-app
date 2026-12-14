@@ -62,7 +62,7 @@ if (window.location.hostname === "localhost") {
   connectAuthEmulator(auth, "http://localhost:9099");
   if (!sessionStorage.getItem("givenWarning")) {
     alert(
-      "Initializing in emulator mode. If you aren't a developer, contact support@ktpnu.com immediately."
+      "Initializing in emulator mode. If you aren't a developer, contact ktpnorthwesterntech@gmail.com immediately."
     );
     sessionStorage.setItem("givenWarning", "true");
   }
