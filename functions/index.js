@@ -171,9 +171,10 @@ exports.reserveGITime = onCall(async (request) => {
   sheet.getCell(data.i, reserveCol).value = data.name;
   sheet.getCell(data.i, 1).value = numTimeSignups + 1;
   await sheet.saveUpdatedCells();
+  const location = await getGIRoom(data.type);
   await book(auth.uid, event, {
     time: sheet.getCell(data.i, 0).value,
-    location: data.type === "social" ? "Tech F281" : "Tech M345",
+    location,
   });
   return true;
 });
@@ -300,9 +301,17 @@ exports.getInterviewers = onCall(async (request) => {
   return cells.filter((c) => c.value).map((c) => parseInterviewer(c.value));
 });
 
+async function getGIRoom(type) {
+  const key = type === "social" ? "socialNight" : "groupInterviews";
+  const fallback = type === "social" ? "Tech F281" : "Tech M345";
+  const snap = await admin.database().ref(`rush_config/rooms/${key}`).get();
+  return snap.val() || fallback;
+}
+
 exports.getGITimes = onCall(async (request) => {
   const { data } = request;
   const times = [];
+  const location = await getGIRoom(data.type);
   const doc = getSpreadsheet(data.type === "social" ? gdocIdSocial : gdocIdGi);
   await doc.loadInfo();
   const sheet = doc.sheetsByIndex[0];
@@ -319,7 +328,7 @@ exports.getGITimes = onCall(async (request) => {
         time: sheet.getCell(i, 0).value,
         i: i,
         j: -1,
-        location: data.type === "social" ? "Tech F281" : "Tech M345",
+        location,
       });
     }
   }
