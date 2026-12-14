@@ -342,6 +342,7 @@ export default function DelibPortal(props: { user: any }) {
         if (
           user.fullName.toLowerCase().includes(searchTerm) ||
           user.major.toLowerCase().includes(searchTerm) ||
+          (user.minor || "").toLowerCase().includes(searchTerm) ||
           (user.major.toLowerCase().includes("computer science") &&
             searchTerm === "cs") ||
           (user.major.toLowerCase().includes("cs") &&

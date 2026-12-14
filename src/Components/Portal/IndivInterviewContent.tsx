@@ -9,7 +9,7 @@ import { formatDate, useRushConfig } from "@framework/RushConfigContext";
 const CONFIRMED = [
   "arrive five minutes early",
   "bring a copy of your resume",
-  "need to reschedule? email help@ktpnu.com",
+  "need to reschedule? email ktpnorthwestern@gmail.com",
 ];
 
 export default function IndivInterviewContent(props: { userDBEntry: ProfileType }) {
@@ -37,7 +37,7 @@ export default function IndivInterviewContent(props: { userDBEntry: ProfileType 
   const status = isLoadingTimes
     ? "loading slots..."
     : loadFailed
-      ? "couldn't load slots. refresh or email help@ktpnu.com"
+      ? "couldn't load slots. refresh or email ktpnorthwestern@gmail.com"
       : times.length === 0
         ? "no slots open. check back soon"
         : null;

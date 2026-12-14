@@ -26,6 +26,35 @@ import {
   SelectValue,
 } from "@/Components/ui/select";
 
+const programTagClassName =
+  "rush-program-tag inline-flex items-center gap-1 rounded-[4px] border border-[#c4b4d8] bg-[#f0eaf8] px-2.5 py-1 text-xs font-medium text-[#30194d]";
+
+function SubmittedLinkedIn({ value }: { value: string }) {
+  const profile = (value || "")
+    .trim()
+    .replace(/^(?:(?:https?:\/\/)?(?:[\w-]+\.)?linkedin\.com\/in\/|\/?in\/)/i, "")
+    .split(/[?#]/)[0]
+    .trim();
+
+  if (!profile) return <p className="mt-2 text-sm">Not provided</p>;
+
+  return (
+    <a
+      href={`https://www.linkedin.com/in/${profile}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="rush-linkedin-preview mt-2 flex items-center text-sm"
+    >
+      <span className="wrap-anywhere">
+        linkedin.com/in/
+        <span className="font-semibold text-[#4e2a84] hover:text-[#30194d]">
+          {profile}
+        </span>
+      </span>
+    </a>
+  );
+}
+
 export default function Application(props: {
   user: any;
   userEntry: ProfileType;
@@ -56,6 +85,10 @@ export default function Application(props: {
   const [pfpAdded, setPfpAdded] = useState(false);
   const [gender, setGender] = useState("Female");
   const [grade, setGrade] = useState("Freshman");
+  const [majors, setMajors] = useState<string[]>([]);
+  const [majorQuery, setMajorQuery] = useState("");
+  const [minors, setMinors] = useState<string[]>([]);
+  const [minorQuery, setMinorQuery] = useState("");
   useEffect(() => {
     if (props.user) {
       emailRef.current.value = props.user.email;
@@ -80,9 +113,22 @@ export default function Application(props: {
       hometownRef.current.value = props.userEntry.hometown || "";
       setGender(props.userEntry.gender || "Female");
       setGrade(props.userEntry.grade || "Freshman");
-      majorRef.current.value = props.userEntry.major || "";
+      setMajors(
+        (props.userEntry.major || "")
+          .split(",")
+          .map((m: string) => m.trim())
+          .filter(Boolean)
+      );
+      setMinors(
+        (props.userEntry.minor || "")
+          .split(",")
+          .map((m: string) => m.trim())
+          .filter(Boolean)
+      );
       gpaRef.current.value = props.userEntry.gpa || "";
-      linkedinRef.current.value = props.userEntry.linkedinURL || "";
+      if (linkedinRef.current) {
+        linkedinRef.current.value = props.userEntry.linkedinURL || "";
+      }
       techInterestRef.current.value = props.userEntry.techInterest || "";
       whyKTPRef.current.value = props.userEntry.whyKTP || "";
       scientificBreakthroughRef.current.value =
@@ -95,6 +141,67 @@ export default function Application(props: {
       }
     }
   }, [props.userEntry]);
+
+  function getListString(items: string[], query: string) {
+    const pending = query.trim();
+    const list =
+      pending && !items.some((m) => m.toLowerCase() === pending.toLowerCase())
+        ? [...items, pending]
+        : items;
+    return list.join(", ");
+  }
+
+  async function persistField(field: "major" | "minor", nextItems: string[]) {
+    if (props.readonly || !props.user?.uid) return;
+    try {
+      await update(ref(database, "rush_users/" + props.user.uid), {
+        [field]: nextItems.join(", "),
+      });
+    } catch (err) {
+      console.error(`Failed to auto-save ${field}:`, err);
+    }
+  }
+
+  function addMajorFromInput() {
+    const trimmed = majorQuery.trim();
+    if (!trimmed) return;
+    if (majors.some((m) => m.toLowerCase() === trimmed.toLowerCase())) {
+      setMajorQuery("");
+      return;
+    }
+    const next = [...majors, trimmed];
+    setMajors(next);
+    setMajorQuery("");
+    removeRedIfApplicable(majorRef);
+    persistField("major", next);
+  }
+
+  function removeMajor(index: number) {
+    if (props.readonly) return;
+    const next = majors.filter((_, i) => i !== index);
+    setMajors(next);
+    persistField("major", next);
+  }
+
+  function addMinorFromInput() {
+    const trimmed = minorQuery.trim();
+    if (!trimmed) return;
+    if (minors.some((m) => m.toLowerCase() === trimmed.toLowerCase())) {
+      setMinorQuery("");
+      return;
+    }
+    const next = [...minors, trimmed];
+    setMinors(next);
+    setMinorQuery("");
+    persistField("minor", next);
+  }
+
+  function removeMinor(index: number) {
+    if (props.readonly) return;
+    const next = minors.filter((_, i) => i !== index);
+    setMinors(next);
+    persistField("minor", next);
+  }
 
   function removeRedIfApplicable(ref: React.MutableRefObject<any>) {
     ref.current.removeAttribute("aria-invalid");
@@ -122,8 +229,9 @@ export default function Application(props: {
     ps.hometown = hometownRef.current.value;
     ps.gender = gender;
     ps.grade = grade;
-    ps.major = majorRef.current.value;
-    ps.gpa = gpaRef.current.value;
+    ps.major = getListString(majors, majorQuery);
+    ps.minor = getListString(minors, minorQuery);
+    ps.gpa = gpaRef.current.value.trim();
     ps.linkedinURL = linkedinRef.current.value;
     ps.techInterest = techInterestRef.current.value;
     ps.whyKTP = whyKTPRef.current.value;
@@ -151,14 +259,7 @@ export default function Application(props: {
       majorRef.current.setAttribute("aria-invalid", "true");
       skip = true;
     }
-    if (!ps.gpa || isNaN(parseFloat(ps.gpa)) || parseFloat(ps.gpa) > 4.0) {
-      if (ps.gpa && !isNaN(parseFloat(ps.gpa)) && parseFloat(ps.gpa) > 4.0) {
-        Swal.fire({
-          icon: "info",
-          text: "We know you're smart, but your GPA can't be higher than 4.0!",
-        });
-      }
-      gpaRef.current.value = "";
+    if (!ps.gpa) {
       gpaRef.current.setAttribute("aria-invalid", "true");
       skip = true;
     }
@@ -239,7 +340,7 @@ export default function Application(props: {
             Swal.fire({
               icon: "error",
               title: "Error submitting application",
-              text: "Please email help@ktpnu.com if this issue persists.",
+              text: "Please email ktpnorthwestern@gmail.com if this issue persists.",
             }).then(() => {
               window.location.reload();
             });
@@ -263,7 +364,8 @@ export default function Application(props: {
       hometown: hometownRef.current.value,
       gender,
       grade,
-      major: majorRef.current.value,
+      major: getListString(majors, majorQuery),
+      minor: getListString(minors, minorQuery),
       gpa: gpaRef.current.value,
       linkedinURL: linkedinRef.current.value,
       techInterest: techInterestRef.current.value,
@@ -287,7 +389,7 @@ export default function Application(props: {
       Swal.fire({
         icon: "error",
         title: "Error saving responses",
-        text: "Please try again. If this continues, email help@ktpnu.com.",
+        text: "Please try again. If this continues, email ktpnorthwestern@gmail.com.",
       });
     }
   }
@@ -307,7 +409,7 @@ export default function Application(props: {
                       We are Northwestern's premiere pre-professional technical fraternity and offer the best opportunities for students pursuing tech careers. We look forward to getting to know you and potentially welcoming you to our organization.
                     </p>
                     <p className="mt-4 text-sm font-medium text-blue-700">
-                      Complete the application below to proceed through our rush process. Contact help@ktpnu.com with any questions.
+                      Complete the application below to proceed through our rush process. Contact ktpnorthwestern@gmail.com with any questions.
                     </p>
                     <p className="mt-3 text-xs text-gray-600"><span className="text-red-600 font-semibold">*</span> indicates required fields</p>
                   </div>
@@ -572,24 +674,7 @@ export default function Application(props: {
                         </SelectContent>
                       </Select>
                     </div>
-                    <div className="col-span-0 sm:col-span-3"></div>
                     <div className="col-span-6 sm:col-span-3">
-                      <Label htmlFor="major">
-                        Major <span className="text-red-600">*</span>
-                      </Label>
-                      <Input
-                        type="text"
-                        name="major"
-                        id="major"
-                        readOnly={props.readonly}
-                        ref={majorRef}
-                        onChange={() => {
-                          removeRedIfApplicable(majorRef);
-                        }}
-                        className="mt-2"
-                      />
-                    </div>
-                    <div className="col-span-6 sm:col-span-2">
                       <Label htmlFor="gpa">
                         GPA <span className="text-red-600">*</span>
                       </Label>
@@ -597,42 +682,135 @@ export default function Application(props: {
                         type="text"
                         name="gpa"
                         id="gpa"
+                        placeholder="X.XX"
                         readOnly={props.readonly}
                         ref={gpaRef}
                         onChange={() => {
                           removeRedIfApplicable(gpaRef);
                         }}
-                        className="mt-2"
+                        className="mt-2 max-w-[130px]"
                       />
                     </div>
-                    <div className="col-span-3 sm:col-span-4">
-                      <Label htmlFor="linkedin">
+                    <div className="col-span-6 sm:col-span-3">
+                      <Label htmlFor="major">
+                        Major(s) <span className="text-red-600">*</span>
+                      </Label>
+                      {!props.readonly && (
+                        <Input
+                          type="text"
+                          name="major"
+                          id="major"
+                          ref={majorRef}
+                          value={majorQuery}
+                          placeholder="Type a major, then press Enter"
+                          onChange={(e) => {
+                            setMajorQuery(e.target.value);
+                            removeRedIfApplicable(majorRef);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              addMajorFromInput();
+                            }
+                          }}
+                          className="mt-2"
+                        />
+                      )}
+                      {majors.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {majors.map((m, idx) => (
+                            <span
+                              key={`${m}-${idx}`}
+                              className={programTagClassName}
+                            >
+                              {m}
+                              {!props.readonly && (
+                                <button
+                                  type="button"
+                                  onClick={() => removeMajor(idx)}
+                                  className="ml-0.5 text-[#5c4a72] hover:text-[#211235]"
+                                  aria-label={`Remove ${m}`}
+                                >
+                                  ×
+                                </button>
+                              )}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div className="col-span-6 sm:col-span-3">
+                      <Label htmlFor="minor">Minor(s)</Label>
+                      {!props.readonly && (
+                        <Input
+                          type="text"
+                          name="minor"
+                          id="minor"
+                          value={minorQuery}
+                          placeholder="Type a minor, then press Enter (optional)"
+                          onChange={(e) => setMinorQuery(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              addMinorFromInput();
+                            }
+                          }}
+                          className="mt-2"
+                        />
+                      )}
+                      {minors.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {minors.map((m, idx) => (
+                            <span
+                              key={`${m}-${idx}`}
+                              className={programTagClassName}
+                            >
+                              {m}
+                              {!props.readonly && (
+                                <button
+                                  type="button"
+                                  onClick={() => removeMinor(idx)}
+                                  className="ml-0.5 text-[#5c4a72] hover:text-[#211235]"
+                                  aria-label={`Remove ${m}`}
+                                >
+                                  ×
+                                </button>
+                              )}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div className="col-span-6 sm:col-span-3">
+                      <Label htmlFor={props.readonly ? undefined : "linkedin"}>
                         LinkedIn <span className="text-red-600">*</span>
                       </Label>
-                      <InputGroup className="mt-2">
-                        <InputGroupAddon>
-                          <InputGroupText>linkedin.com/in/</InputGroupText>
-                        </InputGroupAddon>
-                        <InputGroupInput
-                          type="text"
-                          name="linkedin"
-                          id="linkedin"
-                          readOnly={props.readonly}
-                          ref={linkedinRef}
-                          onChange={() => {
-                            removeRedIfApplicable(linkedinRef);
-                          }}
-                          placeholder="your-username"
-                        />
-                      </InputGroup>
+                      {props.readonly ? (
+                        <SubmittedLinkedIn value={props.userEntry.linkedinURL} />
+                      ) : (
+                        <InputGroup className="mt-2">
+                          <InputGroupAddon>
+                            <InputGroupText>linkedin.com/in/</InputGroupText>
+                          </InputGroupAddon>
+                          <InputGroupInput
+                            type="text"
+                            name="linkedin"
+                            id="linkedin"
+                            ref={linkedinRef}
+                            onChange={() => {
+                              removeRedIfApplicable(linkedinRef);
+                            }}
+                            placeholder="your-username"
+                          />
+                        </InputGroup>
+                      )}
                     </div>
-                    <div className="col-span-0 sm:col-span-2"></div>
                     {!props.readonly && (
-                      <div className="col-span-8">
+                      <div className="col-span-6 sm:col-span-3">
                         <Label htmlFor="resume">
                           Resume <span className="text-red-600">*</span>
                         </Label>
-                        <div className="mt-1 flex items-center">
+                        <div className="mt-2 flex items-center">
                           <Button variant="outline" asChild>
                           <label htmlFor="resume-upload" ref={resumeRef}>
                             <span>Upload from device</span>
@@ -838,7 +1016,7 @@ export default function Application(props: {
                   </div>
                   <div>
                     <Label htmlFor="fun-fact">
-                      Tell us a fun fact. <span className="text-red-600">*</span>
+                      Tell us a fun fact about yourself. <span className="text-red-600">*</span>
                     </Label>
                     <div className="mt-2">
                       <Textarea
