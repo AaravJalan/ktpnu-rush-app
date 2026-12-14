@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { child, get, onValue, ref, set } from "firebase/database";
+import { child, get, onValue, ref, remove, set } from "firebase/database";
 import { FirebaseContext } from "@framework/FirebaseContext";
 import Swal from "sweetalert2";
 import {
@@ -30,6 +30,7 @@ function VoteHeader(props: {
   vote?: Vote;
   readOnly?: boolean;
   onSubmit: (vote: Vote) => Promise<boolean>;
+  onClear: () => Promise<boolean>;
 }) {
   const [stars, setStars] = useState(props.vote?.stars || 0);
   const [note, setNote] = useState(props.vote?.note || "");
@@ -43,7 +44,13 @@ function VoteHeader(props: {
   }, [props.vote?.stars, props.vote?.note, props.vote?.anonymous]);
 
   async function persist(next: { stars: number; note: string; anonymous: boolean }) {
-    if (!next.stars || props.readOnly) return;
+    if (props.readOnly) return;
+    if (!next.stars && !next.note.trim()) {
+      setStatus("saving");
+      await props.onClear();
+      setStatus("idle");
+      return;
+    }
     setStatus("saving");
     const ok = await props.onSubmit({
       stars: next.stars,
@@ -54,9 +61,10 @@ function VoteHeader(props: {
   }
 
   useEffect(() => {
-    if (!stars || props.readOnly) return undefined;
+    if (props.readOnly) return undefined;
     const savedNote = props.vote?.note || "";
     if (note.trim() === savedNote) return undefined;
+    if (!stars && !note.trim() && !props.vote) return undefined;
     const id = window.setTimeout(() => {
       void persist({ stars, note, anonymous });
     }, 450);
@@ -87,13 +95,11 @@ function VoteHeader(props: {
           <span className="shrink-0 text-xs text-muted-foreground md:hidden">
             {props.readOnly
               ? "Read-only"
-              : !stars
-                ? "Tap 1–5"
-                : status === "saving"
-                  ? "Saving..."
-                  : status === "saved" || props.vote
-                    ? "Saved"
-                    : ""}
+              : status === "saving"
+                ? "Saving..."
+                : status === "saved" || stars || note.trim()
+                  ? "Saved"
+                  : ""}
           </span>
         </div>
         <div className="flex items-center gap-2 md:flex-wrap md:gap-3">
@@ -104,7 +110,18 @@ function VoteHeader(props: {
             className={cn("min-w-0 flex-1 md:w-64 md:flex-none", props.readOnly && "pointer-events-none")}
             value={stars ? String(stars) : ""}
             onValueChange={(v) => {
-              if (!v || props.readOnly) return;
+              if (props.readOnly) return;
+              if (!v) {
+                setStars(0);
+                if (note.trim()) {
+                  void persist({ stars: 0, note, anonymous });
+                } else {
+                  setAnonymous(false);
+                  setStatus("idle");
+                  void props.onClear();
+                }
+                return;
+              }
               const nextStars = Number(v);
               setStars(nextStars);
               void persist({ stars: nextStars, note, anonymous });
@@ -138,13 +155,11 @@ function VoteHeader(props: {
           <span className="hidden text-xs text-muted-foreground md:inline">
             {props.readOnly
               ? "Round published (read-only)"
-              : !stars
-                ? "Select 1–5 to save"
-                : status === "saving"
-                  ? "Saving..."
-                  : status === "saved" || props.vote
-                    ? "Saved"
-                    : ""}
+              : status === "saving"
+                ? "Saving..."
+                : status === "saved" || stars || note.trim()
+                  ? "Saved"
+                  : ""}
           </span>
         </div>
       </div>
@@ -154,7 +169,7 @@ function VoteHeader(props: {
           readOnly={props.readOnly}
           onChange={(e) => setNote(e.target.value)}
           onBlur={() => {
-            if (stars && !props.readOnly && note.trim() !== (props.vote?.note || "")) {
+            if (!props.readOnly && note.trim() !== (props.vote?.note || "")) {
               void persist({ stars, note, anonymous });
             }
           }}
@@ -183,6 +198,7 @@ export default function VoteRound(props: { user: any }) {
   const [search, setSearch] = useState("");
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
   const [recentUids, setRecentUids] = useState<string[]>([]);
+
   useEffect(() => {
     if (!props.user || !roundId || !round || !voterKey) return undefined;
 
@@ -293,8 +309,15 @@ export default function VoteRound(props: { user: any }) {
     setSearch("");
   }
 
+  const votedCount = applicants.filter((a) => !!myVotes[a.uid]?.stars).length;
+
+  function keepRecent(uid: string) {
+    setRecentUids((prev) => (prev.includes(uid) ? prev : [uid, ...prev]).slice(0, 8));
+  }
+
   async function saveVote(applicantUid: string, vote: Vote) {
     if (isPublished) return false;
+    keepRecent(applicantUid);
     try {
       await set(
         child(
@@ -308,6 +331,27 @@ export default function VoteRound(props: { user: any }) {
       Swal.fire({
         icon: "error",
         title: "Could not save vote",
+        text: e?.message || "Check your permissions and try again.",
+      });
+      return false;
+    }
+  }
+
+  async function clearVote(applicantUid: string) {
+    if (isPublished) return false;
+    keepRecent(applicantUid);
+    try {
+      await remove(
+        child(
+          ref(database),
+          `delib_votes/${roundId}/${voterKey}/${applicantUid}`
+        )
+      );
+      return true;
+    } catch (e: any) {
+      Swal.fire({
+        icon: "error",
+        title: "Could not remove vote",
         text: e?.message || "Check your permissions and try again.",
       });
       return false;
@@ -453,6 +497,7 @@ export default function VoteRound(props: { user: any }) {
                 vote={myVotes[mobileActive.uid]}
                 readOnly={isPublished}
                 onSubmit={(vote) => saveVote(mobileActive.uid, vote)}
+                onClear={() => clearVote(mobileActive.uid)}
               />
               <ApplicantDetails user={mobileActive} hideAvatar />
             </>
@@ -466,14 +511,28 @@ export default function VoteRound(props: { user: any }) {
           <p className="text-xs font-semibold uppercase tracking-wide text-primary">
             Voting
           </p>
-          <RoundSelect
-            value={roundId}
-            published={published}
-            onChange={(id) => {
-              setSelectedUid(null);
-              navigate(`/vote/${id}`);
-            }}
-          />
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <RoundSelect
+                value={roundId}
+                published={published}
+                onChange={(id) => {
+                  setSelectedUid(null);
+                  navigate(`/vote/${id}`);
+                }}
+              />
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5 text-xs font-medium">
+              <span className="flex items-center gap-2 rounded-md border border-purple-300 bg-purple-100 px-2.5 py-1.5 text-purple-950 tabular-nums">
+                <span>Voted</span>
+                <strong className="text-sm font-bold leading-none">{votedCount}</strong>
+              </span>
+              <span className="flex items-center gap-2 rounded-md border border-slate-300 bg-slate-100 px-2.5 py-1.5 text-slate-800 tabular-nums">
+                <span>Total</span>
+                <strong className="text-sm font-bold leading-none">{applicants.length}</strong>
+              </span>
+            </div>
+          </div>
           <SearchInput value={search} onChange={setSearch} />
           {isPublished && unlocked && canVote && (
             <p className="text-xs text-muted-foreground">
@@ -509,7 +568,19 @@ export default function VoteRound(props: { user: any }) {
                       className={cn(isPublished && "pointer-events-none")}
                       value={vote?.stars ? String(vote.stars) : ""}
                       onValueChange={(v) => {
-                        if (!v || isPublished) return;
+                        if (isPublished) return;
+                        if (!v) {
+                          if (vote?.note?.trim()) {
+                            void saveVote(a.uid, {
+                              stars: 0,
+                              note: vote.note,
+                              anonymous: !!vote.anonymous,
+                            });
+                          } else {
+                            void clearVote(a.uid);
+                          }
+                          return;
+                        }
                         void saveVote(a.uid, {
                           stars: Number(v),
                           note: vote?.note ?? "",
@@ -528,14 +599,14 @@ export default function VoteRound(props: { user: any }) {
                       ))}
                     </ToggleGroup>
                   </div>
-                  {vote && (
+                  {vote?.stars ? (
                     <div className="flex shrink-0 items-center gap-1 md:hidden">
                       <span className="text-xs font-semibold tabular-nums text-green-600">
                         {vote.stars}★
                       </span>
                       <CheckCircle2Icon className="size-4 text-green-600" />
                     </div>
-                  )}
+                  ) : null}
                 </ApplicantRow>
               );
             })}
@@ -564,6 +635,7 @@ export default function VoteRound(props: { user: any }) {
             vote={myVotes[selected.uid]}
             readOnly={isPublished}
             onSubmit={(vote) => saveVote(selected.uid, vote)}
+            onClear={() => clearVote(selected.uid)}
           />
           <ApplicantDetails user={selected} hideAvatar />
         </main>

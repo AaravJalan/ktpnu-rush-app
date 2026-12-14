@@ -562,7 +562,7 @@ export default function DelibPortal(props: { user: any }) {
     : undefined;
   const evaluations = selectedUid
     ? Object.entries(allVotes[activeRoundId] || {})
-        .filter(([, votes]: any) => votes?.[selectedUid]?.stars)
+        .filter(([, votes]: any) => votes?.[selectedUid]?.stars || votes?.[selectedUid]?.note)
         .map(([voterKey, votes]: any) => ({
           ...votes[selectedUid],
           key: voterKey,
@@ -861,7 +861,7 @@ export default function DelibPortal(props: { user: any }) {
                       <div className="flex justify-between gap-2 font-semibold">
                         <span className="break-all">{e.email}</span>
                         <span className="shrink-0 tabular-nums">
-                          {e.stars}/5
+                          {e.stars ? `${e.stars}/5` : "-"}
                         </span>
                       </div>
                       {e.note && (
