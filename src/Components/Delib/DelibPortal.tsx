@@ -6,15 +6,17 @@ import { httpsCallable } from "firebase/functions";
 import Swal from "sweetalert2";
 import ApplicantDetails from "@delib/ApplicantDetails";
 import {
+  ArrowLeftIcon,
   BanIcon,
   CheckCircle2Icon,
   QrCodeIcon,
   SendIcon,
   TriangleAlertIcon,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Avatar, AvatarFallback, AvatarImage } from "@/Components/ui/avatar";
 import { Badge } from "@/Components/ui/badge";
 import { Button } from "@/Components/ui/button";
-import { ButtonGroup } from "@/Components/ui/button-group";
 import {
   Card,
   CardDescription,
@@ -31,7 +33,7 @@ import {
   SelectValue,
 } from "@/Components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/Components/ui/toggle-group";
-import { ApplicantRow, RoundSelect, SearchInput } from "@delib/Sidebar";
+import { ApplicantRow, RoundSelect, SearchInput, formatGrade, ratingBadgeClass } from "@delib/Sidebar";
 import PortalNav from "@framework/PortalNav";
 import { ROLE_TABS } from "@framework/roles";
 import { FirebaseContext } from "@framework/FirebaseContext";
@@ -361,29 +363,9 @@ export default function DelibPortal(props: { user: any }) {
   }
 
   function sortUIDsAlphabetically(user_dict: { [key: string]: ProfileType }) {
-    return Object.keys(user_dict).sort((a, b) => {
-      const userA: ProfileType = user_dict[a];
-      const userB: ProfileType = user_dict[b];
-      if (userB.dropped && !userA.dropped) {
-        return -1;
-      }
-      if (userA.dropped && !userB.dropped) {
-        return 1;
-      }
-      if (userA.flagged && !userB.flagged && !userB.dropped) {
-        return 1;
-      }
-      if (userB.flagged && !userA.flagged && !userA.dropped) {
-        return -1;
-      }
-      if (userA.fullName < userB.fullName) {
-        return -1;
-      }
-      if (userA.fullName > userB.fullName) {
-        return 1;
-      }
-      return 0;
-    });
+    return Object.keys(user_dict).sort((a, b) =>
+      (user_dict[a].fullName || "").localeCompare(user_dict[b].fullName || "")
+    );
   }
 
   function sortUIDsByScore(
@@ -478,7 +460,7 @@ export default function DelibPortal(props: { user: any }) {
         Object.assign({}, roundGroups[0], roundGroups[1], roundGroups[2])
       );
     }
-    if (currNav === "Under Consideration") return filterBySearch(roundGroups[0]);
+    if (currNav === "Consideration") return filterBySearch(roundGroups[0]);
     if (currNav === "Flagged for Review") return filterBySearch(roundGroups[1]);
     return filterBySearch(roundGroups[2]);
   })();
@@ -611,7 +593,7 @@ export default function DelibPortal(props: { user: any }) {
   };
   const filters = [
     ["All Applicants", Object.keys(roundGroups[0]).length + Object.keys(roundGroups[1]).length + Object.keys(roundGroups[2]).length],
-    ["Under Consideration", Object.keys(roundGroups[0]).length],
+    ["Consideration", Object.keys(roundGroups[0]).length],
     ["Flagged for Review", Object.keys(roundGroups[1]).length],
     ["Dropped", Object.keys(roundGroups[2]).length],
   ];
@@ -625,31 +607,52 @@ export default function DelibPortal(props: { user: any }) {
         pfp={profPicImg}
         email={props.user?.email}
       />
-      <div className="flex min-h-0 flex-1">
-        <aside className="flex w-80 shrink-0 flex-col border-r bg-background">
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <aside
+          className={cn(
+            "w-full shrink-0 flex-col border-r bg-background md:flex md:w-[32rem] lg:w-[34rem]",
+            selected && selectedUid ? "hidden" : "flex min-h-0 flex-1 md:flex-none"
+          )}
+        >
           <div className="flex flex-col gap-2 border-b p-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">
               Deliberations
             </p>
-            <RoundSelect
-              value={activeRoundId}
-              published={publishedRounds}
-              onChange={setActiveRoundId}
-            />
-            <Select value={currNav} onValueChange={setCurrNav}>
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent position="popper">
-                <SelectGroup>
-                  {filters.map(([name, count]) => (
-                    <SelectItem key={name} value={String(name)}>
-                      {name} ({count})
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
+            <div className="grid grid-cols-2 gap-2">
+              <RoundSelect
+                value={activeRoundId}
+                published={publishedRounds}
+                onChange={setActiveRoundId}
+              />
+              <Select value={currNav} onValueChange={setCurrNav}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent position="popper">
+                  <SelectGroup>
+                    {filters.map(([name, count]) => (
+                      <SelectItem key={name} value={String(name)}>
+                        {name} ({count})
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-xs font-medium">
+              <div className="flex items-center justify-between rounded-md border border-green-300 bg-green-100 px-2.5 py-2 text-green-950">
+                <span className="truncate">Consideration</span>
+                <span className="ml-1 font-bold tabular-nums">{Object.keys(roundGroups[0]).length}</span>
+              </div>
+              <div className="flex items-center justify-between rounded-md border border-amber-300 bg-amber-100 px-2.5 py-2 text-amber-950">
+                <span>Flagged</span>
+                <span className="font-bold tabular-nums">{Object.keys(roundGroups[1]).length}</span>
+              </div>
+              <div className="flex items-center justify-between rounded-md border border-rose-300 bg-rose-100 px-2.5 py-2 text-rose-950">
+                <span>Dropped</span>
+                <span className="font-bold tabular-nums">{Object.keys(roundGroups[2]).length}</span>
+              </div>
+            </div>
             <ToggleGroup
               type="single"
               variant="outline"
@@ -679,9 +682,15 @@ export default function DelibPortal(props: { user: any }) {
               </div>
             )}
           </div>
-          <ul className="flex-1 overflow-y-auto">
+          <ul className="flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {sortedUids().map((uid) => {
               const score = roundScores[uid];
+              const currentStatus =
+                uid in userGroups[0]
+                  ? "notDropped"
+                  : uid in userGroups[1]
+                  ? "flagged"
+                  : "dropped";
               return (
                 <ApplicantRow
                   key={uid}
@@ -690,11 +699,59 @@ export default function DelibPortal(props: { user: any }) {
                   onClick={() => setSelectedUid(uid)}
                 >
                   {score && (
-                    <Badge variant="secondary" className="tabular-nums">
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        "mr-4 h-9 shrink-0 px-2.5 text-sm tabular-nums",
+                        ratingBadgeClass(score.avg)
+                      )}
+                    >
                       {score.avg.toFixed(1)}
                     </Badge>
                   )}
-                  {statusIcon(uid)}
+                  {isAdmin ? (
+                    <>
+                      <div className="hidden shrink-0 md:flex">
+                        <ToggleGroup
+                          type="single"
+                          variant="outline"
+                          spacing={0}
+                          value={currentStatus}
+                          onValueChange={(v) => {
+                            if (v && v !== currentStatus) setStatus(uid, v as "dropped" | "flagged" | "notDropped");
+                          }}
+                        >
+                          <ToggleGroupItem
+                            value="notDropped"
+                            aria-label="Keep"
+                            title="Keep"
+                            className="h-9 w-9 p-0 data-[state=on]:z-10 data-[state=on]:!border-l data-[state=on]:!border-green-400 data-[state=on]:!bg-green-200 data-[state=on]:!text-green-950"
+                          >
+                            <CheckCircle2Icon className="size-5" />
+                          </ToggleGroupItem>
+                          <ToggleGroupItem
+                            value="flagged"
+                            aria-label="Flag"
+                            title="Flag"
+                            className="h-9 w-9 p-0 data-[state=on]:z-10 data-[state=on]:not-first:-ml-px data-[state=on]:!border-l data-[state=on]:!border-amber-400 data-[state=on]:!bg-amber-200 data-[state=on]:!text-amber-950"
+                          >
+                            <TriangleAlertIcon className="size-5" />
+                          </ToggleGroupItem>
+                          <ToggleGroupItem
+                            value="dropped"
+                            aria-label="Drop"
+                            title="Drop"
+                            className="h-9 w-9 p-0 data-[state=on]:z-10 data-[state=on]:not-first:-ml-px data-[state=on]:!border-l data-[state=on]:!border-rose-400 data-[state=on]:!bg-rose-200 data-[state=on]:!text-rose-950"
+                          >
+                            <BanIcon className="size-5" />
+                          </ToggleGroupItem>
+                        </ToggleGroup>
+                      </div>
+                      <span className="md:hidden">{statusIcon(uid)}</span>
+                    </>
+                  ) : (
+                    statusIcon(uid)
+                  )}
                 </ApplicantRow>
               );
             })}
@@ -702,45 +759,95 @@ export default function DelibPortal(props: { user: any }) {
         </aside>
 
         {selected && selectedUid ? (
-          <>
-            <main className="flex-1 overflow-y-auto bg-background">
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
+            <div className="flex items-center gap-2 border-b bg-background px-4 py-2.5 md:hidden">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setSelectedUid(null)}
+              >
+                <ArrowLeftIcon className="size-4" />
+                Back
+              </Button>
+              <span className="truncate text-sm font-semibold">{selected.fullName}</span>
+            </div>
+            <main className="bg-background md:flex-1 md:overflow-y-auto">
               {isAdmin && (
-                <div className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background px-6">
+                <div className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background px-4 sm:px-6">
                   <span className="flex flex-1 items-center gap-1 text-sm font-medium">
                     {statusIcon(selectedUid)}
                     {selectedUid in userGroups[0]
-                      ? "Under consideration"
+                      ? "Consideration"
                       : selectedUid in userGroups[1]
                       ? "Flagged for review"
                       : selected.dropped
                       ? "Dropped"
                       : "Pending drop"}
                   </span>
-                  <ButtonGroup>
-                    <Button
+                  {roundScores[selectedUid] && (
+                    <Badge
                       variant="outline"
-                      onClick={() => setStatus(selectedUid, "notDropped")}
+                      className={cn(
+                        "h-8 shrink-0 px-2.5 text-sm tabular-nums",
+                        ratingBadgeClass(roundScores[selectedUid].avg)
+                      )}
                     >
+                      {roundScores[selectedUid].avg.toFixed(1)}
+                    </Badge>
+                  )}
+                  <ToggleGroup
+                    type="single"
+                    variant="outline"
+                    spacing={0}
+                    value={
+                      selectedUid in userGroups[0]
+                        ? "notDropped"
+                        : selectedUid in userGroups[1]
+                        ? "flagged"
+                        : "dropped"
+                    }
+                    onValueChange={(v) => {
+                      if (v) setStatus(selectedUid, v as "dropped" | "flagged" | "notDropped");
+                    }}
+                  >
+                    <ToggleGroupItem value="notDropped" className="px-3">
                       Keep
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => setStatus(selectedUid, "flagged")}
-                    >
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="flagged" className="px-3">
                       Flag
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => setStatus(selectedUid, "dropped")}
-                    >
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="dropped" className="px-3">
                       Drop
-                    </Button>
-                  </ButtonGroup>
+                    </ToggleGroupItem>
+                  </ToggleGroup>
                 </div>
               )}
-              <ApplicantDetails user={selected} />
+              <div className="flex items-center gap-4 border-b bg-background px-6 py-5">
+                <Avatar className="h-20 w-20 shrink-0 shadow-sm sm:h-24 sm:w-24">
+                  <AvatarImage
+                    src={selected.PfpURL}
+                    alt={selected.fullName ? `${selected.fullName} profile` : "Applicant profile"}
+                    className="object-cover"
+                  />
+                  <AvatarFallback className="text-xl font-semibold">
+                    {selected.fullName
+                      ?.split(" ")
+                      .map((w) => w[0])
+                      .join("")
+                      .slice(0, 2) || "?"}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="min-w-0">
+                  <h2 className="truncate text-xl font-bold">{selected.fullName}</h2>
+                  <p className="mt-0.5 truncate text-sm text-muted-foreground">
+                    {[selected.major, formatGrade(selected.grade)].filter(Boolean).join(" · ") || "—"}
+                  </p>
+                </div>
+              </div>
+              <ApplicantDetails user={selected} hideAvatar />
             </main>
-            <aside className="flex w-96 shrink-0 flex-col border-l bg-background">
+            <aside className="flex w-full shrink-0 flex-col border-t bg-background md:w-72 md:border-t-0 md:border-l">
               <div className="flex h-14 shrink-0 items-center border-b px-4">
                 <h2 className="text-lg font-bold">Evaluations</h2>
               </div>
@@ -770,9 +877,9 @@ export default function DelibPortal(props: { user: any }) {
                 )}
               </div>
             </aside>
-          </>
+          </div>
         ) : (
-          <main className="flex-1 p-6">
+          <main className="hidden flex-1 p-6 md:block">
             <p className="mt-8 text-center text-sm text-muted-foreground">
               Select an applicant.
             </p>

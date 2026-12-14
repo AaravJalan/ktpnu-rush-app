@@ -1,14 +1,26 @@
 import { PaperClipIcon, BriefcaseIcon } from "@heroicons/react/20/solid";
-export default function ApplicantDetails(props: { user: ProfileType }) {
+const GRADE_LABELS: Record<string, string> = {
+  "First Year": "Freshman",
+  "Second Year": "Sophomore",
+  "Third Year": "Junior",
+  "Fourth Year": "Senior",
+};
+
+export default function ApplicantDetails(props: {
+  user: ProfileType;
+  hideAvatar?: boolean;
+}) {
   return (
     <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg">
-      <div className="flex justify-center pt-2 pb-6">
-        <img
-          src={props.user.PfpURL}
-          alt={props.user.fullName ? `${props.user.fullName} profile` : "Applicant profile"}
-          className="w-1/4 object-cover aspect-square rounded-full"
-        ></img>
-      </div>
+      {!props.hideAvatar && (
+        <div className="flex justify-center pt-2 pb-6">
+          <img
+            src={props.user.PfpURL}
+            alt={props.user.fullName ? `${props.user.fullName} profile` : "Applicant profile"}
+            className="w-1/4 object-cover aspect-square rounded-full"
+          ></img>
+        </div>
+      )}
       <div className="border-t border-gray-200 px-4 py-5 sm:p-0">
         <dl className="sm:divide-y sm:divide-gray-200">
           <div className="py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:py-5 sm:px-6">
@@ -32,7 +44,7 @@ export default function ApplicantDetails(props: { user: ProfileType }) {
           <div className="py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:py-5 sm:px-6">
             <dt className="text-sm font-medium text-gray-500">Grade</dt>
             <dd className="mt-1 text-sm text-gray-900 sm:col-span-2 sm:mt-0">
-              {props.user.grade}
+              {GRADE_LABELS[props.user.grade] ?? props.user.grade}
             </dd>
           </div>
           <div className="py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:py-5 sm:px-6">
