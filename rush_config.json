@@ -8,5 +8,10 @@
     "socialNight": "2027-01-13",
     "groupInterviews": "2027-01-14",
     "individualInterviews": "2027-01-15"
+  },
+  "rooms": {
+    "networkingNight": "Tech L211",
+    "socialNight": "Tech F281",
+    "groupInterviews": "Tech M345"
   }
 }

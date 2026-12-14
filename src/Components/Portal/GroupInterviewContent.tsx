@@ -89,7 +89,7 @@ function Checklist(props: { times: Slot[]; onSelect: (t: Slot) => void }) {
 }
 
 export default function GroupInterviewContent(props: { userDBEntry: ProfileType }) {
-  const { dates } = useRushConfig();
+  const { dates, rooms } = useRushConfig();
   const socialBooking = useBooking("social_nights");
   const groupBooking = useBooking("group_interviews");
   const social = useSlots("social", socialBooking);
@@ -115,7 +115,7 @@ export default function GroupInterviewContent(props: { userDBEntry: ProfileType 
           glass="rush-window-glass"
           title="SOCIAL NIGHT"
           blurb="Hang out and get to know the chapter!"
-          details={`${formatDate(dates.socialNight, true)} - Tech F281 - Business Casual`}
+          details={`${formatDate(dates.socialNight, true)} - ${rooms?.socialNight || "Tech F281"} - Business Casual`}
           selected={socialBooking && <BookingCard booking={socialBooking} date={formatDate(dates.socialNight, true)} />}
           tips={["No laptop required", ...TIPS]}
           status={social.status}
@@ -138,7 +138,7 @@ export default function GroupInterviewContent(props: { userDBEntry: ProfileType 
               Please bring a laptop!
             </>
           }
-          details={`${formatDate(dates.groupInterviews, true)} - Tech M345 - Business Casual`}
+          details={`${formatDate(dates.groupInterviews, true)} - ${rooms?.groupInterviews || "Tech M345"} - Business Casual`}
           selected={groupBooking && <BookingCard booking={groupBooking} date={formatDate(dates.groupInterviews, true)} />}
           tips={["Bring a charged laptop", ...TIPS]}
           status={group.status}

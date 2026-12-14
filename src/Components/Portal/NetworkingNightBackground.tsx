@@ -1,4 +1,5 @@
 import { useEffect, useReducer, useRef } from "react";
+import { useRushConfig } from "@framework/RushConfigContext";
 
 type Guest = {
   kind: "astronaut" | "alien";
@@ -140,6 +141,7 @@ function Clock() {
 }
 
 function Room() {
+  const { rooms } = useRushConfig();
   return (
     <>
       <rect width="560" height="250" fill="#30194d" />
@@ -210,7 +212,7 @@ function Room() {
               <tspan fill="#1b6b33" fontWeight="700">$</tspan> cat event_details.txt
             </text>
             <text x="150.5" y="81.3" fontSize="3.9" fontWeight="600" fill="#211235">
-              LOCATION<tspan x="176">Tech L211</tspan>
+              LOCATION<tspan x="176">{rooms?.networkingNight || "Tech L211"}</tspan>
             </text>
             <text x="150.5" y="86.7" fontSize="3.9" fontWeight="600" fill="#211235">
               TIME<tspan x="176">7:00 PM</tspan>
