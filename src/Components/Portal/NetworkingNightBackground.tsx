@@ -1,4 +1,5 @@
 import { useEffect, useReducer, useRef } from "react";
+import { useRushConfig } from "@framework/RushConfigContext";
 
 type Guest = {
   kind: "astronaut" | "alien";
@@ -140,6 +141,7 @@ function Clock() {
 }
 
 function Room() {
+  const { rooms } = useRushConfig();
   return (
     <>
       <rect width="560" height="250" fill="#30194d" />
@@ -194,17 +196,37 @@ function Room() {
           <rect x="160" y="112" width="80" height="2" fill="#654095" />
           <rect x="214" y="110" width="8" height="2" fill="#4e2a84" />
           <rect x="226" y="110" width="8" height="2" fill="#7ee08a" />
-          <g fill="#211235" fontFamily="JetBrains Mono, monospace" fontSize="5.4">
-            <g textAnchor="middle" fontWeight="700">
-              <text x="200" y="62">CONGRATS, YOU&apos;RE INVITED</text>
-              <text x="200" y="69">TO OUR NETWORKING NIGHT!</text>
-            </g>
-            <text x="153" y="82">LOCATION: TECH L211</text>
-            <text x="153" y="89">TIME: 7:00 PM</text>
-            <text x="153" y="96">DRESS CODE: BUSINESS CASUAL</text>
-            <text x="153" y="103">NO LAPTOP REQUIRED</text>
+          <rect x="151" y="55" width="2" height="2" fill="#ff8fab" />
+          <rect x="155" y="55" width="2" height="2" fill="#ffd36e" />
+          <rect x="159" y="55" width="2" height="2" fill="#7ee08a" />
+          <rect x="147" y="59" width="106" height="1" fill="#654095" opacity="0.45" />
+          <g fill="#211235" fontFamily="JetBrains Mono, monospace">
+            <text x="164" y="57.2" fill="#30194d" fontSize="3.1" fontWeight="600">invite.log</text>
+            <text x="150.5" y="64" fontSize="2.5" fill="#4e2a84" opacity="0.9">
+              <tspan fill="#1b6b33" fontWeight="700">$</tspan> check-status
+            </text>
+            <text x="150.5" y="69.3" fontSize="3.6" fontWeight="700">
+              Congrats, you&apos;re invited to Networking Night!
+            </text>
+            <text x="150.5" y="76" fontSize="2.5" fill="#4e2a84" opacity="0.9">
+              <tspan fill="#1b6b33" fontWeight="700">$</tspan> cat event_details.txt
+            </text>
+            <text x="150.5" y="81.3" fontSize="3.9" fontWeight="600" fill="#211235">
+              LOCATION<tspan x="176">{rooms?.networkingNight || "Tech L211"}</tspan>
+            </text>
+            <text x="150.5" y="86.7" fontSize="3.9" fontWeight="600" fill="#211235">
+              TIME<tspan x="176">7:00 PM</tspan>
+            </text>
+            <text x="150.5" y="92.1" fontSize="3.9" fontWeight="600" fill="#211235">
+              DRESS<tspan x="176">Business Casual</tspan>
+            </text>
+            <text x="150.5" y="98.8" fontSize="2.5" fill="#4e2a84" opacity="0.9">
+              <tspan fill="#1b6b33" fontWeight="700">$</tspan> ./requirements.sh
+            </text>
+            <text x="150.5" y="104.2" fontSize="3.9" fontWeight="600">
+              → No laptop required
+            </text>
           </g>
-          <rect x="153" y="73" width="94" height="1" fill="#7ee08a" />
         </g>
       </g>
       <Lights />

@@ -9,4 +9,9 @@ declare type RushConfig = {
     groupInterviews: string;
     individualInterviews: string;
   };
+  rooms?: {
+    networkingNight?: string;
+    socialNight?: string;
+    groupInterviews?: string;
+  };
 };
