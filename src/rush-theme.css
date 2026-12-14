@@ -765,8 +765,8 @@ textarea {
   background: #654095;
 }
 .ktp-rush .rush-window-glass {
-  background-color: #160e27;
-  background-image: radial-gradient(#d8c4ff 1px, transparent 1.5px), radial-gradient(#9b84b8 1px, transparent 1.5px);
+  background-color: #281947;
+  background-image: radial-gradient(rgba(216, 196, 255, 0.28) 1px, transparent 1.5px), radial-gradient(rgba(155, 132, 184, 0.22) 1px, transparent 1.5px);
   background-size: 97px 83px, 61px 53px;
   background-position: 13px 17px, 41px 29px;
 }
@@ -799,7 +799,7 @@ textarea {
   font-variant-ligatures: none;
 }
 .ktp-rush .rush-window-glass .rush-ascii-slot:not(:hover, :focus-visible) {
-  background: #160e27;
+  background: #281947;
 }
 .ktp-rush .rush-board-item:hover,
 .ktp-rush .rush-board-item:focus-visible {

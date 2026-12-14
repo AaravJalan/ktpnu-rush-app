@@ -6,7 +6,7 @@ import { httpsCallable } from "firebase/functions";
 import { FirebaseContext } from "@framework/FirebaseContext";
 import { formatDate, useRushConfig } from "@framework/RushConfigContext";
 
-const TIPS = ["business casual", "need to reschedule? email ktpnorthwestern@gmail.com"];
+const TIPS = ["Business casual", "Need to reschedule? Email ktpnorthwesterntech@gmail.com"];
 const RINGED = [
   String.raw`     .-"""-.     `,
   String.raw`  ,-/:: .   \-,  `,
@@ -47,11 +47,11 @@ function useSlots(type: "social" | "group", booking?: Booking | null) {
   }, [functions, type, booking]);
 
   const status = failed
-    ? "couldn't load slots. refresh or email ktpnorthwestern@gmail.com"
+    ? "Couldn't load slots. Refresh or email ktpnorthwesterntech@gmail.com"
     : !times
-      ? "loading slots..."
+      ? "Loading slots..."
       : times.length === 0
-        ? "no slots open. check back soon"
+        ? "No slots open. Check back soon"
         : null;
   return { times: times ?? [], status };
 }
@@ -101,8 +101,12 @@ export default function GroupInterviewContent(props: { userDBEntry: ProfileType 
     <div className="px-4 pt-6 pb-8 md:px-8 md:pt-8">
       <p className="mb-8 text-center font-mono text-sm text-[#d8c4ff] sm:text-base md:mb-8 lg:text-lg">
         Congrats, we&apos;d like to invite you to our social night and group interview!
-        <br />
-        Please select a time for both events below.
+        {!(socialBooking && groupBooking) && (
+          <>
+            <br />
+            Please select a time for both events below.
+          </>
+        )}
       </p>
       <div className="grid justify-items-center gap-8 md:grid-cols-2">
       <div className="flex w-full flex-col items-center">
@@ -110,10 +114,10 @@ export default function GroupInterviewContent(props: { userDBEntry: ProfileType 
           frame="rush-window text-[#d8c4ff] lg:text-base"
           glass="rush-window-glass"
           title="SOCIAL NIGHT"
-          blurb="hang out and get to know the chapter!"
-          details={`${formatDate(dates.socialNight, true).toLowerCase()} - tech f281 - business casual`}
+          blurb="Hang out and get to know the chapter!"
+          details={`${formatDate(dates.socialNight, true)} - Tech F281 - Business Casual`}
           selected={socialBooking && <BookingCard booking={socialBooking} date={formatDate(dates.socialNight, true)} />}
-          tips={TIPS}
+          tips={["No laptop required", ...TIPS]}
           status={social.status}
         >
           <Planets times={social.times} onSelect={selectSocial} />
@@ -129,14 +133,14 @@ export default function GroupInterviewContent(props: { userDBEntry: ProfileType 
           title="GROUP INTERVIEW"
           blurb={
             <>
-              work through a problem with other rushees!
+              Work through a problem with other rushees!
               <br />
-              please bring a laptop!
+              Please bring a laptop!
             </>
           }
-          details={`${formatDate(dates.groupInterviews, true).toLowerCase()} - tech m345 - business casual`}
+          details={`${formatDate(dates.groupInterviews, true)} - Tech M345 - Business Casual`}
           selected={groupBooking && <BookingCard booking={groupBooking} date={formatDate(dates.groupInterviews, true)} />}
-          tips={["bring a charged laptop", ...TIPS]}
+          tips={["Bring a charged laptop", ...TIPS]}
           status={group.status}
         >
           <Checklist times={group.times} onSelect={selectGroup} />
