@@ -6,8 +6,8 @@ import { FirebaseContext } from "@framework/FirebaseContext";
 import { formatDate, useRushConfig } from "@framework/RushConfigContext";
 
 const CONFIRMED = [
-  "can't find your interviewer? call them",
-  "must reschedule? text them asap",
+  "Can't find your interviewer? Call them",
+  "Must reschedule? Text them asap",
 ];
 
 export default function CoffeeChatContent(props: { userDBEntry: ProfileType }) {
@@ -33,15 +33,15 @@ export default function CoffeeChatContent(props: { userDBEntry: ProfileType }) {
   }, [functions, booking]);
 
   const status = isLoadingTimes
-    ? "loading slots..."
+    ? "Loading slots..."
     : loadFailed
-      ? "couldn't load slots. refresh or email ktpnorthwestern@gmail.com"
+      ? "Couldn't load slots. Refresh or email ktpnorthwesterntech@gmail.com"
       : times.length === 0
-        ? "no slots open. check back soon"
+        ? "No slots open. Check back soon"
         : null;
 
   return (
-    <div className="flex justify-center px-4 pt-6 pb-8">
+    <div className="flex flex-col items-center gap-4 px-4 pt-6 pb-8">
       <SlotScreen
         title="COFFEE CHATS"
         blurb={
@@ -51,13 +51,36 @@ export default function CoffeeChatContent(props: { userDBEntry: ProfileType }) {
             Select a time to chat with 1-2 of our brothers below.
           </>
         }
-        details="business casual, ~20 min chats, no laptop"
         selected={booking && <BookingCard booking={booking} date={formatDate(dates.coffeeChats, true)} />}
         tips={CONFIRMED}
         status={status}
       >
         <TimeSelections times={times} userDBEntry={props.userDBEntry} selectMethod="coffee_chats" name="Coffee Chat times" layout="banner" />
       </SlotScreen>
+      <div className="pointer-events-auto flex w-full max-w-xl flex-col gap-3 font-mono text-xs text-[#d8c4ff] sm:text-sm lg:hidden">
+        <div className="border-[3px] border-[#4e2a84] bg-[#160e27] px-5 py-3">
+          <p className="text-center font-bold text-[#7ee08a]">
+            ALL TIMES ON {formatDate(dates.coffeeChats).toUpperCase()}
+          </p>
+          <div className="my-2 h-px w-full bg-[#654095]" />
+          <div className="space-y-1">
+            <p>→ Dress Code: Business Casual</p>
+            <p>→ No laptop required</p>
+            <p>→ Chat with 1-2 brothers</p>
+          </div>
+        </div>
+        <div className="border-[3px] border-[#4e2a84] bg-[#160e27] px-5 py-3 text-center">
+          <p className="font-bold text-[#7ee08a]">HAVE ANY QUESTIONS?</p>
+          <div className="my-2 h-px w-full bg-[#654095]" />
+          <p>
+            Please reach out to{" "}
+            <a href="mailto:ktpnorthwestern@gmail.com" className="underline decoration-[#654095] underline-offset-2 hover:text-[#7ee08a]">
+              ktpnorthwestern@gmail.com
+            </a>
+            !
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
