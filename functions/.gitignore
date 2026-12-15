@@ -1,4 +1,4 @@
 node_modules/
-.secret.local
-.env.local
+.secret*
+.env*
 creds.json

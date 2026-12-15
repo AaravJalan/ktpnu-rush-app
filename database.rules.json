@@ -4,36 +4,67 @@
       ".read": true
     },
     "rush_users": {
-      ".read": "auth != null && (root.child('rush_users').child(auth.uid).child('admin').val() === true || root.child('rush_users').child(auth.uid).child('readonly').val() === true || (auth.token.email != null && root.child('ktp_member_emails').child(auth.token.email.replace('.', ',')).val() === true))",
-      ".write": "root.child('rush_users').child(auth.uid).child('admin').val() === true",
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email != null && auth.token.email.toLowerCase().matches(/^[a-z0-9._%+-]+@(u\\.)?northwestern\\.edu$/) && (((root.child('rush_users').child(auth.uid).child('admin').val() === true || root.child('admin_emails').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true) || root.child('rush_users').child(auth.uid).child('readonly').val() === true) || root.child('ktp_member_emails').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true)",
+      ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email != null && auth.token.email.toLowerCase().matches(/^[a-z0-9._%+-]+@(u\\.)?northwestern\\.edu$/) && (root.child('rush_users').child(auth.uid).child('admin').val() === true || root.child('admin_emails').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true)",
       "$user_id": {
-        ".read": "$user_id === auth.uid || (auth != null && auth.token.email != null && root.child('ktp_member_emails').child(auth.token.email.replace('.', ',')).val() === true) || root.child('rush_users').child(auth.uid).child('admin').val() === true || root.child('rush_users').child(auth.uid).child('readonly').val() === true",
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email != null && auth.token.email.toLowerCase().matches(/^[a-z0-9._%+-]+@(u\\.)?northwestern\\.edu$/) && $user_id === auth.uid",
         "$child": {
-          ".write": "$user_id === auth.uid && ($child !== 'stage') && ($child !== 'dropped') && ($child !== 'pending_drop') && ($child !== 'flagged') && ($child !== 'readonly') && ($child !== 'admin') && ($child !== 'can_vote')"
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email != null && auth.token.email.toLowerCase().matches(/^[a-z0-9._%+-]+@(u\\.)?northwestern\\.edu$/) && $user_id === auth.uid && root.child('rush_users').child(auth.uid).child('completed_application').val() !== true && root.child('rush_config').child('applicationsClosed').val() !== true && now <= (root.child('rush_config').child('applicationDeadlineMs').isNumber() ? root.child('rush_config').child('applicationDeadlineMs').val() : 1799715600000) && $child.matches(/^(fullName|hometown|gender|grade|major|minor|gpa|linkedinURL|techInterest|whyKTP|scientificBreakthrough|brandCompany|passion|funFact|PfpURL|ResumeURL|completed_application|email)$/) && ($child !== 'email' || newData.val() === auth.token.email) && ($child !== 'completed_application' || newData.val() === true)"
         }
       }
     },
+    "admin_emails": {
+      "$email": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email != null && auth.token.email.toLowerCase().matches(/^[a-z0-9._%+-]+@(u\\.)?northwestern\\.edu$/) && $email === auth.token.email.toLowerCase().replace('.', ',')"
+      }
+    },
     "ktp_member_emails": {
-      ".read": "auth != null",
-      ".write": "root.child('rush_users').child(auth.uid).child('admin').val() === true"
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email != null && auth.token.email.toLowerCase().matches(/^[a-z0-9._%+-]+@(u\\.)?northwestern\\.edu$/) && (root.child('rush_users').child(auth.uid).child('admin').val() === true || root.child('admin_emails').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true)",
+      ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email != null && auth.token.email.toLowerCase().matches(/^[a-z0-9._%+-]+@(u\\.)?northwestern\\.edu$/) && (root.child('rush_users').child(auth.uid).child('admin').val() === true || root.child('admin_emails').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true)",
+      "$email": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email != null && auth.token.email.toLowerCase().matches(/^[a-z0-9._%+-]+@(u\\.)?northwestern\\.edu$/) && $email === auth.token.email.toLowerCase().replace('.', ',')"
+      }
     },
     "delib_rounds": {
-      ".read": "auth != null && (root.child('rush_users').child(auth.uid).child('admin').val() === true || root.child('rush_users').child(auth.uid).child('readonly').val() === true || (auth.token.email != null && root.child('ktp_member_emails').child(auth.token.email.replace('.', ',')).val() === true))",
-      ".write": "root.child('rush_users').child(auth.uid).child('admin').val() === true"
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email != null && auth.token.email.toLowerCase().matches(/^[a-z0-9._%+-]+@(u\\.)?northwestern\\.edu$/) && (((root.child('rush_users').child(auth.uid).child('admin').val() === true || root.child('admin_emails').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true) || root.child('rush_users').child(auth.uid).child('readonly').val() === true) || root.child('ktp_member_emails').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true)",
+      ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email != null && auth.token.email.toLowerCase().matches(/^[a-z0-9._%+-]+@(u\\.)?northwestern\\.edu$/) && (root.child('rush_users').child(auth.uid).child('admin').val() === true || root.child('admin_emails').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true)"
     },
     "delib_votes": {
-      ".read": "auth != null && (root.child('rush_users').child(auth.uid).child('admin').val() === true || root.child('rush_users').child(auth.uid).child('readonly').val() === true || (auth.token.email != null && root.child('ktp_member_emails').child(auth.token.email.replace('.', ',')).val() === true))",
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email != null && auth.token.email.toLowerCase().matches(/^[a-z0-9._%+-]+@(u\\.)?northwestern\\.edu$/) && (root.child('rush_users').child(auth.uid).child('admin').val() === true || root.child('admin_emails').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true)",
       "$roundId": {
         "$voterKey": {
-          ".write": "auth != null && auth.token.email != null && auth.token.email.matches(/.*@(u\\.)?northwestern\\.edu$/) && $voterKey === auth.token.email.replace('.', ',') && root.child('ktp_member_emails').child(auth.token.email.replace('.', ',')).val() === true && root.child('delib_rounds').child($roundId).child('published').val() !== true"
+          ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email != null && auth.token.email.toLowerCase().matches(/^[a-z0-9._%+-]+@(u\\.)?northwestern\\.edu$/) && $voterKey === auth.token.email.toLowerCase().replace('.', ',') && root.child('ktp_member_emails').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true",
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email != null && auth.token.email.toLowerCase().matches(/^[a-z0-9._%+-]+@(u\\.)?northwestern\\.edu$/) && $voterKey === auth.token.email.toLowerCase().replace('.', ',') && root.child('ktp_member_emails').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true && root.child('delib_rounds').child($roundId).child('published').val() !== true",
+          "$applicant": {
+            ".validate": "newData.hasChildren(['stars']) && newData.child('stars').isNumber() && newData.child('stars').val() >= 0 && newData.child('stars').val() <= 5 && (!root.child('voter_aliases').child(auth.uid).exists() || !newData.parent().parent().parent().parent().child('delib_votes_anon').child($roundId).child(root.child('voter_aliases').child(auth.uid).val()).child($applicant).exists())"
+          }
+        }
+      }
+    },
+    "voter_aliases": {
+      "$uid": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email != null && auth.token.email.toLowerCase().matches(/^[a-z0-9._%+-]+@(u\\.)?northwestern\\.edu$/) && $uid === auth.uid && root.child('ktp_member_emails').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email != null && auth.token.email.toLowerCase().matches(/^[a-z0-9._%+-]+@(u\\.)?northwestern\\.edu$/) && $uid === auth.uid && root.child('ktp_member_emails').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true && !data.exists()",
+        ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/)"
+      }
+    },
+    "delib_votes_anon": {
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email != null && auth.token.email.toLowerCase().matches(/^[a-z0-9._%+-]+@(u\\.)?northwestern\\.edu$/) && (root.child('rush_users').child(auth.uid).child('admin').val() === true || root.child('admin_emails').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true)",
+      "$roundId": {
+        "$alias": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email != null && auth.token.email.toLowerCase().matches(/^[a-z0-9._%+-]+@(u\\.)?northwestern\\.edu$/) && root.child('ktp_member_emails').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true && root.child('voter_aliases').child(auth.uid).val() === $alias",
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email != null && auth.token.email.toLowerCase().matches(/^[a-z0-9._%+-]+@(u\\.)?northwestern\\.edu$/) && root.child('ktp_member_emails').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true && root.child('voter_aliases').child(auth.uid).val() === $alias && root.child('delib_rounds').child($roundId).child('published').val() !== true",
+          "$applicant": {
+            ".validate": "newData.hasChildren(['stars']) && newData.child('stars').isNumber() && newData.child('stars').val() >= 0 && newData.child('stars').val() <= 5 && !newData.parent().parent().parent().parent().child('delib_votes').child($roundId).child(auth.token.email.toLowerCase().replace('.', ',')).child($applicant).exists()"
+          }
         }
       }
     },
     "rush_bookings": {
-      ".read": "auth != null && (root.child('rush_users').child(auth.uid).child('admin').val() === true || root.child('rush_users').child(auth.uid).child('readonly').val() === true || (auth.token.email != null && root.child('ktp_member_emails').child(auth.token.email.replace('.', ',')).val() === true))",
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email != null && auth.token.email.toLowerCase().matches(/^[a-z0-9._%+-]+@(u\\.)?northwestern\\.edu$/) && ((root.child('rush_users').child(auth.uid).child('admin').val() === true || root.child('admin_emails').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true) || root.child('rush_users').child(auth.uid).child('readonly').val() === true)",
       "$event": {
         "$user_id": {
-          ".read": "$user_id === auth.uid"
+          ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.token.email != null && auth.token.email.toLowerCase().matches(/^[a-z0-9._%+-]+@(u\\.)?northwestern\\.edu$/) && $user_id === auth.uid"
         }
       }
     }

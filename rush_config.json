@@ -1,6 +1,7 @@
 {
   "cycleName": "Winter 2027",
-  "applicationDeadline": "2027-01-11T07:00:00-06:00",
+  "applicationDeadline": "2027-01-11T19:00:00-06:00",
+  "applicationDeadlineMs": 1799715600000,
   "techEmail": "ktpnorthwesterntech@gmail.com",
   "contactEmail": "ktpnorthwestern@gmail.com",
   "dates": {

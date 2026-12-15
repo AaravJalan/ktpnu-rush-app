@@ -74,15 +74,17 @@ export default function Application(props: {
   const whyKTPRef = useRef(null);
   const resumeRef = useRef(null);
   const pfpRef = useRef(null);
-  const pfpImgRef = useRef(null);
 
   const database = useContext(FirebaseContext).database;
   const storage = useContext(FirebaseContext).storage;
   const { applicationDeadline, cycleName, contactEmail = "ktpnorthwestern@gmail.com" } = useRushConfig();
 
   const [showFailureNotif, setFailureNotif] = useState(false);
-  const [resumeAdded, setResumeAdded] = useState(false);
-  const [pfpAdded, setPfpAdded] = useState(false);
+  const [resumeName, setResumeName] = useState(props.userEntry.ResumeURL ? "Saved resume" : "");
+  const [uploadingResume, setUploadingResume] = useState(false);
+  const [photoURL, setPhotoURL] = useState(props.userEntry.PfpURL);
+  const [photoPreview, setPhotoPreview] = useState<string>();
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [gender, setGender] = useState("Female");
   const [grade, setGrade] = useState("Freshman");
   const [majors, setMajors] = useState<string[]>([]);
@@ -95,8 +97,8 @@ export default function Application(props: {
     }
   }, [props.user]);
 
-  useEffect(() => {
-    if (new Date() > new Date(applicationDeadline) && !props.readonly) {
+  function ensureBeforeDeadline() {
+    if (!props.readonly && new Date() > new Date(applicationDeadline)) {
       Swal.fire({
         icon: "error",
         title: "Applications are closed!",
@@ -104,7 +106,13 @@ export default function Application(props: {
       }).then(() => {
         window.location.href = "https://ktpnu.com";
       });
+      return false;
     }
+    return true;
+  }
+
+  useEffect(() => {
+    ensureBeforeDeadline();
   }, [props.readonly, applicationDeadline, cycleName]);
 
   useEffect(() => {
@@ -136,11 +144,69 @@ export default function Application(props: {
       brandCompanyRef.current.value = props.userEntry.brandCompany || "";
       passionRef.current.value = props.userEntry.passion || "";
       funFactRef.current.value = props.userEntry.funFact || "";
-      if (props.userEntry.PfpURL) {
-        pfpImgRef.current.src = props.userEntry.PfpURL;
-      }
     }
   }, [props.userEntry]);
+
+  useEffect(() => () => {
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+  }, [photoPreview]);
+
+  async function uploadResume(file: File) {
+    if (!ensureBeforeDeadline()) return;
+    setUploadingResume(true);
+    try {
+      if (!/\.pdf$/i.test(file.name) || (file.type && file.type !== "application/pdf") ||
+          !file.size || file.size >= 10 * 1024 * 1024) {
+        throw new Error("Choose a PDF smaller than 10 MB.");
+      }
+      const path = `rush_resumes/${props.user.uid}.pdf`;
+      const snapshot = await uploadBytes(sRef(storage, path), file, { contentType: "application/pdf" });
+      const url = await getDownloadURL(snapshot.ref);
+      await update(ref(database, `rush_users/${props.user.uid}`), { ResumeURL: url });
+      setResumeName(file.name);
+      if (resumeRef.current) removeRedIfApplicable(resumeRef);
+    } catch (error) {
+      Swal.fire({
+        icon: "error",
+        title: "Could not upload resume",
+        text: error instanceof Error ? error.message : "Please try again.",
+      });
+    } finally {
+      setUploadingResume(false);
+    }
+  }
+
+  async function uploadPhoto(file: File) {
+    if (!ensureBeforeDeadline()) return;
+    setUploadingPhoto(true);
+    try {
+      const extension = file.name.split(".").pop()?.toLowerCase();
+      const contentType = extension === "png" ? "image/png" : "image/jpeg";
+      if (!/\.(jpe?g|png)$/i.test(file.name) || (file.type && file.type !== contentType)) {
+        throw new Error("Please choose a JPEG or PNG photo.");
+      }
+      if (!file.size || file.size >= 10 * 1024 * 1024) {
+        throw new Error("Please choose a photo smaller than 10 MB.");
+      }
+      if (!pfpRef.current) return;
+      setPhotoPreview(URL.createObjectURL(file));
+      const path = `rush_pfps/${props.user.uid}.${extension}`;
+      const snapshot = await uploadBytes(sRef(storage, path), file, { contentType });
+      const url = await getDownloadURL(snapshot.ref);
+      await update(ref(database, `rush_users/${props.user.uid}`), { PfpURL: url });
+      setPhotoURL(url);
+      if (pfpRef.current) removeRedIfApplicable(pfpRef);
+    } catch (error) {
+      setPhotoPreview(undefined);
+      Swal.fire({
+        icon: "error",
+        title: "Could not upload photo",
+        text: error instanceof Error ? error.message : "Please try again.",
+      });
+    } finally {
+      setUploadingPhoto(false);
+    }
+  }
 
   function getListString(items: string[], query: string) {
     const pending = query.trim();
@@ -152,7 +218,7 @@ export default function Application(props: {
   }
 
   async function persistField(field: "major" | "minor", nextItems: string[]) {
-    if (props.readonly || !props.user?.uid) return;
+    if (props.readonly || !props.user?.uid || !ensureBeforeDeadline()) return;
     try {
       await update(ref(database, "rush_users/" + props.user.uid), {
         [field]: nextItems.join(", "),
@@ -208,6 +274,7 @@ export default function Application(props: {
   }
 
   async function completeSubmission() {
+    if (!ensureBeforeDeadline()) return;
     var skip = false;
     var ps: ProfileType = {
       fullName: "",
@@ -225,7 +292,8 @@ export default function Application(props: {
       funFact: "",
       completed_application: true,
     };
-    ps.fullName = nameRef.current.value;
+    ps.email = props.user.email;
+    ps.fullName = nameRef.current.value.trim();
     ps.hometown = hometownRef.current.value;
     ps.gender = gender;
     ps.grade = grade;
@@ -309,11 +377,11 @@ export default function Application(props: {
           "We appreciate the enthusiasm, but your 'Why KTP?' can't be more than 250 words!",
       });
     }
-    if (!resumeAdded) {
+    if (!resumeName || uploadingResume) {
       resumeRef.current.setAttribute("aria-invalid", "true");
       skip = true;
     }
-    if (!pfpAdded) {
+    if (!photoURL || uploadingPhoto) {
       pfpRef.current.setAttribute("aria-invalid", "true");
       skip = true;
     }
@@ -327,7 +395,16 @@ export default function Application(props: {
         confirmButtonText: "Yes, I'm ready!",
       }).then(async (res) => {
         if (res.isConfirmed) {
-          await update(ref(database, "rush_users/" + props.user.uid), ps);
+          try {
+            await update(ref(database, "rush_users/" + props.user.uid), ps);
+          } catch {
+            Swal.fire({
+              icon: "error",
+              title: "Error submitting application",
+              text: `Please email ${contactEmail} if this issue persists.`,
+            });
+            return;
+          }
           Swal.fire({
             icon: "success",
             title: "Rush Application Submitted!",
@@ -336,14 +413,6 @@ export default function Application(props: {
             timerProgressBar: true,
           }).then(() => {
             window.location.reload();
-          }).catch(() => {
-            Swal.fire({
-              icon: "error",
-              title: "Error submitting application",
-              text: `Please email ${contactEmail} if this issue persists.`,
-            }).then(() => {
-              window.location.reload();
-            });
           });
         }
       });
@@ -355,7 +424,7 @@ export default function Application(props: {
   }
 
   async function saveResponses() {
-    if (!props.user?.uid) {
+    if (!props.user?.uid || !ensureBeforeDeadline()) {
       return;
     }
 
@@ -520,109 +589,21 @@ export default function Application(props: {
                           <img
                             className="h-full w-full text-gray-300 object-cover"
                             id="profPicImg"
-                            src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTt1ceyneFkZchgkrwN7dZxWNl_C5Dctvc5BzNh_rEzPQ&s"
+                            src={photoPreview || photoURL || "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTt1ceyneFkZchgkrwN7dZxWNl_C5Dctvc5BzNh_rEzPQ&s"}
                             alt="Profile preview"
-                            ref={pfpImgRef}
                           />
                         </span>
                         {!props.readonly && (
                           <Button variant="outline" asChild>
                           <label htmlFor="photo-upload" ref={pfpRef}>
-                            <span>Upload from device</span>
+                            <span>{uploadingPhoto ? "Uploading…" : "Upload from device"}</span>
                             <input
-                              onChange={() => {
-                                removeRedIfApplicable(pfpRef);
-                                var inputElem = document.getElementById(
-                                  "photo-upload",
-                                );
-                                //@ts-ignore
-                                if (inputElem.files && inputElem.files[0]) {
-                                  //@ts-ignore
-                                  const fileName = inputElem.files[0].name;
-                                  if (
-                                    !(
-                                      fileName.substring(
-                                          fileName.indexOf("."),
-                                          fileName.length,
-                                        ) === ".JPEG" ||
-                                      fileName.substring(
-                                          fileName.indexOf("."),
-                                          fileName.length,
-                                        ) === ".jpeg" ||
-                                      fileName.substring(
-                                          fileName.indexOf("."),
-                                          fileName.length,
-                                        ) === ".png" ||
-                                      fileName.substring(
-                                          fileName.indexOf("."),
-                                          fileName.length,
-                                        ) === ".PNG" ||
-                                      fileName.substring(
-                                          fileName.indexOf("."),
-                                          fileName.length,
-                                        ) === ".jpg" ||
-                                      fileName.substring(
-                                          fileName.indexOf("."),
-                                          fileName.length,
-                                        ) === ".JPG"
-                                    )
-                                  ) {
-                                    Swal.fire({
-                                      icon: "error",
-                                      title:
-                                        "Cover picture uploads must be in jpeg or png format and less than 10 mb in size.",
-                                    });
-                                  } else {
-                                    var reader = new FileReader();
-
-                                    reader.onload = function (e) {
-                                      //@ts-ignore
-                                      document.getElementById(
-                                        "profPicImg",
-                                        //@ts-ignore
-                                      ).src = e.target.result;
-                                    };
-                                    //@ts-ignore
-                                    reader.readAsDataURL(inputElem.files[0]);
-                                    const storageRef = sRef(
-                                      storage,
-                                      "rush_pfps/" +
-                                        props.user.uid +
-                                        fileName.substring(
-                                          fileName.indexOf("."),
-                                          fileName.length,
-                                        ),
-                                    );
-                                    //@ts-ignore
-                                    uploadBytes(storageRef, inputElem.files[0])
-                                      .then((snapshot) => {
-                                        console.log("Uploaded bytes");
-                                        getDownloadURL(snapshot.ref)
-                                          .then((downloadURL) => {
-                                            update(
-                                              ref(
-                                                database,
-                                                "rush_users/" + props.user.uid,
-                                              ),
-                                              {
-                                                PfpURL: downloadURL,
-                                              },
-                                            ).then(() => {
-                                              console.log(
-                                                "Successfully uploaded profile picture\n",
-                                              );
-                                              setPfpAdded(true);
-                                            });
-                                          })
-                                          .catch((err) => {
-                                            alert(err);
-                                          });
-                                      })
-                                      .catch((err) => {
-                                        alert(err);
-                                      });
-                                  }
-                                }
+                              accept="image/jpeg,image/png"
+                              disabled={uploadingPhoto}
+                              onChange={(event) => {
+                                const file = event.currentTarget.files?.[0];
+                                event.currentTarget.value = "";
+                                if (file) void uploadPhoto(file);
                               }}
                               type="file"
                               id="photo-upload"
@@ -812,96 +793,29 @@ export default function Application(props: {
                         </Label>
                         <div className="mt-2 flex items-center">
                           <Button variant="outline" asChild>
-                          <label htmlFor="resume-upload" ref={resumeRef}>
-                            <span>Upload from device</span>
-                            <input
-                              id="resume-upload"
-                              name="resume-upload"
-                              type="file"
-                              className="sr-only"
-                              onChange={() => {
-                                removeRedIfApplicable(resumeRef);
-                                var inputElem = document.getElementById(
-                                  "resume-upload",
-                                );
-                                //@ts-ignore
-                                if (inputElem.files && inputElem.files[0]) {
-                                  //@ts-ignore
-                                  const fileName = inputElem.files[0].name;
-                                  if (
-                                    !(
-                                      fileName.substring(
-                                          fileName.indexOf("."),
-                                          fileName.length,
-                                        ) === ".pdf" ||
-                                      fileName.substring(
-                                          fileName.indexOf("."),
-                                          fileName.length,
-                                        ) === ".PDF"
-                                    )
-                                  ) {
-                                    Swal.fire({
-                                      icon: "error",
-                                      title:
-                                        "Resume uploads must be in pdf format",
-                                    });
-                                  } else {
-                                    const storageRef = sRef(
-                                      storage,
-                                      "rush_resumes/" +
-                                        props.user.uid +
-                                        fileName.substring(
-                                          fileName.indexOf("."),
-                                          fileName.length,
-                                        ),
-                                    );
-
-                                    document
-                                      .getElementById("resume-name")
-                                      .classList.remove("hidden");
-                                    document.getElementById(
-                                      "resume-name-text",
-                                    ).textContent = fileName;
-                                    //@ts-ignore
-                                    uploadBytes(storageRef, inputElem.files[0])
-                                      .then((snapshot) => {
-                                        getDownloadURL(snapshot.ref)
-                                          .then((downloadURL) => {
-                                            update(
-                                              ref(
-                                                database,
-                                                "rush_users/" + props.user.uid,
-                                              ),
-                                              {
-                                                ResumeURL: downloadURL,
-                                              },
-                                            );
-                                            console.log(
-                                              "Successfully uploaded resume\n",
-                                            );
-                                            setResumeAdded(true);
-                                          })
-                                          .catch((err) => {
-                                            alert(err);
-                                          });
-                                      })
-                                      .catch((err) => {
-                                        alert(err);
-                                      });
-                                  }
-                                }
-                              }}
-                            />
-                          </label>
+                            <label htmlFor="resume-upload" ref={resumeRef}>
+                              <span>{uploadingResume ? "Uploading…" : "Upload from device"}</span>
+                              <input
+                                id="resume-upload"
+                                name="resume-upload"
+                                type="file"
+                                accept="application/pdf"
+                                disabled={uploadingResume}
+                                className="sr-only"
+                                onChange={(event) => {
+                                  const file = event.currentTarget.files?.[0];
+                                  event.currentTarget.value = "";
+                                  if (file) void uploadResume(file);
+                                }}
+                              />
+                            </label>
                           </Button>
-                          <div id="resume-name" className="hidden pl-3 flex">
-                            <p
-                              className="text-sm font-medium"
-                              id="resume-name-text"
-                            >
-                            </p>
-                            <CheckCircle2Icon className="ml-1.5 size-5 shrink-0 text-green-600" />
-                          </div>
+                          {resumeName && (
+                            <div className="flex pl-3">
+                              <p className="text-sm font-medium">{resumeName}</p>
+                              <CheckCircle2Icon className="ml-1.5 size-5 shrink-0 text-green-600" />
+                            </div>
+                          )}
                         </div>
                       </div>
                     )}
@@ -1041,7 +955,7 @@ export default function Application(props: {
                 <Button variant="outline" size="lg" onClick={saveResponses}>
                   Save Responses
                 </Button>
-                <Button size="lg" onClick={completeSubmission}>
+                <Button size="lg" disabled={uploadingPhoto || uploadingResume} onClick={completeSubmission}>
                   Submit Application
                 </Button>
               </div>

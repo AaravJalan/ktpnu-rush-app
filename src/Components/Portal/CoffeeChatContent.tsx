@@ -1,8 +1,5 @@
-import TimeSelections, { BookingCard, useBooking, type Slot } from "@portal/TimeSelections";
+import TimeSelections, { BookingCard, useBooking } from "@portal/TimeSelections";
 import SlotScreen from "@portal/SlotScreen";
-import { useContext, useEffect, useState } from "react";
-import { httpsCallable } from "firebase/functions";
-import { FirebaseContext } from "@framework/FirebaseContext";
 import { formatDate, useRushConfig } from "@framework/RushConfigContext";
 
 const CONFIRMED = [
@@ -11,34 +8,8 @@ const CONFIRMED = [
 ];
 
 export default function CoffeeChatContent(props: { userDBEntry: ProfileType }) {
-  const { functions } = useContext(FirebaseContext);
-  const [times, setTimes] = useState<Slot[]>([]);
-  const [isLoadingTimes, setIsLoadingTimes] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const { dates, techEmail = "ktpnorthwesterntech@gmail.com", contactEmail = "ktpnorthwestern@gmail.com" } = useRushConfig();
-  const booking = useBooking("coffee_chats");
-
-  useEffect(() => {
-    if (booking === undefined) return;
-    if (booking) {
-      setIsLoadingTimes(false);
-      return;
-    }
-    setLoadFailed(false);
-    setIsLoadingTimes(true);
-    httpsCallable(functions, "getCCTimes")()
-      .then((res: any) => setTimes(res.data))
-      .catch(() => setLoadFailed(true))
-      .finally(() => setIsLoadingTimes(false));
-  }, [functions, booking]);
-
-  const status = isLoadingTimes
-    ? "Loading slots..."
-    : loadFailed
-      ? `Couldn't load slots. Refresh or email ${techEmail}`
-      : times.length === 0
-        ? "No slots open. Check back soon"
-        : null;
+  const { dates, contactEmail = "ktpnorthwestern@gmail.com" } = useRushConfig();
+  const { booking, times, status, selectTime } = useBooking("coffee_chats", props.userDBEntry);
 
   return (
     <div className="flex flex-col items-center gap-4 px-4 pt-6 pb-8">
@@ -55,7 +26,7 @@ export default function CoffeeChatContent(props: { userDBEntry: ProfileType }) {
         tips={CONFIRMED}
         status={status}
       >
-        <TimeSelections times={times} userDBEntry={props.userDBEntry} selectMethod="coffee_chats" name="Coffee Chat times" layout="banner" />
+        <TimeSelections times={times} onSelect={selectTime} name="Coffee Chat times" layout="banner" />
       </SlotScreen>
       <div className="pointer-events-auto flex w-full max-w-xl flex-col gap-3 font-mono text-xs text-[#d8c4ff] sm:text-sm lg:hidden">
         <div className="border-[3px] border-[#4e2a84] bg-[#160e27] px-5 py-3">

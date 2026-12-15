@@ -1,6 +1,6 @@
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { child, get, onValue, ref, remove, set } from "firebase/database";
+import { child, get, onValue, ref, serverTimestamp, set, update } from "firebase/database";
 import { FirebaseContext } from "@framework/FirebaseContext";
 import Swal from "sweetalert2";
 import {
@@ -36,14 +36,27 @@ function VoteHeader(props: {
   const [note, setNote] = useState(props.vote?.note || "");
   const [anonymous, setAnonymous] = useState(!!props.vote?.anonymous);
   const [status, setStatus] = useState<"idle" | "saving" | "saved">("idle");
+  const pendingNote = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     setStars(props.vote?.stars || 0);
-    setNote(props.vote?.note || "");
     setAnonymous(!!props.vote?.anonymous);
-  }, [props.vote?.stars, props.vote?.note, props.vote?.anonymous]);
+  }, [props.vote?.stars, props.vote?.anonymous]);
+
+  useEffect(() => {
+    if (pendingNote.current === undefined) setNote(props.vote?.note ?? "");
+  }, [props.vote?.note]);
+
+  function cancelAutosave() {
+    window.clearTimeout(pendingNote.current);
+    pendingNote.current = undefined;
+  }
+
+  useEffect(() => cancelAutosave, [props.readOnly]);
 
   async function persist(next: { stars: number; note: string; anonymous: boolean }) {
+    // An immediate save includes the current draft. Don't replay it in the previous mode.
+    cancelAutosave();
     if (props.readOnly) return;
     if (!next.stars && !next.note.trim()) {
       setStatus("saving");
@@ -52,24 +65,9 @@ function VoteHeader(props: {
       return;
     }
     setStatus("saving");
-    const ok = await props.onSubmit({
-      stars: next.stars,
-      note: next.note.trim(),
-      anonymous: next.anonymous,
-    });
+    const ok = await props.onSubmit(next);
     setStatus(ok ? "saved" : "idle");
   }
-
-  useEffect(() => {
-    if (props.readOnly) return undefined;
-    const savedNote = props.vote?.note || "";
-    if (note.trim() === savedNote) return undefined;
-    if (!stars && !note.trim() && !props.vote) return undefined;
-    const id = window.setTimeout(() => {
-      void persist({ stars, note, anonymous });
-    }, 450);
-    return () => window.clearTimeout(id);
-  }, [note, stars, anonymous]);
 
   return (
     <div className="sticky top-0 z-10 grid grid-cols-[auto_1fr] items-start gap-x-4 gap-y-3 border-b bg-background p-4 md:gap-x-6 md:p-5">
@@ -113,13 +111,8 @@ function VoteHeader(props: {
               if (props.readOnly) return;
               if (!v) {
                 setStars(0);
-                if (note.trim()) {
-                  void persist({ stars: 0, note, anonymous });
-                } else {
-                  setAnonymous(false);
-                  setStatus("idle");
-                  void props.onClear();
-                }
+                if (!note.trim()) setAnonymous(false);
+                void persist({ stars: 0, note, anonymous });
                 return;
               }
               const nextStars = Number(v);
@@ -146,7 +139,9 @@ function VoteHeader(props: {
             onPressedChange={(nextAnon) => {
               if (props.readOnly) return;
               setAnonymous(nextAnon);
-              void persist({ stars, note, anonymous: nextAnon });
+              if (stars || note.trim() || props.vote) {
+                void persist({ stars, note, anonymous: nextAnon });
+              }
             }}
           >
             <EyeOffIcon className="size-4" />
@@ -167,9 +162,17 @@ function VoteHeader(props: {
         <Textarea
           value={note}
           readOnly={props.readOnly}
-          onChange={(e) => setNote(e.target.value)}
-          onBlur={() => {
-            if (!props.readOnly && note.trim() !== (props.vote?.note || "")) {
+          onChange={(e) => {
+            const draft = e.target.value;
+            setNote(draft);
+            cancelAutosave();
+            pendingNote.current = window.setTimeout(() => {
+              void persist({ stars, note: draft, anonymous });
+            }, 450);
+          }}
+          onBlur={(e) => {
+            if (e.relatedTarget?.matches('[aria-label="Anonymous"]')) return;
+            if (pendingNote.current !== undefined) {
               void persist({ stars, note, anonymous });
             }
           }}
@@ -184,14 +187,22 @@ function VoteHeader(props: {
 
 export default function VoteRound(props: { user: any }) {
   const { roundId } = useParams();
+  // A previous round or account must never supply the alias or votes for this one.
+  return <RoundBallot key={JSON.stringify([props.user?.uid, roundId])} user={props.user} roundId={roundId} />;
+}
+
+function RoundBallot(props: { user: any; roundId?: string }) {
+  const { roundId } = props;
   const navigate = useNavigate();
   const { database } = useContext(FirebaseContext);
   const role = useRole(props.user);
   const round = getDelibRound(roundId);
   const voterKey = emailKey((props.user?.email || "").trim().toLowerCase());
   const [allUsers, setAllUsers] = useState<Record<string, any>>({});
-  const [myVotes, setMyVotes] = useState<Record<string, Vote>>({});
-  const [canVote, setCanVote] = useState(false);
+  const [namedVotes, setNamedVotes] = useState<Record<string, Vote> | null>(null);
+  const [anonVotes, setAnonVotes] = useState<Record<string, Vote> | null>(null);
+  const [anonAlias, setAnonAlias] = useState<string | null>(null);
+  const canVote = !!anonAlias && namedVotes !== null && anonVotes !== null;
   const [denyReason, setDenyReason] = useState<string | null>(null);
   const [unlocked, setUnlocked] = useState(false);
   const [published, setPublished] = useState<Record<string, boolean>>({});
@@ -199,43 +210,78 @@ export default function VoteRound(props: { user: any }) {
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
   const [recentUids, setRecentUids] = useState<string[]>([]);
 
+  const myVotes = useMemo(() => {
+    const merged: Record<string, Vote> = { ...namedVotes };
+    Object.entries(anonVotes ?? {}).forEach(([uid, v]) => {
+      // Prefer the latest entry in older data, keeping ties anonymous.
+      if ((v.updatedAt ?? 0) >= (merged[uid]?.updatedAt ?? 0)) {
+        merged[uid] = { ...v, anonymous: true };
+      }
+    });
+    return merged;
+  }, [namedVotes, anonVotes]);
+
+  function generateUuid(): string {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return crypto.randomUUID().toLowerCase();
+    }
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+
   useEffect(() => {
     if (!props.user || !roundId || !round || !voterKey) return undefined;
 
     let cancelled = false;
+    let unsubscribeNamed: (() => void) | undefined;
+    let unsubscribeAnon: (() => void) | undefined;
 
-    async function checkVoterAccess() {
-      const email = (props.user.email || "").trim().toLowerCase();
-      if (!isNorthwesternEmail(email)) {
-        if (!cancelled) {
-          setCanVote(false);
-          setDenyReason("Sign in with your Northwestern email to vote.");
-        }
+    function accessError() {
+      if (cancelled) return;
+      setAnonAlias(null);
+      setDenyReason("Could not load your votes. Please refresh and try again.");
+    }
+
+    async function loadBallot() {
+      if (!isNorthwesternEmail(props.user.email)) {
+        setDenyReason("Sign in with your Northwestern email to vote.");
+        return;
+      }
+      const member = await get(ref(database, `ktp_member_emails/${voterKey}`));
+      if (cancelled) return;
+      if (member.val() !== true) {
+        setDenyReason("Only KTP members with a nuKTPsite account can vote. Ask an admin if you should be on the member list.");
         return;
       }
 
-      try {
-        const memberSnap = await get(
-          child(ref(database), `ktp_member_emails/${emailKey(email)}`)
-        );
-        const isMember = memberSnap.exists() && memberSnap.val() === true;
-        if (!cancelled) {
-          setCanVote(isMember);
-          setDenyReason(
-            isMember
-              ? null
-              : "Only KTP members with a nuKTPsite account can vote. Ask an admin if you should be on the member list."
-          );
-        }
-      } catch {
-        if (!cancelled) {
-          setCanVote(false);
-          setDenyReason("Could not verify member access. Try signing in again.");
+      // Both paths must be known before any save, including named votes and clears.
+      const aliasRef = ref(database, `voter_aliases/${props.user.uid}`);
+      let alias = (await get(aliasRef)).val();
+      if (cancelled) return;
+      if (alias === null) {
+        alias = generateUuid();
+        try {
+          await set(aliasRef, alias);
+        } catch {
+          // Another tab may have created the immutable alias first.
+          alias = (await get(aliasRef)).val();
         }
       }
+      if (cancelled) return;
+      if (typeof alias !== "string" || !alias) throw new Error("Missing voting alias");
+      setAnonAlias(alias);
+      setDenyReason(null);
+      unsubscribeNamed = onValue(ref(database, `delib_votes/${roundId}/${voterKey}`),
+        (snapshot) => setNamedVotes(snapshot.val() ?? {}), accessError);
+      unsubscribeAnon = onValue(ref(database, `delib_votes_anon/${roundId}/${alias}`),
+        (snapshot) => setAnonVotes(snapshot.val() ?? {}), accessError);
     }
 
-    checkVoterAccess();
+    loadBallot().catch(accessError);
 
     const metaUnsub = onValue(child(ref(database), "delib_rounds"), (snap) => {
       const data = snap.val() || {};
@@ -251,18 +297,12 @@ export default function VoteRound(props: { user: any }) {
       setAllUsers(snap.val() || {});
     });
 
-    const votesUnsub = onValue(
-      child(ref(database), `delib_votes/${roundId}/${voterKey}`),
-      (snap) => {
-        setMyVotes(snap.val() || {});
-      }
-    );
-
     return () => {
       cancelled = true;
       metaUnsub();
       usersUnsub();
-      votesUnsub();
+      unsubscribeNamed?.();
+      unsubscribeAnon?.();
     };
   }, [database, props.user, round, roundId, voterKey]);
 
@@ -315,43 +355,23 @@ export default function VoteRound(props: { user: any }) {
     setRecentUids((prev) => (prev.includes(uid) ? prev : [uid, ...prev]).slice(0, 8));
   }
 
-  async function saveVote(applicantUid: string, vote: Vote) {
-    if (isPublished) return false;
+  async function saveVote(applicantUid: string, vote: Vote | null) {
+    if (!canVote || !unlocked || isPublished) return false;
     keepRecent(applicantUid);
+    const payload = vote && { stars: vote.stars, note: vote.note ?? "", updatedAt: serverTimestamp() };
     try {
-      await set(
-        child(
-          ref(database),
-          `delib_votes/${roundId}/${voterKey}/${applicantUid}`
-        ),
-        { ...vote, updatedAt: Date.now() }
-      );
-      return true;
-    } catch (e: any) {
-      Swal.fire({
-        icon: "error",
-        title: "Could not save vote",
-        text: e?.message || "Check your permissions and try again.",
+      // Replace both paths atomically so switching modes cannot leave an old score.
+      await update(ref(database), {
+        [`delib_votes/${roundId}/${voterKey}/${applicantUid}`]:
+          vote && !vote.anonymous ? { ...payload, anonymous: false } : null,
+        [`delib_votes_anon/${roundId}/${anonAlias}/${applicantUid}`]:
+          vote?.anonymous ? payload : null,
       });
-      return false;
-    }
-  }
-
-  async function clearVote(applicantUid: string) {
-    if (isPublished) return false;
-    keepRecent(applicantUid);
-    try {
-      await remove(
-        child(
-          ref(database),
-          `delib_votes/${roundId}/${voterKey}/${applicantUid}`
-        )
-      );
       return true;
     } catch (e: any) {
       Swal.fire({
         icon: "error",
-        title: "Could not remove vote",
+        title: vote ? "Could not save vote" : "Could not remove vote",
         text: e?.message || "Check your permissions and try again.",
       });
       return false;
@@ -379,9 +399,9 @@ export default function VoteRound(props: { user: any }) {
     );
   }
 
-  const notice = !unlocked
-    ? "This round unlocks after the previous round’s results are published."
-    : denyReason;
+  const notice = denyReason ?? (!canVote
+    ? "Loading your votes..."
+    : !unlocked ? "This round unlocks after the previous round’s results are published." : null);
 
   return (
     <div className="flex h-screen flex-col bg-muted">
@@ -497,7 +517,7 @@ export default function VoteRound(props: { user: any }) {
                 vote={myVotes[mobileActive.uid]}
                 readOnly={isPublished}
                 onSubmit={(vote) => saveVote(mobileActive.uid, vote)}
-                onClear={() => clearVote(mobileActive.uid)}
+                onClear={() => saveVote(mobileActive.uid, null)}
               />
               <ApplicantDetails user={mobileActive} hideAvatar />
             </>
@@ -577,7 +597,7 @@ export default function VoteRound(props: { user: any }) {
                               anonymous: !!vote.anonymous,
                             });
                           } else {
-                            void clearVote(a.uid);
+                            void saveVote(a.uid, null);
                           }
                           return;
                         }
@@ -635,7 +655,7 @@ export default function VoteRound(props: { user: any }) {
             vote={myVotes[selected.uid]}
             readOnly={isPublished}
             onSubmit={(vote) => saveVote(selected.uid, vote)}
-            onClear={() => clearVote(selected.uid)}
+            onClear={() => saveVote(selected.uid, null)}
           />
           <ApplicantDetails user={selected} hideAvatar />
         </main>

@@ -1,9 +1,6 @@
-import TimeSelections, { BookingCard, useBooking, type Slot } from "@portal/TimeSelections";
+import TimeSelections, { BookingCard, useBooking } from "@portal/TimeSelections";
 import SlotScreen from "@portal/SlotScreen";
 import { Ship } from "@framework/SpaceshipBackground";
-import { useContext, useEffect, useState } from "react";
-import { httpsCallable } from "firebase/functions";
-import { FirebaseContext } from "@framework/FirebaseContext";
 import { formatDate, useRushConfig } from "@framework/RushConfigContext";
 
 const BASE_CONFIRMED = [
@@ -13,35 +10,9 @@ const BASE_CONFIRMED = [
 ];
 
 export default function IndivInterviewContent(props: { userDBEntry: ProfileType }) {
-  const { functions } = useContext(FirebaseContext);
-  const [times, setTimes] = useState<Slot[]>([]);
-  const [isLoadingTimes, setIsLoadingTimes] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const { dates, contactEmail = "ktpnorthwestern@gmail.com", techEmail = "ktpnorthwesterntech@gmail.com" } = useRushConfig();
+  const { dates, contactEmail = "ktpnorthwestern@gmail.com" } = useRushConfig();
   const confirmedTips = [...BASE_CONFIRMED, `Need to reschedule? Email ${contactEmail}`];
-  const booking = useBooking("indiv_interviews");
-
-  useEffect(() => {
-    if (booking === undefined) return;
-    if (booking) {
-      setIsLoadingTimes(false);
-      return;
-    }
-    setLoadFailed(false);
-    setIsLoadingTimes(true);
-    httpsCallable(functions, "getIndivTimes")()
-      .then((res: any) => setTimes(res.data))
-      .catch(() => setLoadFailed(true))
-      .finally(() => setIsLoadingTimes(false));
-  }, [functions, booking]);
-
-  const status = isLoadingTimes
-    ? "Loading slots..."
-    : loadFailed
-      ? `Couldn't load slots. Refresh or email ${techEmail}`
-      : times.length === 0
-        ? "No slots open. Check back soon"
-        : null;
+  const { booking, times, status, selectTime } = useBooking("indiv_interviews", props.userDBEntry);
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-3 px-4 pt-6 pb-8 sm:px-0">
@@ -60,7 +31,7 @@ export default function IndivInterviewContent(props: { userDBEntry: ProfileType 
         tips={confirmedTips}
         status={status}
       >
-        <TimeSelections times={times} userDBEntry={props.userDBEntry} selectMethod="indiv_interviews" name="Individual Interviews" layout="banner" />
+        <TimeSelections times={times} onSelect={selectTime} name="Individual Interviews" layout="banner" />
       </SlotScreen>
     </div>
   );

@@ -1,7 +1,7 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { signOut } from "firebase/auth";
-import { update, child, ref, onValue, set, get } from "firebase/database";
+import { update, child, ref, onValue, get } from "firebase/database";
 import { httpsCallable } from "firebase/functions";
 import Swal from "sweetalert2";
 import ApplicantDetails from "@delib/ApplicantDetails";
@@ -59,10 +59,18 @@ export default function DelibPortal(props: { user: any }) {
     {}
   );
   const [allVotes, setAllVotes] = useState<Record<string, any>>({});
+  const [allAnonVotes, setAllAnonVotes] = useState<Record<string, any>>({});
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
-  const [scoresByRound, setScoresByRound] = useState<
-    Record<string, Record<string, StarScore>>
-  >({});
+  const scoresByRound = useMemo(() => {
+    const next: Record<string, Record<string, StarScore>> = {};
+    DELIB_ROUNDS.forEach((r) => {
+      next[r.id] = scoresFromRoundVotes({
+        ...(allVotes[r.id] || {}),
+        ...(allAnonVotes[r.id] || {}),
+      });
+    });
+    return next;
+  }, [allVotes, allAnonVotes]);
   const DEFAULT_PFP =
     "data:image/svg+xml;utf8," +
     encodeURIComponent(
@@ -88,14 +96,18 @@ export default function DelibPortal(props: { user: any }) {
       return undefined;
     }
 
-    get(child(ref(database), `rush_users/${props.user.uid}`))
-      .then(async (snap) => {
+    const key = emailKey(props.user.email);
+    Promise.all([
+      get(child(ref(database), `rush_users/${props.user.uid}`)),
+      get(child(ref(database), `admin_emails/${key}`)),
+    ])
+      .then(async ([snap, adminSnap]) => {
         if (cancelled) return;
         const currUser: ProfileType | null = snap.val();
-        const allowed = !!currUser?.admin;
+        const allowed = !!currUser?.admin || adminSnap.val() === true;
         if (!allowed) {
           const member = await get(
-            child(ref(database), `ktp_member_emails/${emailKey(props.user.email)}`)
+            child(ref(database), `ktp_member_emails/${key}`)
           );
           if (member.val() === true) {
             if (!cancelled) navigate("/vote", { replace: true });
@@ -160,19 +172,18 @@ export default function DelibPortal(props: { user: any }) {
     });
 
     const votesUnsub = onValue(child(ref(database), "delib_votes"), (snap) => {
-      const all = snap.val() || {};
-      setAllVotes(all);
-      const next: Record<string, Record<string, StarScore>> = {};
-      DELIB_ROUNDS.forEach((r) => {
-        next[r.id] = scoresFromRoundVotes(all[r.id] || {});
-      });
-      setScoresByRound(next);
+      setAllVotes(snap.val() || {});
+    });
+
+    const anonVotesUnsub = onValue(child(ref(database), "delib_votes_anon"), (snap) => {
+      setAllAnonVotes(snap.val() || {});
     });
 
     return () => {
       usersUnsub();
       metaUnsub();
       votesUnsub();
+      anonVotesUnsub();
     };
   }, [database, props.user, hasPortalAccess]);
 
@@ -192,7 +203,6 @@ export default function DelibPortal(props: { user: any }) {
         continue;
       }
       if (!user.fullName) {
-        console.log("Skipping submitted user with no name\n");
         continue;
       }
       // pending_drop = marked cut in delibs; rushee only sees Dropped after Publish.
@@ -227,36 +237,45 @@ export default function DelibPortal(props: { user: any }) {
       return;
     }
 
+    const updates: Record<string, any> = {};
+
     // Finalize pending drops for this round — only now does the rushee see Dropped.
     for (const uid in userGroups[2]) {
       const user = userGroups[2][uid];
       if (!isInDelibRound(user, roundId, { includeDropped: true })) continue;
       if (!user.pending_drop && user.dropped) continue; // already published drop
-      await update(child(ref(database), `rush_users/${uid}`), {
-        dropped: true,
-        pending_drop: false,
-        flagged: false,
-      });
-      user.dropped = true;
-      user.pending_drop = false;
-      user.flagged = false;
+      updates[`rush_users/${uid}/dropped`] = true;
+      updates[`rush_users/${uid}/pending_drop`] = false;
+      updates[`rush_users/${uid}/flagged`] = false;
     }
 
     // Advance under-consideration survivors to the next stage.
     for (const uid in userGroups[0]) {
       const user = userGroups[0][uid];
       if (!isInDelibRound(user, roundId)) continue;
-      user.stage = round.nextStage;
-      user.dropped = false;
-      user.pending_drop = false;
-      user.flagged = false;
-      await update(child(ref(database), `rush_users/${uid}`), user);
+      updates[`rush_users/${uid}/stage`] = round.nextStage;
+      updates[`rush_users/${uid}/dropped`] = false;
+      updates[`rush_users/${uid}/pending_drop`] = false;
+      updates[`rush_users/${uid}/flagged`] = false;
     }
-    await set(child(ref(database), `delib_rounds/${roundId}`), {
+
+    updates[`delib_rounds/${roundId}`] = {
       name: round.name,
       published: true,
       publishedAt: Date.now(),
-    });
+    };
+
+    try {
+      await update(ref(database), updates);
+    } catch (error) {
+      console.error("Failed to publish round atomically:", error);
+      Swal.fire({
+        icon: "error",
+        title: "Could not publish results",
+        text: "No applicants were updated. Please check your connection and try again.",
+      });
+      return;
+    }
 
     const next = DELIB_ROUNDS[DELIB_ROUNDS.findIndex((r) => r.id === roundId) + 1];
     if (next) setActiveRoundId(next.id);
@@ -280,17 +299,23 @@ export default function DelibPortal(props: { user: any }) {
       return;
     }
 
-    console.log("Sending email\n");
-    await httpsCallable(functions, "publishResults")({})
-      .then(() => {
-        Swal.fire({
-          icon: "success",
-          title: "Done!",
-          text: next
-            ? `${round.name} published. ${next.name} is now unlocked.`
-            : "Results have been published",
-        });
+    try {
+      const sendResults = httpsCallable<object, { sent: number; failed: number }>(
+        functions, "publishResults", { timeout: 540_000 }
+      );
+      const { data } = await sendResults({});
+      Swal.fire({
+        icon: data.failed ? "warning" : "success",
+        title: `${round.name} published`,
+        text: `${data.sent} emails accepted. ${data.failed} could not be confirmed.`,
       });
+    } catch {
+      Swal.fire({
+        icon: "warning",
+        title: "Published, but email status is unknown",
+        text: "Check Brevo delivery logs before resending any results.",
+      });
+    }
   }
 
   //removes a given user from the list it's currently in,
@@ -492,6 +517,7 @@ export default function DelibPortal(props: { user: any }) {
         ? "Publish (no emails)"
         : "Publish without emails",
       showDenyButton: !isLocal,
+      returnInputValueOnDeny: true,
       denyButtonText: "Publish + email rushees",
       html:
         `<p style="margin-bottom:10px;">Advances under-consideration applicants in <strong>${activeRound?.name || "this round"}</strong> and finalizes pending drops. Type <strong>${confirmLabel}</strong> to confirm:</p>` +
@@ -553,15 +579,25 @@ export default function DelibPortal(props: { user: any }) {
     ? allUsers[selectedUid]
     : undefined;
   const evaluations = selectedUid
-    ? Object.entries(allVotes[activeRoundId] || {})
-        .filter(([, votes]: any) => votes?.[selectedUid]?.stars || votes?.[selectedUid]?.note)
-        .map(([voterKey, votes]: any) => ({
-          ...votes[selectedUid],
-          key: voterKey,
-          email: votes[selectedUid].anonymous
-            ? "Anonymous"
-            : voterKey.replace(/,/g, "."),
-        }))
+    ? [
+        ...Object.entries(allVotes[activeRoundId] || {})
+          .filter(([, votes]: any) => votes?.[selectedUid]?.stars || votes?.[selectedUid]?.note)
+          .map(([voterKey, votes]: any) => ({
+            ...votes[selectedUid],
+            key: voterKey,
+            email: votes[selectedUid].anonymous
+              ? "Anonymous"
+              : voterKey.replace(/,/g, "."),
+          })),
+        ...Object.entries(allAnonVotes[activeRoundId] || {})
+          .filter(([, votes]: any) => votes?.[selectedUid]?.stars || votes?.[selectedUid]?.note)
+          .map(([alias, votes]: any) => ({
+            ...votes[selectedUid],
+            key: `anon-${alias}`,
+            anonymous: true,
+            email: "Anonymous",
+          })),
+      ]
     : [];
   const statusIcon = (uid: string) =>
     uid in userGroups[0] ? (

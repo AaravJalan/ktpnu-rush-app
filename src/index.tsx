@@ -9,6 +9,7 @@ import "./index.css";
 import "./rush-theme.css";
 import { initializeApp } from "firebase/app";
 import {
+  type User,
   getAuth,
   GoogleAuthProvider,
   connectAuthEmulator,
@@ -22,16 +23,15 @@ import {
 import { getStorage, connectStorageEmulator } from "firebase/storage";
 import { getFunctions, connectFunctionsEmulator } from "firebase/functions";
 
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { FirebaseContext } from "@framework/FirebaseContext";
 import { RushConfigContext } from "@framework/RushConfigContext";
 import CheckLogin from "@framework/CheckLogin";
 import Footer from "@framework/Footer";
-
-const PortalContainer = lazy(() => import("@portal/PortalContainer"));
-const Login = lazy(() => import("@login/Login"));
-const DelibPortal = lazy(() => import("@delib/DelibPortal"));
-const VoteRound = lazy(() => import("@delib/VoteRound"));
+import PortalContainer from "@portal/PortalContainer";
+import Login from "@login/Login";
+import DelibPortal from "@delib/DelibPortal";
+import VoteRound from "@delib/VoteRound";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDbjH0UAEJRoOzFKhj9mcuTEeAFtPfilnw",
@@ -77,55 +77,41 @@ function RouteFallback() {
 }
 
 function Full() {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState<User | null>(null);
   const [rushConfig, setRushConfig] = useState<RushConfig | null>(null);
   useEffect(
     () => onValue(ref(database, "rush_config"), (s) => setRushConfig(s.val())),
     []
   );
-  if (!rushConfig) return <RouteFallback />;
+  const page = (content: ReactNode) => rushConfig ? (
+    <RushConfigContext.Provider value={rushConfig}>
+      {content}
+    </RushConfigContext.Provider>
+  ) : <RouteFallback />;
+
+  const protectedPage = (content: ReactNode, delibs = false) => (
+    <>
+      <CheckLogin setUser={setUser} delibs={delibs} />
+      {page(content)}
+    </>
+  );
+
   return (
-    <FirebaseContext.Provider
-      value={{ auth, database, storage, functions, provider }}
-    >
-      <RushConfigContext.Provider value={rushConfig}>
-        <Router>
-          <Suspense fallback={<RouteFallback />}>
-            <Routes>
-              <Route
-                path="/"
-                element={
-                  <>
-                    <CheckLogin setUser={setUser} delibs={false} />
-                    <PortalContainer user={user} />
-                    <Footer />
-                  </>
-                }
-              />
-              <Route path="/login" element={<Login />} />
-              <Route
-                path="/delibs"
-                element={
-                  <>
-                    <CheckLogin setUser={setUser} delibs={true} />
-                    <DelibPortal user={user} />
-                  </>
-                }
-              />
-              <Route
-                path="/vote/:roundId?"
-                element={
-                  <>
-                    <CheckLogin setUser={setUser} delibs={true} />
-                    <VoteRound user={user} />
-                  </>
-                }
-              />
-              <Route path="/*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </Suspense>
-        </Router>
-      </RushConfigContext.Provider>
+    <FirebaseContext.Provider value={{ auth, database, storage, functions, provider }}>
+      <Router>
+        <Routes>
+          <Route path="/" element={protectedPage(
+            <>
+              <PortalContainer key={user?.uid} user={user} />
+              <Footer />
+            </>
+          )} />
+          <Route path="/login" element={page(<Login />)} />
+          <Route path="/delibs" element={protectedPage(<DelibPortal user={user} />, true)} />
+          <Route path="/vote/:roundId?" element={protectedPage(<VoteRound user={user} />, true)} />
+          <Route path="/*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Router>
     </FirebaseContext.Provider>
   );
 }

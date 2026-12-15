@@ -5,7 +5,7 @@ export function emailKey(email: string) {
 
 export function isNorthwesternEmail(email: string | null | undefined) {
   if (!email) return false;
-  return /@(u\.)?northwestern\.edu$/i.test(email.trim());
+  return /^[a-z0-9._%+-]+@(u\.)?northwestern\.edu$/i.test(email);
 }
 
 export function isGoogleSignedIn(user: any) {
