@@ -9,7 +9,6 @@ import { formatDate, useRushConfig } from "@framework/RushConfigContext";
 const BASE_CONFIRMED = [
   "60 min · Business Casual",
   "Bring a copy of your resume",
-  "Bring a copy of your resume",
   "Arrive 5 minutes early",
 ];
 

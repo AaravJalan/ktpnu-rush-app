@@ -55,11 +55,11 @@ provider.addScope("https://www.googleapis.com/auth/userinfo.profile");
 // Prefer Northwestern Google accounts for rush + delibs voting.
 provider.setCustomParameters({ hd: "u.northwestern.edu" });
 
-if (window.location.hostname === "localhost") {
-  connectDatabaseEmulator(database, "localhost", 9000);
-  connectStorageEmulator(storage, "localhost", 9199);
-  connectFunctionsEmulator(functions, "localhost", 5001);
-  connectAuthEmulator(auth, "http://localhost:9099");
+if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
+  connectDatabaseEmulator(database, "127.0.0.1", 9000);
+  connectStorageEmulator(storage, "127.0.0.1", 9199);
+  connectFunctionsEmulator(functions, "127.0.0.1", 5001);
+  connectAuthEmulator(auth, "http://127.0.0.1:9099");
   if (!sessionStorage.getItem("givenWarning")) {
     alert(
       "Initializing in emulator mode. If you aren't a developer, contact ktpnorthwesterntech@gmail.com immediately."
