@@ -386,16 +386,25 @@ describe("round result email", () => {
     });
     publish("coffee", ["rejected", "unknown", "sent"]);
     mockMail.mockRejectedValueOnce(Object.assign(new Error("Rejected"), { responseCode: 451 }));
-    mockMail.mockRejectedValueOnce(new Error("Connection lost after sending"));
+    mockMail.mockRejectedValueOnce(Object.assign(new Error("Connection lost after sending"), { code: "ECONNECTION" }));
     const log = jest.spyOn(console, "error").mockImplementation(() => {});
     try {
       expect(await send("coffee")).toEqual({ sent: 1, alreadySent: 0, failed: 1, unconfirmed: 1 });
+      expect(mockDB.get("delib_rounds/coffee/emailsComplete")).toBeUndefined();
       mockMail.mockClear();
       expect(await send("coffee")).toEqual({ sent: 1, alreadySent: 1, failed: 0, unconfirmed: 1 });
+      expect(mockDB.get("delib_rounds/coffee/emailsComplete")).toBeUndefined();
       expect(addresses()).toEqual(["rejected@u.northwestern.edu"]);
     } finally {
       log.mockRestore();
     }
+  });
+
+  test("marks emailsComplete when all deliveries succeed", async () => {
+    mockDB.set("rush_users", { a: applicant("a", 3) });
+    publish("coffee", ["a"]);
+    expect(await send("coffee")).toEqual({ sent: 1, alreadySent: 0, failed: 0, unconfirmed: 0 });
+    expect(mockDB.get("delib_rounds/coffee/emailsComplete")).toBe(true);
   });
 
   test("a lost receipt after SMTP acceptance cannot trigger a second send", async () => {

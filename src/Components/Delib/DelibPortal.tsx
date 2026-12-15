@@ -57,6 +57,9 @@ export default function DelibPortal(props: { user: any }) {
   const [publishedRounds, setPublishedRounds] = useState<Record<string, boolean>>(
     {}
   );
+  const [emailsCompleteRounds, setEmailsCompleteRounds] = useState<Record<string, boolean>>(
+    {}
+  );
   const [sendingRound, setSendingRound] = useState<string | null>(null);
   const isLocal = ["localhost", "127.0.0.1"].includes(window.location.hostname);
   const [allVotes, setAllVotes] = useState<Record<string, any>>({});
@@ -166,10 +169,13 @@ export default function DelibPortal(props: { user: any }) {
     const metaUnsub = onValue(child(ref(database), "delib_rounds"), (snap) => {
       const data = snap.val() || {};
       const published: Record<string, boolean> = {};
+      const emailsComplete: Record<string, boolean> = {};
       DELIB_ROUNDS.forEach((r) => {
         published[r.id] = !!data[r.id]?.published;
+        emailsComplete[r.id] = !!data[r.id]?.emailsComplete;
       });
       setPublishedRounds(published);
+      setEmailsCompleteRounds(emailsComplete);
     });
 
     const votesUnsub = onValue(child(ref(database), "delib_votes"), (snap) => {
@@ -664,7 +670,7 @@ export default function DelibPortal(props: { user: any }) {
                 Sending {getDelibRound(sendingRound)?.name} result emails…
               </p>
             )}
-            {published && isAdmin && !isLocal && !sendingRound && (
+            {published && !emailsCompleteRounds[activeRoundId] && isAdmin && !isLocal && !sendingRound && (
               <Button variant="outline" onClick={async () => {
                 const res = await Swal.fire({
                   title: `Resume ${round?.name} emails?`,

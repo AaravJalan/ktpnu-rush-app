@@ -191,7 +191,14 @@ test("applicant, member and admin permissions", { timeout: 25000 }, async () => 
   } }, false);
   await db(admin, "", { ...networking, [`${path}/stage`]: 4 }, false);
   assert.equal(await db(admin, "delib_rounds/networking"), null);
+  const extraUser = await account("after.networking@u.northwestern.edu");
+  await db(null, "rush_users/" + extraUser.uid, { email: extraUser.email, completed_application: false });
+  await db(admin, "", {
+    [roundPath]: { name: "Networking", published: true, publishedAt: { ".sv": "timestamp" } },
+  }, false);
   await db(admin, "", networking);
+  await db(extraUser, "rush_users/" + extraUser.uid, { fullName: "After Lock" }, false);
+  await db(extraUser, "rush_users/" + extraUser.uid, { completed_application: true }, false);
   assert.deepEqual((await db(admin, roundPath)).participants, metadata.participants);
   await db(admin, roundPath + "/participants", { [applicant.uid]: null }, false);
   await db(admin, "result_emails/networking", { recipient: "sent" }, false);

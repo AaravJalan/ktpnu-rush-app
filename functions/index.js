@@ -523,7 +523,7 @@ exports.publishResults = onCall(
           // SMTP may have accepted the email before the connection was lost.
           // Retry only explicit rejection or a failure before connecting.
           const rejected = error.responseCode >= 400 ||
-            ["EAUTH", "EDNS", "ECONNECTION"].includes(error.code);
+            ["EAUTH", "EDNS"].includes(error.code);
           state = rejected ? "failed" : "unconfirmed";
           if (rejected) counts.failed++;
           else counts.unconfirmed++;
@@ -531,6 +531,13 @@ exports.publishResults = onCall(
         }
         // A failed status write leaves the claim in place for manual verification.
         await delivery.set(state);
+      }
+      if (counts.failed === 0 && counts.unconfirmed === 0) {
+        try {
+          await admin.database().ref(`delib_rounds/${roundId}/emailsComplete`).set(true);
+        } catch (error) {
+          console.error("Failed to mark emailsComplete", roundId, error.message);
+        }
       }
       return counts;
     } finally {
