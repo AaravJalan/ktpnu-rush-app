@@ -13,6 +13,7 @@ service firebase.storage {
     }
 
     function beforeDeadline() {
+      // Generated from rush_config.json by npm run sync-deadline.
       return request.time.toMillis() <= 1799715600000;
     }
 

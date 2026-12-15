@@ -4,6 +4,7 @@ const { test, after } = require("node:test");
 const { initializeApp, deleteApp } = require("firebase/app");
 const { getAuth, connectAuthEmulator, signInWithCredential, GoogleAuthProvider } = require("firebase/auth");
 const { getStorage, connectStorageEmulator, ref, uploadBytes, getDownloadURL, listAll } = require("firebase/storage");
+const { applicationDeadlineMs } = require("../rush_config.json");
 
 const projectId = "demo-rush-check";
 assert.equal(process.env.GCLOUD_PROJECT, projectId, "Use the isolated demo project");
@@ -52,7 +53,7 @@ test("applicant, member and admin permissions", { timeout: 25000 }, async () => 
   const alias = "11111111-1111-4111-8111-111111111111";
   const anonVote = "delib_votes_anon/networking/" + alias;
   await db(null, "", {
-    rush_config: { applicationDeadlineMs: 1799715600000 },
+    rush_config: { applicationDeadlineMs: Date.now() + 60_000 },
     rush_users: {
       [applicant.uid]: { email: applicant.email, completed_application: false },
       [lateApplicant.uid]: { email: lateApplicant.email, completed_application: false },
@@ -69,7 +70,7 @@ test("applicant, member and admin permissions", { timeout: 25000 }, async () => 
   await db(applicant, "admin_emails/" + applicant.key);
   await db(applicant, "ktp_member_emails/" + applicant.key);
   await db(applicant, "ktp_member_emails", { [applicant.key]: true }, false);
-  for (const field of ["admin", "readonly", "stage", "flagged", "pending_drop", "dropped", "cs"]) {
+  for (const field of ["admin", "readonly", "stage", "flagged", "pending_drop", "dropped", "statusRound", "cs"]) {
     await db(applicant, path, { [field]: true }, false);
   }
   await db(applicant, path, { email: admin.email }, false);
@@ -79,13 +80,22 @@ test("applicant, member and admin permissions", { timeout: 25000 }, async () => 
   await db(null, "rush_config", { applicationDeadlineMs: 1 });
   await db(lateApplicant, latePath, { fullName: "Too Late" }, false);
   await db(lateApplicant, latePath, { completed_application: true }, false);
-  await db(null, "rush_config", { applicationDeadlineMs: 1799715600000 });
+  await db(null, "rush_config", { applicationDeadlineMs });
   await db(applicant, "rush_bookings/coffee_chats/" + applicant.uid);
   await db(applicant, "rush_bookings/coffee_chats/" + voter.uid, undefined, false);
   await db(applicant, "rush_bookings/coffee_chats/" + applicant.uid, { time: "9" }, false);
   await db(admin, "rush_users");
-  await db(admin, path, { stage: 2, dropped: false });
-  assert.equal((await db(applicant, path)).stage, 2);
+  const keep = { statusRound: "networking", flagged: false, pending_drop: false };
+  const drop = { ...keep, pending_drop: true };
+  await db(admin, path, { ...keep, stage: 2 }, false);
+  await db(admin, path, { ...keep, statusRound: "coffee" }, false);
+  await db(admin, "delib_rounds/coffee", { published: true, publishedAt: Date.now() }, false);
+  await db(admin, path, { ...keep, flagged: true });
+  await db(admin, path, drop);
+  await db(admin, path, keep);
+  await db(null, "rush_users/seeded", { completed_application: true, stage: 0, dropped: false });
+  await db(null, latePath, { completed_application: true, fullName: "Second", stage: 1 });
+  await db(admin, latePath, drop);
   await db(voter, "rush_users");
   await db(voter, path, { stage: 3 }, false);
   const rating = { stars: 4, note: "  Clear examples.\nGood teamwork.  " };
@@ -147,16 +157,68 @@ test("applicant, member and admin permissions", { timeout: 25000 }, async () => 
   await db(voter, "delib_votes_anon", undefined, false);
   await db(admin, "delib_votes");
   await db(admin, "delib_votes_anon");
-  await db(admin, "", {
-    [`${path}/stage`]: 3,
+  const publish = (round, stage) => ({
+    [`${path}/statusRound`]: round,
+    [`${path}/stage`]: stage,
     [`${path}/dropped`]: false,
     [`${path}/pending_drop`]: false,
     [`${path}/flagged`]: false,
-    "delib_rounds/networking": { published: true },
+    [`delib_rounds/${round}`]: {
+      published: true, publishedAt: { ".sv": "timestamp" }, participants: { [applicant.uid]: true },
+    },
   });
-  assert.equal((await db(applicant, path)).stage, 3);
+  const networking = {
+    ...publish("networking", 2),
+    "rush_users/seeded/statusRound": "networking",
+    "rush_users/seeded/stage": 2,
+    "rush_users/seeded/dropped": false,
+    "rush_users/seeded/pending_drop": false,
+    "rush_users/seeded/flagged": false,
+    [`${latePath}/statusRound`]: "networking",
+    [`${latePath}/dropped`]: true,
+    [`${latePath}/pending_drop`]: false,
+    [`${latePath}/flagged`]: false,
+  };
+  const roundPath = "delib_rounds/networking";
+  const metadata = networking[roundPath];
+  // Both directions must match. An omitted decision or an extra recipient aborts publication.
+  await db(admin, "", networking, false);
+  metadata.participants[lateApplicant.uid] = true;
+  metadata.participants.seeded = true;
+  await db(admin, "", { [roundPath]: metadata }, false);
+  await db(admin, "", { ...networking, [roundPath]: {
+    ...metadata, participants: { ...metadata.participants, [voter.uid]: true },
+  } }, false);
+  await db(admin, "", { ...networking, [`${path}/stage`]: 4 }, false);
+  assert.equal(await db(admin, "delib_rounds/networking"), null);
+  await db(admin, "", networking);
+  assert.deepEqual((await db(admin, roundPath)).participants, metadata.participants);
+  await db(admin, roundPath + "/participants", { [applicant.uid]: null }, false);
+  await db(admin, "result_emails/networking", { recipient: "sent" }, false);
+  await db(voter, "result_emails/networking", undefined, false);
+  assert.equal((await db(applicant, path)).stage, 2);
+  assert.equal((await db(lateApplicant, latePath)).dropped, true);
+  await db(admin, "", networking, false);
+  await db(admin, "delib_rounds/networking", { published: false }, false);
+  await db(admin, "delib_rounds", { networking: null }, false);
+  await db(admin, latePath, { ...keep, dropped: false }, false);
+  await db(admin, latePath, { ...keep, statusRound: "coffee", dropped: false }, false);
+  await db(admin, path, { pending_drop: true }, false);
   await db(voter, vote, { [applicant.uid]: { stars: 2 } }, false);
   await db(voter, anonVote, { [applicant.uid]: { stars: 2 } }, false);
+
+  for (const [round, stage] of [["coffee", 3], ["social_group", 4], ["indivs", 5]]) {
+    await db(admin, path, { ...keep, statusRound: round, flagged: true });
+    await db(admin, path, drop, false); // A stale networking tab.
+    await db(admin, "", publish(round, stage), false); // Still flagged.
+    await db(admin, path, { ...keep, statusRound: round });
+    const extra = publish(round, stage);
+    extra[`delib_rounds/${round}`].participants[lateApplicant.uid] = true;
+    await db(admin, "", extra, false);
+    await db(admin, "", publish(round, stage));
+    assert.equal((await db(applicant, path)).stage, stage);
+    await db(admin, path, { ...drop, statusRound: round }, false);
+  }
 
   for (const [dir, suffix, contentType] of [
     ["rush_resumes", ".pdf", "application/pdf"], ["rush_pfps", ".png", "image/png"],
@@ -167,6 +229,10 @@ test("applicant, member and admin permissions", { timeout: 25000 }, async () => 
     const other = ref(voter.storage, file);
     const bytes = new Uint8Array([1, 2, 3]);
     const unauthorized = { code: "storage/unauthorized" };
+    if (Date.now() > applicationDeadlineMs) {
+      await assert.rejects(uploadBytes(own, bytes, { contentType }), unauthorized);
+      continue;
+    }
     await uploadBytes(own, bytes, { contentType });
     assert.match(await getDownloadURL(own), /^http:\/\/127\.0\.0\.1/);
     await assert.rejects(getDownloadURL(other), unauthorized);

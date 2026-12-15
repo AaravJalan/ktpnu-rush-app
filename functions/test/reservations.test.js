@@ -3,7 +3,6 @@ const mockBooking = jest.fn();
 const mockRequest = jest.fn();
 const mockDB = new Map();
 const mockMail = jest.fn();
-const mockUpdate = jest.fn();
 
 jest.mock("nodemailer", () => ({
   createTransport: () => ({ sendMail: mockMail, close: jest.fn() }),
@@ -20,7 +19,6 @@ jest.mock("google-auth-library", () => ({
 }));
 jest.mock("firebase-admin", () => {
   const ref = (path) => ({
-    update: mockUpdate,
     child: (key) => ref(`${path}/${key}`),
     get: async () => ({ exists: () => mockDB.has(path), val: () => mockDB.get(path) }),
     set: async (value) => {
@@ -29,7 +27,7 @@ jest.mock("firebase-admin", () => {
     },
     transaction: async (update) => {
       const next = update(mockDB.get(path) ?? null);
-      if (next === undefined) return { committed: false };
+      if (next === undefined) return { committed: false, snapshot: { val: () => mockDB.get(path) } };
       if (next === null) mockDB.delete(path);
       else mockDB.set(path, next);
       return { committed: true };
@@ -71,7 +69,6 @@ function reserve(type, i, uid = "applicant") {
 beforeEach(() => {
   mockDB.clear();
   mockMail.mockReset();
-  mockUpdate.mockReset();
   mockBooking.mockReset();
   mockRequest.mockReset();
 });
@@ -299,29 +296,114 @@ test.each([
   }
 });
 
-test("only admins can publish and failed emails stay unmarked", async () => {
-  const request = { auth: login("exec") };
-  await expect(publishResults.run(request)).rejects.toMatchObject({ code: "permission-denied" });
-  expect(mockMail).not.toHaveBeenCalled();
-  mockDB.set("admin_emails/exec@u,northwestern,edu", true);
-  const recipient = { ...eligible, email: "test@u.northwestern.edu" };
-  mockDB.set("rush_users", {
-    draft: { ...recipient, completed_application: false },
-    skipped: { ...recipient, dropped: true, dropped_email_sent: true },
-    mock: { ...recipient, mock: true },
-    cut: { ...recipient, dropped: true },
-    kept: recipient,
+describe("round result email", () => {
+  const send = (roundId) => publishResults.run({ auth: login("exec"), data: { roundId } });
+  const applicant = (name, stage, dropped = false) => ({
+    ...eligible, fullName: name, stage, dropped, email: name + "@u.northwestern.edu",
   });
-  mockMail.mockRejectedValueOnce(new Error("SMTP unavailable"));
-  const log = jest.spyOn(console, "error").mockImplementation(() => {});
-  try {
-    await expect(publishResults.run(request)).resolves.toEqual({ sent: 1, failed: 1 });
-    expect(mockMail).toHaveBeenCalledTimes(2);
-    expect(mockUpdate).not.toHaveBeenCalled();
-  } finally {
-    log.mockRestore();
-  }
-  mockDB.set("rush_users", { cut: { ...recipient, dropped: true } });
-  await expect(publishResults.run(request)).resolves.toEqual({ sent: 1, failed: 0 });
-  expect(mockUpdate).toHaveBeenCalledWith({ dropped_email_sent: true });
+  const publish = (round, uids) => mockDB.set("delib_rounds/" + round, {
+    published: true, publishedAt: 123, participants: Object.fromEntries(uids.map(uid => [uid, true])),
+  });
+  const addresses = () => mockMail.mock.calls.map(([mail]) => mail.to).sort();
+  beforeEach(() => mockDB.set("admin_emails/exec@u,northwestern,edu", true));
+
+  test("requires admin access and a valid published roster", async () => {
+    await expect(send("coffee")).rejects.toMatchObject({ code: "failed-precondition" });
+    mockDB.set("delib_rounds/coffee", { published: true, publishedAt: 123 });
+    await expect(send("coffee")).rejects.toMatchObject({ code: "failed-precondition" });
+    publish("coffee", ["one"]);
+    mockDB.get("delib_rounds/coffee").published = false;
+    await expect(send("coffee")).rejects.toMatchObject({ code: "failed-precondition" });
+    for (const id of [undefined, "social", "group", "coffee/other"]) {
+      await expect(send(id)).rejects.toMatchObject({ code: "invalid-argument" });
+    }
+    mockDB.delete("admin_emails/exec@u,northwestern,edu");
+    await expect(send("coffee")).rejects.toMatchObject({ code: "permission-denied" });
+    expect(mockMail).not.toHaveBeenCalled();
+  });
+
+  test("200 Networking decisions, then only each round's participants, including drops", async () => {
+    let roster = Array.from({ length: 200 }, (_, i) => "applicant" + i);
+    const users = {};
+    mockDB.set("rush_users", users);
+    for (const [round, next, dropped, total] of [
+      ["networking", 2, 100, 200],
+      ["coffee", 3, 40, 100],
+      ["social_group", 4, 30, 60],
+      ["indivs", 5, 10, 30],
+    ]) {
+      for (const [i, uid] of roster.entries()) {
+        users[uid] = applicant(uid, i < dropped ? next - 1 : next, i < dropped);
+      }
+      publish(round, roster);
+      expect(await send(round)).toEqual({ sent: total, failed: 0, alreadySent: 0, unconfirmed: 0 });
+      expect(addresses()).toEqual(roster.map(uid => users[uid].email).sort());
+      mockMail.mockClear();
+      expect(await send(round)).toMatchObject({ sent: 0, alreadySent: total });
+      expect(mockMail).not.toHaveBeenCalled();
+      roster = roster.filter(uid => !users[uid].dropped);
+    }
+    expect(roster).toHaveLength(20);
+  });
+
+  test("uses the original roster even after later rounds and deduplicates email addresses", async () => {
+    const users = {
+      kept: { ...applicant("kept", 5), statusRound: "indivs" },
+      duplicate: { ...applicant("KEPT", 5) },
+      cut: applicant("cut", 2, true),
+      earlier: applicant("earlier", 1, true),
+      unrelated: applicant("unrelated", 3),
+      draft: { ...applicant("draft", 3), completed_application: false },
+      staff: { ...applicant("staff", 3), admin: true },
+      reader: { ...applicant("reader", 3), readonly: true },
+      mock: { ...applicant("mock", 3), mock: true },
+      fake_1: applicant("fake", 3),
+      "qa-rushee-test": applicant("test", 3),
+      example: { ...applicant("example", 3), email: "test@example.com" },
+    };
+    mockDB.set("rush_users", users);
+    publish("coffee", Object.keys(users).filter(uid => uid !== "unrelated"));
+    await send("coffee");
+    expect(addresses()).toEqual([users.cut.email, users.kept.email]);
+  });
+
+  test("the first round includes dropped applicants with no stage", async () => {
+    mockDB.set("rush_users", { cut: applicant("cut", undefined, true) });
+    publish("networking", ["cut"]);
+    expect(await send("networking")).toMatchObject({ sent: 1 });
+  });
+
+  test("simultaneous requests claim each address once", async () => {
+    mockDB.set("rush_users", { a: applicant("a", 3), b: applicant("b", 2, true) });
+    publish("coffee", ["a", "b"]);
+    await Promise.all([send("coffee"), send("coffee")]);
+    expect(addresses()).toEqual(["a@u.northwestern.edu", "b@u.northwestern.edu"]);
+  });
+
+  test("resume retries only explicit rejections and skips uncertain deliveries", async () => {
+    mockDB.set("rush_users", {
+      rejected: applicant("rejected", 2, true), unknown: applicant("unknown", 3), sent: applicant("sent", 3),
+    });
+    publish("coffee", ["rejected", "unknown", "sent"]);
+    mockMail.mockRejectedValueOnce(Object.assign(new Error("Rejected"), { responseCode: 451 }));
+    mockMail.mockRejectedValueOnce(new Error("Connection lost after sending"));
+    const log = jest.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(await send("coffee")).toEqual({ sent: 1, alreadySent: 0, failed: 1, unconfirmed: 1 });
+      mockMail.mockClear();
+      expect(await send("coffee")).toEqual({ sent: 1, alreadySent: 1, failed: 0, unconfirmed: 1 });
+      expect(addresses()).toEqual(["rejected@u.northwestern.edu"]);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  test("a lost receipt after SMTP acceptance cannot trigger a second send", async () => {
+    mockDB.set("rush_users", { one: applicant("one", 3) });
+    publish("coffee", ["one"]);
+    mockBooking.mockRejectedValueOnce(new Error("Database unavailable"));
+    await expect(send("coffee")).rejects.toThrow("Database unavailable");
+    expect(await send("coffee")).toMatchObject({ sent: 0, unconfirmed: 1 });
+    expect(mockMail).toHaveBeenCalledTimes(1);
+  });
 });

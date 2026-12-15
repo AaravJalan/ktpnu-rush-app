@@ -93,6 +93,7 @@ function getTransporter() {
     requireTLS: true,
     pool: true,
     maxConnections: 1,
+    maxRequeues: 0, // A lost SMTP acknowledgement must not cause a duplicate send.
     auth: {
       user: sendinblueUser.value(),
       pass: sendinbluePassword.value(),
@@ -432,6 +433,36 @@ exports.beforeAcc = beforeUserCreated(async (event) => {
   );
 });
 
+function resultMessage(user, email, contactEmail) {
+  return {
+    from: "KTP Northwestern <rush@ktpnu.com>",
+    replyTo: contactEmail,
+    to: email,
+    subject: "KTP Application Update",
+    html:
+      '<!DOCTYPE html><html>  <head>    <meta name="viewport" content="width=device-width, initial-scale=1.0">    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">    <title>KTP Application Update</title>    <style>@media only screen and (max-width: 620px) {  table.body h1 {    font-size: 28px !important;    margin-bottom: 10px !important;  }  table.body p,table.body ul,table.body ol,table.body td,table.body span,table.body a {    font-size: 16px !important;  }  table.body .wrapper,table.body .article {    padding: 10px !important;  }  table.body .content {    padding: 0 !important;  }  table.body .container {    padding: 0 !important;    width: 100% !important;  }  table.body .main {    border-left-width: 0 !important;    border-radius: 0 !important;    border-right-width: 0 !important;  }  table.body .btn table {    width: 100% !important;  }  table.body .btn a {    width: 100% !important;  }  table.body .img-responsive {    height: auto !important;    max-width: 100% !important;    width: auto !important;  }}@media all {  .ExternalClass {    width: 100%;  }  .ExternalClass,.ExternalClass p,.ExternalClass span,.ExternalClass font,.ExternalClass td,.ExternalClass div {    line-height: 100%;  }  .apple-link a {    color: inherit !important;    font-family: inherit !important;    font-size: inherit !important;    font-weight: inherit !important;    line-height: inherit !important;    text-decoration: none !important;  }  #MessageViewBody a {    color: inherit;    text-decoration: none;    font-size: inherit;    font-family: inherit;    font-weight: inherit;    line-height: inherit;  }  .btn-primary table td:hover {    background-color: #34495e !important;  }  .btn-primary a:hover {    background-color: #34495e !important;    border-color: #34495e !important;  }}</style>  </head>  <body style="background-color: #f6f6f6; font-family: sans-serif; -webkit-font-smoothing: antialiased; font-size: 14px; line-height: 1.4; margin: 0; padding: 0; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%;">    <span class="preheader" style="color: transparent; display: none; height: 0; max-height: 0; max-width: 0; opacity: 0; overflow: hidden; mso-hide: all; visibility: hidden; width: 0;">View your application status.</span>    <table role="presentation" border="0" cellpadding="0" cellspacing="0" class="body" style="border-collapse: separate; mso-table-lspace: 0pt; mso-table-rspace: 0pt; background-color: #f6f6f6; width: 100%;" width="100%" bgcolor="#f6f6f6">      <tr>        <td style="font-family: sans-serif; font-size: 14px; vertical-align: top;" valign="top">&nbsp;</td>        <td class="container" style="font-family: sans-serif; font-size: 14px; vertical-align: top; display: block; max-width: 580px; padding: 10px; width: 580px; margin: 0 auto;" width="580" valign="top">          <div class="content" style="box-sizing: border-box; display: block; margin: 0 auto; max-width: 580px; padding: 10px;">            <!-- START CENTERED WHITE CONTAINER -->            <table role="presentation" class="main" style="border-collapse: separate; mso-table-lspace: 0pt; mso-table-rspace: 0pt; background: #ffffff; border-radius: 3px; width: 100%;" width="100%">              <!-- START MAIN CONTENT AREA -->              <tr>                <td class="wrapper" style="font-family: sans-serif; font-size: 14px; vertical-align: top; box-sizing: border-box; padding: 20px;" valign="top">                  <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-collapse: separate; mso-table-lspace: 0pt; mso-table-rspace: 0pt; width: 100%;" width="100%">                    <tr>                      <td style="font-family: sans-serif; font-size: 14px; vertical-align: top;" valign="top">                        <p style="font-family: sans-serif; font-size: 14px; font-weight: normal; margin: 0; margin-bottom: 15px;">Hello ' +
+      String(user.fullName).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;") +
+      ',</p>                        <p style="font-family: sans-serif; font-size: 14px; font-weight: normal; margin: 0; margin-bottom: 15px;">Please visit the rush portal to view the status of your rush application.</p>                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" class="btn btn-primary" style="border-collapse: separate; mso-table-lspace: 0pt; mso-table-rspace: 0pt; box-sizing: border-box; width: 100%;" width="100%">                          <tbody>                            <tr>                              <td align="left" style="font-family: sans-serif; font-size: 14px; vertical-align: top; padding-bottom: 15px;" valign="top">                                <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-collapse: separate; mso-table-lspace: 0pt; mso-table-rspace: 0pt; width: auto;">                                  <tbody>                                    <tr>                                      <td style="font-family: sans-serif; font-size: 14px; vertical-align: top; border-radius: 5px; text-align: center; background-color: #3498db;" valign="top" align="center" bgcolor="#3498db"> <a href="https://rush.ktpnu.com" target="_blank" style="border: solid 1px #3498db; border-radius: 5px; box-sizing: border-box; cursor: pointer; display: inline-block; font-size: 14px; font-weight: bold; margin: 0; padding: 12px 25px; text-decoration: none; text-transform: capitalize; background-color: #3498db; border-color: #3498db; color: #ffffff;">Rush Portal</a> </td>                                    </tr>                                  </tbody>                                </table>                              </td>                            </tr>                          </tbody>                        </table>                        <p style="font-family: sans-serif; font-size: 14px; font-weight: normal; margin: 0; margin-bottom: 15px;">Please contact ' + contactEmail + ' if you have any further questions.</p><br>                        <p style="font-family: sans-serif; font-size: 14px; font-weight: normal; margin: 0; margin-bottom: 15px;">Sincerely,<br>KTP Rush Team</p>                      </td>                    </tr></table></td></tr></table></div></td></tr></table></body></html>',
+  };
+}
+
+const roundStages = new Map([
+  ["networking", 2], ["coffee", 3], ["social_group", 4], ["indivs", 5],
+]);
+
+function recipientEmail(uid, user, nextStage) {
+  if (!user?.fullName || user.completed_application !== true || user.admin || user.readonly ||
+      user.mock || uid.startsWith("fake_") || uid.startsWith("qa-") ||
+      typeof user.email !== "string") return null;
+  const email = user.email.trim().toLowerCase();
+  if (!/^[a-z0-9._%+-]+@(u\.)?northwestern\.edu$/.test(email)) return null;
+  // A later round can change statusRound. Only the frozen roster identifies this
+  // publication. The stage check additionally rejects earlier drops and drafts.
+  const stage = user.stage ?? 0;
+  const droppedHere = user.dropped && (stage === nextStage - 1 || (nextStage === 2 && stage === 0));
+  return stage >= nextStage || droppedHere ? email : null;
+}
+
 exports.publishResults = onCall(
   { secrets: [sendinbluePassword], timeoutSeconds: 540 },
   async (request) => {
@@ -446,53 +477,64 @@ exports.publishResults = onCall(
       throw new HttpsError("permission-denied", "Admin access required.");
     }
 
-    if (isEmulator) return { sent: 0, failed: 0 };
+    const roundId = request.data?.roundId;
+    const nextStage = roundStages.get(roundId);
+    if (!nextStage) throw new HttpsError("invalid-argument", "Select a valid results round.");
+    const round = (await admin.database().ref(`delib_rounds/${roundId}`).get()).val();
+    if (round?.published !== true || !Number.isSafeInteger(round.publishedAt) ||
+        !round.participants || typeof round.participants !== "object") {
+      throw new HttpsError("failed-precondition", "No published recipient list for this round.");
+    }
+
+    const counts = { sent: 0, alreadySent: 0, failed: 0, unconfirmed: 0 };
+    if (isEmulator) return counts;
     const contactEmail =
       (await admin.database().ref("rush_config/contactEmail").get()).val() ||
       "ktpnorthwestern@gmail.com";
-    const usersSnapshot = await rush_users.get();
-    const users = usersSnapshot.val() || {};
-
+    const users = (await rush_users.get()).val() || {};
+    const deliveries = admin.database().ref(`result_emails/${roundId}/${round.publishedAt}`);
     const transporter = getTransporter();
-    let sent = 0;
-    let failed = 0;
-    for (const uid in users) {
-      const user = users[uid];
-      if (!user.email || !user.fullName || user.completed_application !== true ||
-          user.admin || user.readonly || (user.dropped && user.dropped_email_sent)) {
-        continue;
-      }
-      // Never email seeded mock applicants.
-      if (
-        String(uid).startsWith("fake_") ||
-        user.mock === true ||
-        /@(example\.com)$/i.test(user.email)
-      ) {
-        console.log("Skipping email (emulator/mock): " + uid);
-        continue;
-      }
-      try {
-        const mailOptions = {
-          from: "KTP Northwestern <rush@ktpnu.com>",
-          replyTo: contactEmail,
-          to: user.email,
-          subject: "KTP Application Update",
-          html:
-            '<!DOCTYPE html><html>  <head>    <meta name="viewport" content="width=device-width, initial-scale=1.0">    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">    <title>KTP Application Update</title>    <style>@media only screen and (max-width: 620px) {  table.body h1 {    font-size: 28px !important;    margin-bottom: 10px !important;  }  table.body p,table.body ul,table.body ol,table.body td,table.body span,table.body a {    font-size: 16px !important;  }  table.body .wrapper,table.body .article {    padding: 10px !important;  }  table.body .content {    padding: 0 !important;  }  table.body .container {    padding: 0 !important;    width: 100% !important;  }  table.body .main {    border-left-width: 0 !important;    border-radius: 0 !important;    border-right-width: 0 !important;  }  table.body .btn table {    width: 100% !important;  }  table.body .btn a {    width: 100% !important;  }  table.body .img-responsive {    height: auto !important;    max-width: 100% !important;    width: auto !important;  }}@media all {  .ExternalClass {    width: 100%;  }  .ExternalClass,.ExternalClass p,.ExternalClass span,.ExternalClass font,.ExternalClass td,.ExternalClass div {    line-height: 100%;  }  .apple-link a {    color: inherit !important;    font-family: inherit !important;    font-size: inherit !important;    font-weight: inherit !important;    line-height: inherit !important;    text-decoration: none !important;  }  #MessageViewBody a {    color: inherit;    text-decoration: none;    font-size: inherit;    font-family: inherit;    font-weight: inherit;    line-height: inherit;  }  .btn-primary table td:hover {    background-color: #34495e !important;  }  .btn-primary a:hover {    background-color: #34495e !important;    border-color: #34495e !important;  }}</style>  </head>  <body style="background-color: #f6f6f6; font-family: sans-serif; -webkit-font-smoothing: antialiased; font-size: 14px; line-height: 1.4; margin: 0; padding: 0; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%;">    <span class="preheader" style="color: transparent; display: none; height: 0; max-height: 0; max-width: 0; opacity: 0; overflow: hidden; mso-hide: all; visibility: hidden; width: 0;">View your application status.</span>    <table role="presentation" border="0" cellpadding="0" cellspacing="0" class="body" style="border-collapse: separate; mso-table-lspace: 0pt; mso-table-rspace: 0pt; background-color: #f6f6f6; width: 100%;" width="100%" bgcolor="#f6f6f6">      <tr>        <td style="font-family: sans-serif; font-size: 14px; vertical-align: top;" valign="top">&nbsp;</td>        <td class="container" style="font-family: sans-serif; font-size: 14px; vertical-align: top; display: block; max-width: 580px; padding: 10px; width: 580px; margin: 0 auto;" width="580" valign="top">          <div class="content" style="box-sizing: border-box; display: block; margin: 0 auto; max-width: 580px; padding: 10px;">            <!-- START CENTERED WHITE CONTAINER -->            <table role="presentation" class="main" style="border-collapse: separate; mso-table-lspace: 0pt; mso-table-rspace: 0pt; background: #ffffff; border-radius: 3px; width: 100%;" width="100%">              <!-- START MAIN CONTENT AREA -->              <tr>                <td class="wrapper" style="font-family: sans-serif; font-size: 14px; vertical-align: top; box-sizing: border-box; padding: 20px;" valign="top">                  <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-collapse: separate; mso-table-lspace: 0pt; mso-table-rspace: 0pt; width: 100%;" width="100%">                    <tr>                      <td style="font-family: sans-serif; font-size: 14px; vertical-align: top;" valign="top">                        <p style="font-family: sans-serif; font-size: 14px; font-weight: normal; margin: 0; margin-bottom: 15px;">Hello ' +
-            String(user.fullName).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;") +
-            ',</p>                        <p style="font-family: sans-serif; font-size: 14px; font-weight: normal; margin: 0; margin-bottom: 15px;">Please visit the rush portal to view the status of your rush application.</p>                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" class="btn btn-primary" style="border-collapse: separate; mso-table-lspace: 0pt; mso-table-rspace: 0pt; box-sizing: border-box; width: 100%;" width="100%">                          <tbody>                            <tr>                              <td align="left" style="font-family: sans-serif; font-size: 14px; vertical-align: top; padding-bottom: 15px;" valign="top">                                <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-collapse: separate; mso-table-lspace: 0pt; mso-table-rspace: 0pt; width: auto;">                                  <tbody>                                    <tr>                                      <td style="font-family: sans-serif; font-size: 14px; vertical-align: top; border-radius: 5px; text-align: center; background-color: #3498db;" valign="top" align="center" bgcolor="#3498db"> <a href="https://rush.ktpnu.com" target="_blank" style="border: solid 1px #3498db; border-radius: 5px; box-sizing: border-box; cursor: pointer; display: inline-block; font-size: 14px; font-weight: bold; margin: 0; padding: 12px 25px; text-decoration: none; text-transform: capitalize; background-color: #3498db; border-color: #3498db; color: #ffffff;">Rush Portal</a> </td>                                    </tr>                                  </tbody>                                </table>                              </td>                            </tr>                          </tbody>                        </table>                        <p style="font-family: sans-serif; font-size: 14px; font-weight: normal; margin: 0; margin-bottom: 15px;">Please contact ' + contactEmail + ' if you have any further questions.</p><br>                        <p style="font-family: sans-serif; font-size: 14px; font-weight: normal; margin: 0; margin-bottom: 15px;">Sincerely,<br>KTP Rush Team</p>                      </td>                    </tr></table></td></tr></table></div></td></tr></table></body></html>',
-        };
-        await transporter.sendMail(mailOptions);
-        if (user.dropped) {
-          await rush_users.child(uid).update({ dropped_email_sent: true });
+    const seen = new Set();
+    try {
+      for (const [uid, included] of Object.entries(round.participants)) {
+        if (included !== true) continue;
+        const user = users[uid];
+        const email = recipientEmail(uid, user, nextStage);
+        if (!email || seen.has(email)) continue;
+        seen.add(email);
+
+        // Claim per address and publication, including when two admins resume at once.
+        const delivery = deliveries.child(email.replace(/\./g, ","));
+        const claim = await delivery.transaction((state) =>
+          state === null || state === "failed" ? "sending" : undefined
+        );
+        if (!claim.committed) {
+          if (claim.snapshot.val() === "sent") counts.alreadySent++;
+          else counts.unconfirmed++;
+          continue;
         }
-        sent++;
-      } catch {
-        console.error("Could not confirm result email for applicant", uid);
-        failed++;
+
+        let state;
+        try {
+          await transporter.sendMail(resultMessage(user, email, contactEmail));
+          state = "sent";
+          counts.sent++;
+        } catch (error) {
+          // SMTP may have accepted the email before the connection was lost.
+          // Retry only explicit rejection or a failure before connecting.
+          const rejected = error.responseCode >= 400 ||
+            ["EAUTH", "EDNS", "ECONNECTION"].includes(error.code);
+          state = rejected ? "failed" : "unconfirmed";
+          if (rejected) counts.failed++;
+          else counts.unconfirmed++;
+          console.error("Result email", roundId, uid, state);
+        }
+        // A failed status write leaves the claim in place for manual verification.
+        await delivery.set(state);
       }
+      return counts;
+    } finally {
+      transporter.close();
     }
-    transporter.close();
-    return { sent, failed };
   }
 );

@@ -24,6 +24,8 @@
   "scripts": {
     "start": "vite",
     "dev": "vite",
+    "sync-deadline": "node scripts/sync-deadline.cjs",
+    "prebuild": "npm run sync-deadline -- --check",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "seed": "sh scripts/seed.sh"

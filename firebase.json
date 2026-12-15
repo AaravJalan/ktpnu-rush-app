@@ -1,5 +1,6 @@
 {
   "database": {
+    "predeploy": ["npm run sync-deadline -- --check"],
     "rules": "database.rules.json"
   },
   "functions": [
@@ -13,6 +14,7 @@
         ".secret*",
         ".env*",
         ".DS_Store",
+        "scripts/sync-ktp-member-emails.js",
         "test",
         "firebase-debug.log",
         "firebase-debug.*.log"
@@ -37,6 +39,7 @@
     ]
   },
   "storage": {
+    "predeploy": ["npm run sync-deadline -- --check"],
     "rules": "storage.rules"
   },
   "emulators": {
