@@ -7,6 +7,7 @@ const { defineString, defineSecret } = require("firebase-functions/params");
 const admin = require("firebase-admin");
 const { JWT } = require("google-auth-library");
 const nodemailer = require("nodemailer");
+const { withLock } = require("./reservation-lock");
 
 let creds = null;
 try {
@@ -110,107 +111,91 @@ function getTransporter() {
   });
 }
 
-exports.reserveCCTime = onCall(async (request) => {
-  const { data, auth } = request;
-  if (!auth) {
-    throw new HttpsError(
-      "unauthenticated",
-      "Authentication is required to reserve a coffee chat timeslot."
-    );
-  }
+const reservationOptions = { timeoutSeconds: 60 };
 
-  if (await booked(auth.uid, "coffee_chats")) return false;
-  try {
-    const rows = await sheetsGetValues(gdocIdCc, "A6:I30");
-    const reserve_row = data.i;
-    const row = rows[reserve_row - 5] || [];
-    let reserve_col = 5;
-    while (reserve_col < 8) {
-      if (!row[reserve_col]) {
-        break;
-      }
-      reserve_col++;
-    }
-    if (reserve_col === 8) {
-      console.log("No spots!");
-      return false;
-    } else {
-      await sheetsUpdateValues(gdocIdCc, [
-        {
-          range: `${colToA1(reserve_col)}${reserve_row + 1}`,
-          values: [[data.name + " (" + data.phone + ")"]],
-        },
-      ]);
-      await book(auth.uid, "coffee_chats", {
-        time: row[0],
-        location: row[4],
-        row: data.i,
-      });
-      return true;
-    }
-  } catch (e) {
-    console.log("reserveCCTime failed:", e && e.message ? e.message : e);
-    throw new HttpsError(
-      "failed-precondition",
-      "Google Sheets rejected the signup write. Ensure the service account has Editor access and that signup columns are not protected."
-    );
+async function reserveSlot(auth, event, row, docId, prepare) {
+  if (!auth) {
+    throw new HttpsError("unauthenticated", "Authentication is required to reserve a timeslot.");
   }
+  const { uid } = auth;
+  const locks = admin.database().ref(`rush_slot_locks/${event}`);
+  const deadline = Date.now() + reservationOptions.timeoutSeconds * 1000;
+
+  // One booking per applicant, even when two tabs select different rows.
+  return withLock(locks.child("users").child(uid), 0, async () => {
+    if (await booked(uid, event)) return false;
+
+    // Read the sheet only after claiming the row. Multi-seat rows share both
+    // the choice of the next free column and (for group events) the counter.
+    const waitMs = event === "indiv_interviews" ? 0 : 10_000;
+    return withLock(locks.child(`rows/${row}`), waitMs, async () => {
+      const slot = await prepare();
+      if (!slot) return false;
+      if (Date.now() >= deadline) {
+        throw new HttpsError("deadline-exceeded", "Reservation timed out. Please try again.");
+      }
+      try {
+        await sheetsUpdateValues(docId, slot.updates);
+      } catch (error) {
+        if (error instanceof HttpsError) throw error;
+        console.error("Signup write failed", event, row, error.message);
+        throw new HttpsError("unavailable", "Could not save your signup. Please try again.");
+      }
+      if (!slot.booking) return false; // Only repaired a full row's count.
+      await book(uid, event, slot.booking);
+      return true;
+    });
+  });
+}
+
+exports.reserveCCTime = onCall(reservationOptions, async ({ data, auth }) => {
+  const i = data?.i;
+  if (!Number.isInteger(i) || i < 5 || i >= 30) return false;
+  return reserveSlot(auth, "coffee_chats", i, gdocIdCc, async () => {
+    const rows = await sheetsGetValues(gdocIdCc, "A6:I30");
+    const row = rows[i - 5];
+    if (!row?.[0] || !row[4]) return false;
+    const col = [5, 6, 7].find((j) => !row[j]);
+    if (col === undefined) return false;
+    return {
+      updates: [{
+        range: `${colToA1(col)}${i + 1}`,
+        values: [[data.name + " (" + data.phone + ")"]],
+      }],
+      booking: { time: row[0], location: row[4], row: i },
+    };
+  });
 });
 
-exports.reserveGITime = onCall(async (request) => {
-  const { data, auth } = request;
+exports.reserveGITime = onCall(reservationOptions, async ({ data, auth }) => {
+  if (data?.i !== 1 && data?.i !== 2) return false;
   const event = data.type === "social" ? "social_nights" : "group_interviews";
-  if (await booked(auth.uid, event)) return false;
-  const docIdParam = data.type === "social" ? gdocIdSocial : gdocIdGi;
-  const rows = await sheetsGetValues(docIdParam, "A2:AA3");
-  const row = rows[data.i - 1] || [];
-  let numTimeSignups = parseInt(row[1], 10);
-  if (isNaN(numTimeSignups) || numTimeSignups < 0) {
-    numTimeSignups = 0;
-  }
-  let reserveCol = numTimeSignups + GI_SIGNUP_START_COL;
-  console.log(
-    "Attempting to reserve row " + data.i + " and column " + reserveCol
-  );
-  if (numTimeSignups >= GI_CAPACITY_PER_ROW) {
-    console.log("Can't reserve time! Row is full.");
-    await sheetsUpdateValues(docIdParam, [
-      { range: `B${data.i + 1}`, values: [[GI_CAPACITY_PER_ROW]] },
-    ]);
-    return false;
-  }
-  if (row[reserveCol]) {
-    console.log("Time already reserved by " + row[reserveCol]);
-    reserveCol = 0;
-    numTimeSignups = 0;
-    for (let j = GI_SIGNUP_START_COL; j <= GI_SIGNUP_END_COL; j++) {
-      if (!row[j]) {
-        reserveCol = j;
-        break;
-      } else {
-        numTimeSignups++;
-      }
+  const docId = data.type === "social" ? gdocIdSocial : gdocIdGi;
+  return reserveSlot(auth, event, data.i, docId, async () => {
+    const rows = await sheetsGetValues(docId, "A2:AA3");
+    const row = rows[data.i - 1];
+    if (!row?.[0]) return false;
+    const count = Math.max(0, parseInt(row[1], 10) || 0);
+    const countRange = `B${data.i + 1}`;
+    if (count >= GI_CAPACITY_PER_ROW) return false;
+
+    let col = GI_SIGNUP_START_COL + count;
+    if (row[col]) {
+      col = GI_SIGNUP_START_COL;
+      while (col <= GI_SIGNUP_END_COL && row[col]) col++;
     }
-    if (!reserveCol) {
-      console.log("Can't reserve time!");
-      await sheetsUpdateValues(docIdParam, [
-        { range: `B${data.i + 1}`, values: [[GI_CAPACITY_PER_ROW]] },
-      ]);
-      return false;
+    if (col > GI_SIGNUP_END_COL) {
+      return { updates: [{ range: countRange, values: [[GI_CAPACITY_PER_ROW]] }] };
     }
-  } else {
-    console.log("Time not reserved yet, proceeding to reserve it!");
-  }
-  await sheetsUpdateValues(docIdParam, [
-    { range: `${colToA1(reserveCol)}${data.i + 1}`, values: [[data.name]] },
-    { range: `B${data.i + 1}`, values: [[numTimeSignups + 1]] },
-  ]);
-  const location = await getGIRoom(data.type);
-  await book(auth.uid, event, {
-    time: row[0],
-    location,
+    const occupied = row.slice(GI_SIGNUP_START_COL, GI_SIGNUP_END_COL + 1).filter(Boolean).length;
+    return {
+      updates: [
+        { range: `${colToA1(col)}${data.i + 1}`, values: [[data.name]] },
+        { range: countRange, values: [[Math.max(count, occupied) + 1]] },
+      ],
+      booking: { time: row[0], location: await getGIRoom(data.type) },
+    };
   });
-  return true;
 });
 
 exports.getCCTimes = onCall(async (request) => {
@@ -305,21 +290,24 @@ function indivSlots(rowData, user) {
   return slots;
 }
 
-exports.reserveIndivTime = onCall(async (request) => {
-  const { data, auth } = request;
-  if (await booked(auth.uid, "indiv_interviews")) return false;
-  const user = (await rush_users.child(auth.uid).get()).val() ?? {};
-  const rowData = await loadIndivGrid();
-  const slot = indivSlots(rowData, user).find((s) => s.i === data.i && s.j === data.j);
-  if (!slot) return false;
-  await sheetsUpdateValues(gdocIdIndiv, [
-    {
-      range: `${colToA1(slot.j)}${slot.i + 1}`,
-      values: [[data.name + " (" + data.phone + ")"]],
-    },
-  ]);
-  await book(auth.uid, "indiv_interviews", { time: slot.time, location: slot.location, row: slot.i, col: slot.j });
-  return true;
+exports.reserveIndivTime = onCall(reservationOptions, async ({ data, auth }) => {
+  const i = data?.i;
+  if (!Number.isInteger(i) || i < INDIV_FIRST_ROW - 1 || i >= INDIV_LAST_ROW || data.j !== 1) {
+    return false;
+  }
+  return reserveSlot(auth, "indiv_interviews", i, gdocIdIndiv, async () => {
+    const user = (await rush_users.child(auth.uid).get()).val() ?? {};
+    const rowData = await loadIndivGrid();
+    const slot = indivSlots(rowData, user).find((s) => s.i === i && s.j === data.j);
+    if (!slot) return false;
+    return {
+      updates: [{
+        range: `${colToA1(slot.j)}${i + 1}`,
+        values: [[data.name + " (" + data.phone + ")"]],
+      }],
+      booking: { time: slot.time, location: slot.location, row: i, col: slot.j },
+    };
+  });
 });
 
 exports.getIndivTimes = onCall(async (request) => {
@@ -434,7 +422,7 @@ exports.publishResults = onCall(
           html:
             '<!DOCTYPE html><html>  <head>    <meta name="viewport" content="width=device-width, initial-scale=1.0">    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">    <title>KTP Application Update</title>    <style>@media only screen and (max-width: 620px) {  table.body h1 {    font-size: 28px !important;    margin-bottom: 10px !important;  }  table.body p,table.body ul,table.body ol,table.body td,table.body span,table.body a {    font-size: 16px !important;  }  table.body .wrapper,table.body .article {    padding: 10px !important;  }  table.body .content {    padding: 0 !important;  }  table.body .container {    padding: 0 !important;    width: 100% !important;  }  table.body .main {    border-left-width: 0 !important;    border-radius: 0 !important;    border-right-width: 0 !important;  }  table.body .btn table {    width: 100% !important;  }  table.body .btn a {    width: 100% !important;  }  table.body .img-responsive {    height: auto !important;    max-width: 100% !important;    width: auto !important;  }}@media all {  .ExternalClass {    width: 100%;  }  .ExternalClass,.ExternalClass p,.ExternalClass span,.ExternalClass font,.ExternalClass td,.ExternalClass div {    line-height: 100%;  }  .apple-link a {    color: inherit !important;    font-family: inherit !important;    font-size: inherit !important;    font-weight: inherit !important;    line-height: inherit !important;    text-decoration: none !important;  }  #MessageViewBody a {    color: inherit;    text-decoration: none;    font-size: inherit;    font-family: inherit;    font-weight: inherit;    line-height: inherit;  }  .btn-primary table td:hover {    background-color: #34495e !important;  }  .btn-primary a:hover {    background-color: #34495e !important;    border-color: #34495e !important;  }}</style>  </head>  <body style="background-color: #f6f6f6; font-family: sans-serif; -webkit-font-smoothing: antialiased; font-size: 14px; line-height: 1.4; margin: 0; padding: 0; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%;">    <span class="preheader" style="color: transparent; display: none; height: 0; max-height: 0; max-width: 0; opacity: 0; overflow: hidden; mso-hide: all; visibility: hidden; width: 0;">View your application status.</span>    <table role="presentation" border="0" cellpadding="0" cellspacing="0" class="body" style="border-collapse: separate; mso-table-lspace: 0pt; mso-table-rspace: 0pt; background-color: #f6f6f6; width: 100%;" width="100%" bgcolor="#f6f6f6">      <tr>        <td style="font-family: sans-serif; font-size: 14px; vertical-align: top;" valign="top">&nbsp;</td>        <td class="container" style="font-family: sans-serif; font-size: 14px; vertical-align: top; display: block; max-width: 580px; padding: 10px; width: 580px; margin: 0 auto;" width="580" valign="top">          <div class="content" style="box-sizing: border-box; display: block; margin: 0 auto; max-width: 580px; padding: 10px;">            <!-- START CENTERED WHITE CONTAINER -->            <table role="presentation" class="main" style="border-collapse: separate; mso-table-lspace: 0pt; mso-table-rspace: 0pt; background: #ffffff; border-radius: 3px; width: 100%;" width="100%">              <!-- START MAIN CONTENT AREA -->              <tr>                <td class="wrapper" style="font-family: sans-serif; font-size: 14px; vertical-align: top; box-sizing: border-box; padding: 20px;" valign="top">                  <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-collapse: separate; mso-table-lspace: 0pt; mso-table-rspace: 0pt; width: 100%;" width="100%">                    <tr>                      <td style="font-family: sans-serif; font-size: 14px; vertical-align: top;" valign="top">                        <p style="font-family: sans-serif; font-size: 14px; font-weight: normal; margin: 0; margin-bottom: 15px;">Hello ' +
             user.fullName +
-            ',</p>                        <p style="font-family: sans-serif; font-size: 14px; font-weight: normal; margin: 0; margin-bottom: 15px;">Please visit the rush portal to view the status of your rush application.</p>                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" class="btn btn-primary" style="border-collapse: separate; mso-table-lspace: 0pt; mso-table-rspace: 0pt; box-sizing: border-box; width: 100%;" width="100%">                          <tbody>                            <tr>                              <td align="left" style="font-family: sans-serif; font-size: 14px; vertical-align: top; padding-bottom: 15px;" valign="top">                                <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-collapse: separate; mso-table-lspace: 0pt; mso-table-rspace: 0pt; width: auto;">                                  <tbody>                                    <tr>                                      <td style="font-family: sans-serif; font-size: 14px; vertical-align: top; border-radius: 5px; text-align: center; background-color: #3498db;" valign="top" align="center" bgcolor="#3498db"> <a href="https://rush.ktpnu.com" target="_blank" style="border: solid 1px #3498db; border-radius: 5px; box-sizing: border-box; cursor: pointer; display: inline-block; font-size: 14px; font-weight: bold; margin: 0; padding: 12px 25px; text-decoration: none; text-transform: capitalize; background-color: #3498db; border-color: #3498db; color: #ffffff;">Rush Portal</a> </td>                                    </tr>                                  </tbody>                                </table>                              </td>                            </tr>                          </tbody>                        </table>                        <p style="font-family: sans-serif; font-size: 14px; font-weight: normal; margin: 0; margin-bottom: 15px;">Please contact ${contactEmail} if you have any further questions.</p><br>                        <p style="font-family: sans-serif; font-size: 14px; font-weight: normal; margin: 0; margin-bottom: 15px;">Sincerely,<br>KTP Rush Team</p>                      </td>                    </tr></table></td></tr></table></div></td></tr></table></body></html>',
+            ',</p>                        <p style="font-family: sans-serif; font-size: 14px; font-weight: normal; margin: 0; margin-bottom: 15px;">Please visit the rush portal to view the status of your rush application.</p>                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" class="btn btn-primary" style="border-collapse: separate; mso-table-lspace: 0pt; mso-table-rspace: 0pt; box-sizing: border-box; width: 100%;" width="100%">                          <tbody>                            <tr>                              <td align="left" style="font-family: sans-serif; font-size: 14px; vertical-align: top; padding-bottom: 15px;" valign="top">                                <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-collapse: separate; mso-table-lspace: 0pt; mso-table-rspace: 0pt; width: auto;">                                  <tbody>                                    <tr>                                      <td style="font-family: sans-serif; font-size: 14px; vertical-align: top; border-radius: 5px; text-align: center; background-color: #3498db;" valign="top" align="center" bgcolor="#3498db"> <a href="https://rush.ktpnu.com" target="_blank" style="border: solid 1px #3498db; border-radius: 5px; box-sizing: border-box; cursor: pointer; display: inline-block; font-size: 14px; font-weight: bold; margin: 0; padding: 12px 25px; text-decoration: none; text-transform: capitalize; background-color: #3498db; border-color: #3498db; color: #ffffff;">Rush Portal</a> </td>                                    </tr>                                  </tbody>                                </table>                              </td>                            </tr>                          </tbody>                        </table>                        <p style="font-family: sans-serif; font-size: 14px; font-weight: normal; margin: 0; margin-bottom: 15px;">Please contact ' + contactEmail + ' if you have any further questions.</p><br>                        <p style="font-family: sans-serif; font-size: 14px; font-weight: normal; margin: 0; margin-bottom: 15px;">Sincerely,<br>KTP Rush Team</p>                      </td>                    </tr></table></td></tr></table></div></td></tr></table></body></html>',
         };
         if (user.dropped && !user.dropped_email_sent) {
           await rush_users.child(uid).update({ dropped_email_sent: true });
