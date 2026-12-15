@@ -5,7 +5,6 @@ const {
 } = require("firebase-functions/v2/identity");
 const { defineString, defineSecret } = require("firebase-functions/params");
 const admin = require("firebase-admin");
-const { GoogleSpreadsheet } = require("google-spreadsheet");
 const { JWT } = require("google-auth-library");
 const nodemailer = require("nodemailer");
 
@@ -53,7 +52,7 @@ function parseInterviewer(text) {
 
 let cachedAuth = null;
 
-function getSpreadsheet(docIdParam) {
+function getAuthClient() {
   if (!creds) {
     throw new HttpsError(
       "failed-precondition",
@@ -67,7 +66,37 @@ function getSpreadsheet(docIdParam) {
       scopes: ["https://www.googleapis.com/auth/spreadsheets"],
     });
   }
-  return new GoogleSpreadsheet(docIdParam.value(), cachedAuth);
+  return cachedAuth;
+}
+
+function colToA1(col) {
+  let s = "";
+  for (let c = col + 1; c > 0; c = Math.floor((c - 1) / 26)) {
+    s = String.fromCharCode(65 + ((c - 1) % 26)) + s;
+  }
+  return s;
+}
+
+async function sheetsGetValues(docIdParam, range) {
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${docIdParam.value()}/values/${encodeURIComponent(range)}`;
+  const res = await getAuthClient().request({ url });
+  return res.data.values || [];
+}
+
+async function sheetsGetGrid(docIdParam, range) {
+  const fields = "sheets.data.rowData.values(formattedValue,effectiveFormat.backgroundColor)";
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${docIdParam.value()}?ranges=${encodeURIComponent(range)}&includeGridData=true&fields=${encodeURIComponent(fields)}`;
+  const res = await getAuthClient().request({ url });
+  return res.data.sheets?.[0]?.data?.[0]?.rowData || [];
+}
+
+async function sheetsUpdateValues(docIdParam, updates) {
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${docIdParam.value()}/values:batchUpdate`;
+  await getAuthClient().request({
+    url,
+    method: "POST",
+    data: { valueInputOption: "USER_ENTERED", data: updates },
+  });
 }
 
 function getTransporter() {
@@ -92,14 +121,12 @@ exports.reserveCCTime = onCall(async (request) => {
 
   if (await booked(auth.uid, "coffee_chats")) return false;
   try {
-    const cc_signup_doc = getSpreadsheet(gdocIdCc);
-    await cc_signup_doc.loadInfo();
-    const sheet = cc_signup_doc.sheetsByIndex[0];
-    await sheet.loadCells("A6:I30");
+    const rows = await sheetsGetValues(gdocIdCc, "A6:I30");
     const reserve_row = data.i;
+    const row = rows[reserve_row - 5] || [];
     let reserve_col = 5;
     while (reserve_col < 8) {
-      if (!sheet.getCell(reserve_row, reserve_col).value) {
+      if (!row[reserve_col]) {
         break;
       }
       reserve_col++;
@@ -108,12 +135,15 @@ exports.reserveCCTime = onCall(async (request) => {
       console.log("No spots!");
       return false;
     } else {
-      sheet.getCell(reserve_row, reserve_col).value =
-        data.name + " (" + data.phone + ")";
-      await sheet.saveUpdatedCells();
+      await sheetsUpdateValues(gdocIdCc, [
+        {
+          range: `${colToA1(reserve_col)}${reserve_row + 1}`,
+          values: [[data.name + " (" + data.phone + ")"]],
+        },
+      ]);
       await book(auth.uid, "coffee_chats", {
-        time: sheet.getCell(data.i, 0).value,
-        location: sheet.getCell(data.i, 4).value,
+        time: row[0],
+        location: row[4],
         row: data.i,
       });
       return true;
@@ -131,11 +161,10 @@ exports.reserveGITime = onCall(async (request) => {
   const { data, auth } = request;
   const event = data.type === "social" ? "social_nights" : "group_interviews";
   if (await booked(auth.uid, event)) return false;
-  const doc = getSpreadsheet(data.type === "social" ? gdocIdSocial : gdocIdGi);
-  await doc.loadInfo();
-  const sheet = doc.sheetsByIndex[0];
-  await sheet.loadCells("A2:AA3");
-  let numTimeSignups = parseInt(sheet.getCell(data.i, 1).value, 10);
+  const docIdParam = data.type === "social" ? gdocIdSocial : gdocIdGi;
+  const rows = await sheetsGetValues(docIdParam, "A2:AA3");
+  const row = rows[data.i - 1] || [];
+  let numTimeSignups = parseInt(row[1], 10);
   if (isNaN(numTimeSignups) || numTimeSignups < 0) {
     numTimeSignups = 0;
   }
@@ -145,18 +174,17 @@ exports.reserveGITime = onCall(async (request) => {
   );
   if (numTimeSignups >= GI_CAPACITY_PER_ROW) {
     console.log("Can't reserve time! Row is full.");
-    sheet.getCell(data.i, 1).value = GI_CAPACITY_PER_ROW;
-    await sheet.saveUpdatedCells();
+    await sheetsUpdateValues(docIdParam, [
+      { range: `B${data.i + 1}`, values: [[GI_CAPACITY_PER_ROW]] },
+    ]);
     return false;
   }
-  if (sheet.getCell(data.i, reserveCol).value) {
-    console.log(
-      "Time already reserved by " + sheet.getCell(data.i, reserveCol).value
-    );
+  if (row[reserveCol]) {
+    console.log("Time already reserved by " + row[reserveCol]);
     reserveCol = 0;
     numTimeSignups = 0;
     for (let j = GI_SIGNUP_START_COL; j <= GI_SIGNUP_END_COL; j++) {
-      if (!sheet.getCell(data.i, j).value) {
+      if (!row[j]) {
         reserveCol = j;
         break;
       } else {
@@ -165,19 +193,21 @@ exports.reserveGITime = onCall(async (request) => {
     }
     if (!reserveCol) {
       console.log("Can't reserve time!");
-      sheet.getCell(data.i, 1).value = GI_CAPACITY_PER_ROW;
-      await sheet.saveUpdatedCells();
+      await sheetsUpdateValues(docIdParam, [
+        { range: `B${data.i + 1}`, values: [[GI_CAPACITY_PER_ROW]] },
+      ]);
       return false;
     }
   } else {
     console.log("Time not reserved yet, proceeding to reserve it!");
   }
-  sheet.getCell(data.i, reserveCol).value = data.name;
-  sheet.getCell(data.i, 1).value = numTimeSignups + 1;
-  await sheet.saveUpdatedCells();
+  await sheetsUpdateValues(docIdParam, [
+    { range: `${colToA1(reserveCol)}${data.i + 1}`, values: [[data.name]] },
+    { range: `B${data.i + 1}`, values: [[numTimeSignups + 1]] },
+  ]);
   const location = await getGIRoom(data.type);
   await book(auth.uid, event, {
-    time: sheet.getCell(data.i, 0).value,
+    time: row[0],
     location,
   });
   return true;
@@ -194,14 +224,12 @@ exports.getCCTimes = onCall(async (request) => {
 
   const times = [];
   try {
-    const cc_signup_doc = getSpreadsheet(gdocIdCc);
-    await cc_signup_doc.loadInfo();
-    const sheet = cc_signup_doc.sheetsByIndex[0];
-    await sheet.loadCells("A6:H30");
+    const rows = await sheetsGetValues(gdocIdCc, "A6:H30");
 
     for (let i = 5; i < 30; i += 1) {
-      const timeValue = sheet.getCell(i, 0).value;
-      const locationValue = sheet.getCell(i, 4).value;
+      const row = rows[i - 5] || [];
+      const timeValue = row[0];
+      const locationValue = row[4];
 
       // A valid coffee chat slot needs a time and location; interviewer names are optional.
       if (!timeValue || !locationValue) {
@@ -210,7 +238,7 @@ exports.getCCTimes = onCall(async (request) => {
 
       let has_spot = false;
       for (let j = 5; j < 8; j++) {
-        if (!sheet.getCell(i, j).value) {
+        if (!row[j]) {
           has_spot = true;
           break;
         }
@@ -242,23 +270,20 @@ const isBlue = (cell) => {
   return (c.blue ?? 0) - (c.red ?? 0) > 0.1;
 };
 
-const INDIV_FIRST_ROW = 18;
-const INDIV_LAST_ROW = 61;
+const INDIV_FIRST_ROW = 19;
+const INDIV_LAST_ROW = 62;
 
-async function loadIndivSheet() {
-  const doc = getSpreadsheet(gdocIdIndiv);
-  await doc.loadInfo();
-  const sheet = doc.sheetsByIndex[0];
-  await sheet.loadCells(`A${INDIV_FIRST_ROW}:D${INDIV_LAST_ROW}`);
-  return sheet;
+async function loadIndivGrid() {
+  return sheetsGetGrid(gdocIdIndiv, `A${INDIV_FIRST_ROW}:D${INDIV_LAST_ROW}`);
 }
 
-function indivSlots(sheet, user) {
+function indivSlots(rowData, user) {
   const slots = [];
   let location = null;
 
   for (let i = INDIV_FIRST_ROW - 1; i < INDIV_LAST_ROW; i += 1) {
-    const label = String(sheet.getCell(i, 0).value ?? "").trim();
+    const cells = rowData[i - (INDIV_FIRST_ROW - 1)]?.values || [];
+    const label = String(cells[0]?.formattedValue ?? "").trim();
     if (!label) continue;
 
     if (label.includes("/")) {
@@ -270,8 +295,8 @@ function indivSlots(sheet, user) {
     if (!location || !/\d/.test(label)) continue;
 
     const j = 1;
-    const interviewers = [sheet.getCell(i, 2), sheet.getCell(i, 3)].filter((c) => c.value);
-    if (sheet.getCell(i, j).value || !interviewers.length) continue;
+    const interviewers = [cells[2], cells[3]].filter((c) => c?.formattedValue);
+    if (cells[j]?.formattedValue || !interviewers.length) continue;
     if (user.cs && !interviewers.some(isBlue)) continue;
 
     slots.push({ time: label, location, i, j });
@@ -284,36 +309,39 @@ exports.reserveIndivTime = onCall(async (request) => {
   const { data, auth } = request;
   if (await booked(auth.uid, "indiv_interviews")) return false;
   const user = (await rush_users.child(auth.uid).get()).val() ?? {};
-  const sheet = await loadIndivSheet();
-  const slot = indivSlots(sheet, user).find((s) => s.i === data.i && s.j === data.j);
+  const rowData = await loadIndivGrid();
+  const slot = indivSlots(rowData, user).find((s) => s.i === data.i && s.j === data.j);
   if (!slot) return false;
-  sheet.getCell(slot.i, slot.j).value = data.name + " (" + data.phone + ")";
-  await sheet.saveUpdatedCells();
+  await sheetsUpdateValues(gdocIdIndiv, [
+    {
+      range: `${colToA1(slot.j)}${slot.i + 1}`,
+      values: [[data.name + " (" + data.phone + ")"]],
+    },
+  ]);
   await book(auth.uid, "indiv_interviews", { time: slot.time, location: slot.location, row: slot.i, col: slot.j });
   return true;
 });
 
 exports.getIndivTimes = onCall(async (request) => {
   const user = (await rush_users.child(request.auth.uid).get()).val() ?? {};
-  return indivSlots(await loadIndivSheet(), user);
+  return indivSlots(await loadIndivGrid(), user);
 });
 
 exports.getInterviewers = onCall(async (request) => {
   const { data, auth } = request;
   const booking = (await rush_bookings.child(data.event).child(auth.uid).get()).val();
   if (!booking) return [];
-  let cells;
+  let values;
   if (data.event === "coffee_chats") {
-    const doc = getSpreadsheet(gdocIdCc);
-    await doc.loadInfo();
-    const sheet = doc.sheetsByIndex[0];
-    await sheet.loadCells("A1:I30");
-    cells = [2, 3].map((j) => sheet.getCell(booking.row, j));
+    const rows = await sheetsGetValues(gdocIdCc, "A1:I30");
+    const row = rows[booking.row] || [];
+    values = [2, 3].map((j) => row[j]);
   } else if (data.event === "indiv_interviews") {
-    const sheet = await loadIndivSheet();
-    cells = [1, 2].map((d) => sheet.getCell(booking.row, booking.col + d));
+    const rowData = await loadIndivGrid();
+    const cells = rowData[booking.row - (INDIV_FIRST_ROW - 1)]?.values || [];
+    values = [1, 2].map((d) => cells[booking.col + d]?.formattedValue);
   } else return [];
-  return cells.filter((c) => c.value).map((c) => parseInterviewer(c.value));
+  return values.filter(Boolean).map((v) => parseInterviewer(v));
 });
 
 async function getGIRoom(type) {
@@ -327,20 +355,15 @@ exports.getGITimes = onCall(async (request) => {
   const { data } = request;
   const times = [];
   const location = await getGIRoom(data.type);
-  const doc = getSpreadsheet(data.type === "social" ? gdocIdSocial : gdocIdGi);
-  await doc.loadInfo();
-  const sheet = doc.sheetsByIndex[0];
-  await sheet.loadCells("A2:B3");
+  const rows = await sheetsGetValues(data.type === "social" ? gdocIdSocial : gdocIdGi, "A2:B3");
   for (let i = 1; i < 3; i += 1) {
-    const signupCount = parseInt(sheet.getCell(i, 1).value, 10);
+    const row = rows[i - 1] || [];
+    const signupCount = parseInt(row[1], 10);
     const normalizedSignupCount =
       isNaN(signupCount) || signupCount < 0 ? 0 : signupCount;
-    if (
-      sheet.getCell(i, 0).value &&
-      normalizedSignupCount < GI_CAPACITY_PER_ROW
-    ) {
+    if (row[0] && normalizedSignupCount < GI_CAPACITY_PER_ROW) {
       times.push({
-        time: sheet.getCell(i, 0).value,
+        time: row[0],
         i: i,
         j: -1,
         location,
