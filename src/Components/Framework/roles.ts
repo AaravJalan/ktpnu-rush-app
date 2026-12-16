@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState } from "react";
-import { child, get, ref } from "firebase/database";
+import type { User } from "firebase/auth";
+import { get, ref } from "firebase/database";
 import { FirebaseContext } from "@framework/FirebaseContext";
 import { emailKey } from "@delib/voterAccess";
 
@@ -17,26 +18,40 @@ export const ROLE_TABS: Record<Role, { key: string; name: string }[]> = {
   ],
 };
 
-export function useRole(user: any) {
+type Access = { role: Role; profile?: ProfileType };
+
+export function useAccess(user: User | null, includeProfile = false) {
   const { database } = useContext(FirebaseContext);
-  const [role, setRole] = useState<Role | null>(null);
+  const [access, setAccess] = useState<Access | null>(null);
   useEffect(() => {
+    setAccess(null);
     if (!user) return undefined;
     let cancelled = false;
-    const val = (path: string) =>
-      get(child(ref(database), path))
-        .then((s) => s.val())
-        .catch((): any => null);
+    const path = `rush_users/${user.uid}`;
+    const read = (key: string) => get(ref(database, key))
+      .then((snapshot) => snapshot.val())
+      .catch((error): null => {
+        console.error("Could not load portal data", error);
+        return null;
+      });
+    // The rush portal already needs the full profile, including its admin flag.
+    const key = emailKey(user.email);
     Promise.all([
-      val(`rush_users/${user.uid}/admin`),
-      val(`ktp_member_emails/${emailKey(user.email)}`),
-    ]).then(([admin, member]) => {
-      if (!cancelled)
-        setRole(admin === true ? "admin" : member === true ? "voter" : "rushee");
+      read(includeProfile ? path : `${path}/admin`),
+      read(`admin_emails/${key}`),
+      read(`ktp_member_emails/${key}`),
+    ]).then(([entry, adminEmail, member]) => {
+      if (cancelled) return;
+      const profile = includeProfile ? entry ?? {} : undefined;
+      const admin = includeProfile ? profile.admin : entry;
+      const role = admin === true || adminEmail === true ? "admin" : member === true ? "voter" : "rushee";
+      setAccess({ role, profile });
     });
-    return () => {
-      cancelled = true;
-    };
-  }, [database, user]);
-  return role;
+    return () => { cancelled = true; };
+  }, [database, user, includeProfile]);
+  return access;
+}
+
+export function useRole(user: User | null) {
+  return useAccess(user)?.role ?? null;
 }

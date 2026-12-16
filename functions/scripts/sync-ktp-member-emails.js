@@ -2,8 +2,8 @@
  * Sync nuKTPsite public_users emails → rush-ktp-903f6 ktp_member_emails.
  *
  * Usage (from ktpnu-rush-app):
- *   node scripts/sync-ktp-member-emails.js --dry-run
- *   node scripts/sync-ktp-member-emails.js --apply
+ *   node functions/scripts/sync-ktp-member-emails.js --dry-run
+ *   node functions/scripts/sync-ktp-member-emails.js --apply
  *
  * Reads ktp-site RTDB with Application Default / GOOGLE_APPLICATION_CREDENTIALS,
  * writes to rush-ktp-903f6 (or emulator if FIREBASE_DATABASE_EMULATOR_HOST is set).

@@ -27,7 +27,6 @@ export default function Login() {
           }, 100);
         }
       } else {
-        console.log("DEBUG: signed out");
         hasRedirected.current = false; // Reset if user logs out
       }
     });

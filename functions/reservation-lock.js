@@ -3,7 +3,7 @@ const { setTimeout: delay } = require("node:timers/promises");
 const { HttpsError } = require("firebase-functions/v2/https");
 
 // Outlive the reservation function's 60s timeout, but recover after a crash.
-const LEASE_MS = 180_000;
+const LEASE_MS = 70_000;
 
 async function withLock(ref, waitMs, run) {
   const owner = randomUUID();

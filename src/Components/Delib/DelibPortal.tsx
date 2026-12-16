@@ -1,7 +1,7 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { signOut } from "firebase/auth";
-import { update, child, ref, onValue, set, get } from "firebase/database";
+import { update, child, ref, onValue, get, serverTimestamp } from "firebase/database";
 import { httpsCallable } from "firebase/functions";
 import Swal from "sweetalert2";
 import ApplicantDetails from "@delib/ApplicantDetails";
@@ -48,8 +48,7 @@ export default function DelibPortal(props: { user: any }) {
   const { auth, database, functions } = useContext(FirebaseContext);
   const { techEmail = "ktpnorthwesterntech@gmail.com" } = useRushConfig();
   const navigate = useNavigate();
-  //@ts-ignore
-  const [userGroups, setUserGroups]: [any, any] = useState([{}, {}, {}]); //Under Consideration, flagged for review, dropped
+  const [users, setUsers] = useState<Record<string, ProfileType> | null>(null);
   const [currNav, setCurrNav] = useState("All Applicants");
   const [currSearch, setCurrSearch] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
@@ -58,11 +57,24 @@ export default function DelibPortal(props: { user: any }) {
   const [publishedRounds, setPublishedRounds] = useState<Record<string, boolean>>(
     {}
   );
+  const [emailsCompleteRounds, setEmailsCompleteRounds] = useState<Record<string, boolean>>(
+    {}
+  );
+  const [sendingRound, setSendingRound] = useState<string | null>(null);
+  const isLocal = ["localhost", "127.0.0.1"].includes(window.location.hostname);
   const [allVotes, setAllVotes] = useState<Record<string, any>>({});
+  const [allAnonVotes, setAllAnonVotes] = useState<Record<string, any>>({});
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
-  const [scoresByRound, setScoresByRound] = useState<
-    Record<string, Record<string, StarScore>>
-  >({});
+  const scoresByRound = useMemo(() => {
+    const next: Record<string, Record<string, StarScore>> = {};
+    DELIB_ROUNDS.forEach((r) => {
+      next[r.id] = scoresFromRoundVotes({
+        ...(allVotes[r.id] || {}),
+        ...(allAnonVotes[r.id] || {}),
+      });
+    });
+    return next;
+  }, [allVotes, allAnonVotes]);
   const DEFAULT_PFP =
     "data:image/svg+xml;utf8," +
     encodeURIComponent(
@@ -88,14 +100,18 @@ export default function DelibPortal(props: { user: any }) {
       return undefined;
     }
 
-    get(child(ref(database), `rush_users/${props.user.uid}`))
-      .then(async (snap) => {
+    const key = emailKey(props.user.email);
+    Promise.all([
+      get(child(ref(database), `rush_users/${props.user.uid}`)),
+      get(child(ref(database), `admin_emails/${key}`)),
+    ])
+      .then(async ([snap, adminSnap]) => {
         if (cancelled) return;
         const currUser: ProfileType | null = snap.val();
-        const allowed = !!currUser?.admin;
+        const allowed = !!currUser?.admin || adminSnap.val() === true;
         if (!allowed) {
           const member = await get(
-            child(ref(database), `ktp_member_emails/${emailKey(props.user.email)}`)
+            child(ref(database), `ktp_member_emails/${key}`)
           );
           if (member.val() === true) {
             if (!cancelled) navigate("/vote", { replace: true });
@@ -153,123 +169,105 @@ export default function DelibPortal(props: { user: any }) {
     const metaUnsub = onValue(child(ref(database), "delib_rounds"), (snap) => {
       const data = snap.val() || {};
       const published: Record<string, boolean> = {};
+      const emailsComplete: Record<string, boolean> = {};
       DELIB_ROUNDS.forEach((r) => {
         published[r.id] = !!data[r.id]?.published;
+        emailsComplete[r.id] = !!data[r.id]?.emailsComplete;
       });
       setPublishedRounds(published);
+      setEmailsCompleteRounds(emailsComplete);
     });
 
     const votesUnsub = onValue(child(ref(database), "delib_votes"), (snap) => {
-      const all = snap.val() || {};
-      setAllVotes(all);
-      const next: Record<string, Record<string, StarScore>> = {};
-      DELIB_ROUNDS.forEach((r) => {
-        next[r.id] = scoresFromRoundVotes(all[r.id] || {});
-      });
-      setScoresByRound(next);
+      setAllVotes(snap.val() || {});
+    });
+
+    const anonVotesUnsub = onValue(child(ref(database), "delib_votes_anon"), (snap) => {
+      setAllAnonVotes(snap.val() || {});
     });
 
     return () => {
       usersUnsub();
       metaUnsub();
       votesUnsub();
+      anonVotesUnsub();
     };
   }, [database, props.user, hasPortalAccess]);
 
   const roundScores = scoresByRound[activeRoundId] || {};
-  function setUsers(users: any) {
-    var dropped: any = {};
-    var flagged: any = {};
-    var notDropped: any = {};
-    for (const uid in users) {
-      const user = users[uid];
-      // Members / exec are not rushees.
-      if (user.admin || user.readonly) {
-        continue;
-      }
-      // Only submitted applications should appear in deliberations.
-      if (!user.completed_application) {
-        continue;
-      }
-      if (!user.fullName) {
-        console.log("Skipping submitted user with no name\n");
-        continue;
-      }
-      // pending_drop = marked cut in delibs; rushee only sees Dropped after Publish.
-      if (user.dropped || user.pending_drop) {
-        dropped[uid] = user;
-      } else if (user.flagged) {
-        flagged[uid] = user;
-      } else {
-        notDropped[uid] = user;
-      }
-    }
-    setUserGroups([notDropped, flagged, dropped]);
-  }
+  const round = getDelibRound(activeRoundId);
+  const published = publishedRounds[activeRoundId];
+  const canEdit = isAdmin && users !== null && published === false
+    && isRoundUnlocked(activeRoundId, publishedRounds);
 
-  async function publishResults(roundId: string, skipEmails = true) {
-    const round = getDelibRound(roundId);
-    if (!round) return;
-    if (!isRoundUnlocked(roundId, publishedRounds)) {
-      Swal.fire({
-        icon: "error",
-        title: "Round locked",
-        text: "Publish the previous round first.",
-      });
-      return;
+  const roundGroups = useMemo(() => {
+    const groups: Record<string, ProfileType>[] = [{}, {}, {}];
+    if (!round) return groups;
+    for (const [uid, user] of Object.entries(users ?? {})) {
+      if (!isInDelibRound(user, round.id, { includeDropped: true })) continue;
+      // Later flags and drops must not change the outcome shown for an earlier round.
+      const advanced = Number(user.stage) >= round.nextStage;
+      if (published) {
+        if (advanced) groups[0][uid] = user;
+        else if (user.dropped) groups[2][uid] = user;
+      } else if (!advanced && !user.dropped) {
+        groups[user.pending_drop ? 2 : user.flagged ? 1 : 0][uid] = user;
+      }
     }
-    if (publishedRounds[roundId]) {
-      Swal.fire({
-        icon: "info",
-        title: "Already published",
-        text: `${round.name} results were already published.`,
-      });
-      return;
-    }
+    return groups;
+  }, [users, round, published]);
+
+  async function publishResults() {
+    if (!round || !canEdit || Object.keys(roundGroups[1]).length) return;
+    const roundId = round.id;
+    const updates: Record<string, any> = {};
+    const participants: Record<string, true> = {};
 
     // Finalize pending drops for this round — only now does the rushee see Dropped.
-    for (const uid in userGroups[2]) {
-      const user = userGroups[2][uid];
-      if (!isInDelibRound(user, roundId, { includeDropped: true })) continue;
-      if (!user.pending_drop && user.dropped) continue; // already published drop
-      await update(child(ref(database), `rush_users/${uid}`), {
-        dropped: true,
-        pending_drop: false,
-        flagged: false,
-      });
-      user.dropped = true;
-      user.pending_drop = false;
-      user.flagged = false;
+    for (const uid in roundGroups[2]) {
+      participants[uid] = true;
+      updates[`rush_users/${uid}/statusRound`] = roundId;
+      updates[`rush_users/${uid}/dropped`] = true;
+      updates[`rush_users/${uid}/pending_drop`] = false;
+      updates[`rush_users/${uid}/flagged`] = false;
     }
 
     // Advance under-consideration survivors to the next stage.
-    for (const uid in userGroups[0]) {
-      const user = userGroups[0][uid];
-      if (!isInDelibRound(user, roundId)) continue;
-      user.stage = round.nextStage;
-      user.dropped = false;
-      user.pending_drop = false;
-      user.flagged = false;
-      await update(child(ref(database), `rush_users/${uid}`), user);
+    for (const uid in roundGroups[0]) {
+      participants[uid] = true;
+      updates[`rush_users/${uid}/statusRound`] = roundId;
+      updates[`rush_users/${uid}/stage`] = round.nextStage;
+      updates[`rush_users/${uid}/dropped`] = false;
+      updates[`rush_users/${uid}/pending_drop`] = false;
+      updates[`rush_users/${uid}/flagged`] = false;
     }
-    await set(child(ref(database), `delib_rounds/${roundId}`), {
+
+    updates[`delib_rounds/${roundId}`] = {
       name: round.name,
       published: true,
-      publishedAt: Date.now(),
-    });
+      publishedAt: serverTimestamp(),
+      participants,
+    };
+
+    try {
+      await update(ref(database), updates);
+    } catch (error) {
+      console.error("Failed to publish round atomically:", error);
+      Swal.fire({
+        icon: "error",
+        title: "Could not publish results",
+        text: "No applicants were updated. Please check your connection and try again.",
+      });
+      return;
+    }
 
     const next = DELIB_ROUNDS[DELIB_ROUNDS.findIndex((r) => r.id === roundId) + 1];
-    if (next) setActiveRoundId(next.id);
+    if (next) {
+      setSelectedUid(null);
+      setActiveRoundId(next.id);
+    }
 
-    const isLocal =
-      typeof window !== "undefined" &&
-      (window.location.hostname === "localhost" ||
-        window.location.hostname === "127.0.0.1");
-
-    // Never email from localhost, and never email seeded mock applicants.
-    const shouldEmail = !isLocal && !skipEmails;
-
-    if (!shouldEmail) {
+    if (isLocal || !Object.keys(participants).length) {
       Swal.fire({
         icon: "success",
         title: "Published (no emails)",
@@ -280,49 +278,36 @@ export default function DelibPortal(props: { user: any }) {
       return;
     }
 
-    console.log("Sending email\n");
-    await httpsCallable(functions, "publishResults")({})
-      .then(() => {
-        Swal.fire({
-          icon: "success",
-          title: "Done!",
-          text: next
-            ? `${round.name} published. ${next.name} is now unlocked.`
-            : "Results have been published",
-        });
-      });
+    await sendRoundEmails(roundId);
   }
 
-  //removes a given user from the list it's currently in,
-  //moves it to the correct list
-  function moveGroups(uid: string, user: any, to: string) {
-    var notDropped: any = userGroups[0];
-    var flagged: any = userGroups[1];
-    var dropped: any = userGroups[2];
-    if (uid in notDropped) {
-      delete notDropped[uid];
-    } else if (uid in flagged) {
-      delete flagged[uid];
-    } else if (uid in dropped) {
-      delete dropped[uid];
+  async function sendRoundEmails(roundId: string) {
+    const target = getDelibRound(roundId);
+    if (isLocal || !isAdmin || !target || sendingRound) return;
+    setSendingRound(roundId);
+    try {
+      const sendResults = httpsCallable<{ roundId: string }, {
+        sent: number; failed: number; alreadySent: number; unconfirmed: number;
+      }>(
+        functions, "publishResults", { timeout: 540_000 }
+      );
+      const { data } = await sendResults({ roundId });
+      Swal.fire({
+        icon: data.failed || data.unconfirmed ? "warning" : "success",
+        title: `${target.name} result emails`,
+        text: `${data.sent} accepted, ${data.alreadySent} already sent, ${data.failed} failed.` +
+          (data.failed ? " Use Resume emails in this round to retry failures." : "") +
+          (data.unconfirmed ? ` ${data.unconfirmed} pending or unconfirmed. Check Brevo before resending manually.` : ""),
+      });
+    } catch {
+      Swal.fire({
+        icon: "warning",
+        title: "Published, but email status is unknown",
+        text: `Use Resume emails in ${target.name}. Accepted and unconfirmed messages will be skipped.`,
+      });
+    } finally {
+      setSendingRound(null);
     }
-    if (to === "notDropped") {
-      user.dropped = false;
-      user.pending_drop = false;
-      user.flagged = false;
-      notDropped[uid] = user;
-    } else if (to === "flagged") {
-      user.dropped = false;
-      user.pending_drop = false;
-      user.flagged = true;
-      flagged[uid] = user;
-    } else {
-      // Delibs-only cut until Publish Results.
-      user.pending_drop = true;
-      user.flagged = false;
-      dropped[uid] = user;
-    }
-    setUserGroups([notDropped, flagged, dropped]);
   }
 
   function filterBySearch(users: { [key: string]: ProfileType }) {
@@ -429,23 +414,6 @@ export default function DelibPortal(props: { user: any }) {
     });
   }
 
-  const roundGroups = useMemo(() => {
-    const filterGroup = (group: { [key: string]: ProfileType }) => {
-      const filtered: { [key: string]: ProfileType } = {};
-      for (const uid in group) {
-        if (isInDelibRound(group[uid], activeRoundId, { includeDropped: true })) {
-          filtered[uid] = group[uid];
-        }
-      }
-      return filtered;
-    };
-    return [
-      filterGroup(userGroups[0]),
-      filterGroup(userGroups[1]),
-      filterGroup(userGroups[2]),
-    ];
-  }, [userGroups, activeRoundId]);
-
   const currGroup = (() => {
     if (currNav === "All Applicants") {
       return filterBySearch(
@@ -463,6 +431,7 @@ export default function DelibPortal(props: { user: any }) {
   }
 
   function confirmPublish() {
+    if (!canEdit || sendingRound) return;
     // Only block on flagged people in the *current* voting round.
     if (Object.keys(roundGroups[1]).length !== 0) {
       const names = Object.values(roundGroups[1])
@@ -478,9 +447,6 @@ export default function DelibPortal(props: { user: any }) {
       });
       return;
     }
-    const isLocal =
-      window.location.hostname === "localhost" ||
-      window.location.hostname === "127.0.0.1";
     const activeRound = getDelibRound(activeRoundId);
     const confirmLabel =
       activeRound?.publishLabel || "Coffee Chats";
@@ -488,21 +454,17 @@ export default function DelibPortal(props: { user: any }) {
       icon: "warning",
       title: `Publish ${activeRound?.name || "round"}`,
       showCancelButton: true,
-      confirmButtonText: isLocal
-        ? "Publish (no emails)"
-        : "Publish without emails",
-      showDenyButton: !isLocal,
-      denyButtonText: "Publish + email rushees",
+      confirmButtonText: isLocal ? "Publish (no emails)" : "Publish + email rushees",
       html:
         `<p style="margin-bottom:10px;">Advances under-consideration applicants in <strong>${activeRound?.name || "this round"}</strong> and finalizes pending drops. Type <strong>${confirmLabel}</strong> to confirm:</p>` +
         (isLocal
           ? '<p style="color:#5c4a72;font-size:13px;">Localhost dry run — emails are never sent.</p>'
-          : '<p style="color:#5c4a72;font-size:13px;">Mock / fake_* applicants are never emailed.</p>'),
+          : `<p>This emails both advanced and dropped applicants from this round only. ${considerationCount + droppedCount} decisions in total. Test accounts are skipped.</p>`),
       input: "text",
       inputPlaceholder: confirmLabel,
       inputValue: "",
     }).then((res) => {
-      if (!res.isConfirmed && !res.isDenied) return;
+      if (!res.isConfirmed) return;
       if (res.value !== confirmLabel) {
         Swal.fire({
           icon: "error",
@@ -511,8 +473,7 @@ export default function DelibPortal(props: { user: any }) {
         });
         return;
       }
-      // Default / Confirm = no emails. Deny (prod only) = send emails.
-      publishResults(activeRoundId, !res.isDenied);
+      void publishResults();
     });
   }
 
@@ -548,41 +509,56 @@ export default function DelibPortal(props: { user: any }) {
     );
   }
 
-  const allUsers = { ...userGroups[0], ...userGroups[1], ...userGroups[2] };
+  const allUsers = { ...roundGroups[0], ...roundGroups[1], ...roundGroups[2] };
   const selected: ProfileType | undefined = selectedUid
     ? allUsers[selectedUid]
     : undefined;
   const evaluations = selectedUid
-    ? Object.entries(allVotes[activeRoundId] || {})
-        .filter(([, votes]: any) => votes?.[selectedUid]?.stars || votes?.[selectedUid]?.note)
-        .map(([voterKey, votes]: any) => ({
-          ...votes[selectedUid],
-          key: voterKey,
-          email: votes[selectedUid].anonymous
-            ? "Anonymous"
-            : voterKey.replace(/,/g, "."),
-        }))
+    ? [
+        ...Object.entries(allVotes[activeRoundId] || {})
+          .filter(([, votes]: any) => votes?.[selectedUid]?.stars || votes?.[selectedUid]?.note)
+          .map(([voterKey, votes]: any) => ({
+            ...votes[selectedUid],
+            key: voterKey,
+            email: votes[selectedUid].anonymous
+              ? "Anonymous"
+              : voterKey.replace(/,/g, "."),
+          })),
+        ...Object.entries(allAnonVotes[activeRoundId] || {})
+          .filter(([, votes]: any) => votes?.[selectedUid]?.stars || votes?.[selectedUid]?.note)
+          .map(([alias, votes]: any) => ({
+            ...votes[selectedUid],
+            key: `anon-${alias}`,
+            anonymous: true,
+            email: "Anonymous",
+          })),
+      ]
     : [];
   const statusIcon = (uid: string) =>
-    uid in userGroups[0] ? (
+    uid in roundGroups[0] ? (
       <CheckCircle2Icon className="size-4 shrink-0 text-green-600" />
-    ) : uid in userGroups[1] ? (
+    ) : uid in roundGroups[1] ? (
       <TriangleAlertIcon className="size-4 shrink-0 text-yellow-600" />
     ) : (
       <BanIcon className="size-4 shrink-0 text-destructive" />
     );
-  const setStatus = (
-    uid: string,
-    to: "notDropped" | "flagged" | "dropped"
-  ) => {
-    update(
-      child(ref(database), "rush_users/" + uid),
-      to === "dropped"
-        ? { flagged: false, pending_drop: true }
-        : { flagged: to === "flagged", dropped: false, pending_drop: false }
-    );
-    moveGroups(uid, allUsers[uid], to);
-  };
+  async function setStatus(uid: string, to: "notDropped" | "flagged" | "dropped") {
+    if (!canEdit || !allUsers[uid]) return;
+    try {
+      // The realtime listener reflects both optimistic changes and rejected writes.
+      await update(child(ref(database), "rush_users/" + uid), {
+        statusRound: activeRoundId,
+        flagged: to === "flagged",
+        pending_drop: to === "dropped",
+      });
+    } catch {
+      Swal.fire({
+        icon: "error",
+        title: "Decision was not saved",
+        text: "Check that this round is still open and you have permission to edit.",
+      });
+    }
+  }
   const considerationCount = Object.keys(roundGroups[0]).length;
   const flaggedCount = Object.keys(roundGroups[1]).length;
   const droppedCount = Object.keys(roundGroups[2]).length;
@@ -590,7 +566,7 @@ export default function DelibPortal(props: { user: any }) {
   const statusFilters = [
     {
       nav: "Consideration",
-      label: "Consideration",
+      label: published ? "Advanced" : "Consideration",
       count: considerationCount,
       activeClass: "border-green-600 bg-green-100 text-green-950 ring-2 ring-green-600/30",
       idleClass: "border-green-300 bg-green-100 text-green-950 hover:border-green-400",
@@ -635,7 +611,10 @@ export default function DelibPortal(props: { user: any }) {
               <RoundSelect
                 value={activeRoundId}
                 published={publishedRounds}
-                onChange={setActiveRoundId}
+                onChange={(id) => {
+                  setSelectedUid(null);
+                  setActiveRoundId(id);
+                }}
               />
               <button
                 type="button"
@@ -683,13 +662,34 @@ export default function DelibPortal(props: { user: any }) {
               </ToggleGroupItem>
             </ToggleGroup>
             <SearchInput value={currSearch} onChange={setCurrSearch} />
-            {isAdmin && (
+            {published && (
+              <p className="text-sm text-muted-foreground">Published · Read-only</p>
+            )}
+            {sendingRound && (
+              <p role="status" className="text-sm text-muted-foreground">
+                Sending {getDelibRound(sendingRound)?.name} result emails…
+              </p>
+            )}
+            {published && !emailsCompleteRounds[activeRoundId] && isAdmin && !isLocal && !sendingRound && (
+              <Button variant="outline" onClick={async () => {
+                const res = await Swal.fire({
+                  title: `Resume ${round?.name} emails?`,
+                  text: "Only unsent messages and confirmed failures will be attempted. Decisions stay locked.",
+                  showCancelButton: true,
+                  confirmButtonText: "Resume emails",
+                });
+                if (res.isConfirmed) await sendRoundEmails(activeRoundId);
+              }}>
+                Resume emails
+              </Button>
+            )}
+            {canEdit && (
               <div className="flex gap-2">
                 <Button variant="outline" className="flex-1" onClick={showRoundQr}>
                   <QrCodeIcon data-icon="inline-start" />
                   Share
                 </Button>
-                <Button className="flex-1" onClick={confirmPublish}>
+                <Button className="flex-1" onClick={confirmPublish} disabled={!!sendingRound}>
                   <SendIcon data-icon="inline-start" />
                   Publish
                 </Button>
@@ -700,9 +700,9 @@ export default function DelibPortal(props: { user: any }) {
             {sortedUids().map((uid) => {
               const score = roundScores[uid];
               const currentStatus =
-                uid in userGroups[0]
+                uid in roundGroups[0]
                   ? "notDropped"
-                  : uid in userGroups[1]
+                  : uid in roundGroups[1]
                   ? "flagged"
                   : "dropped";
               return (
@@ -723,7 +723,7 @@ export default function DelibPortal(props: { user: any }) {
                       {score.avg.toFixed(1)}
                     </Badge>
                   )}
-                  {isAdmin ? (
+                  {canEdit ? (
                     <>
                       <div className="hidden shrink-0 md:flex">
                         <ToggleGroup
@@ -791,9 +791,9 @@ export default function DelibPortal(props: { user: any }) {
                 <div className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background px-4 sm:px-6">
                   <span className="flex flex-1 items-center gap-1 text-sm font-medium">
                     {statusIcon(selectedUid)}
-                    {selectedUid in userGroups[0]
-                      ? "Consideration"
-                      : selectedUid in userGroups[1]
+                    {selectedUid in roundGroups[0]
+                      ? (published ? "Advanced" : "Consideration")
+                      : selectedUid in roundGroups[1]
                       ? "Flagged for review"
                       : selected.dropped
                       ? "Dropped"
@@ -810,31 +810,34 @@ export default function DelibPortal(props: { user: any }) {
                       {roundScores[selectedUid].avg.toFixed(1)}
                     </Badge>
                   )}
-                  <ToggleGroup
-                    type="single"
-                    variant="outline"
-                    spacing={0}
-                    value={
-                      selectedUid in userGroups[0]
-                        ? "notDropped"
-                        : selectedUid in userGroups[1]
-                        ? "flagged"
-                        : "dropped"
-                    }
-                    onValueChange={(v) => {
-                      if (v) setStatus(selectedUid, v as "dropped" | "flagged" | "notDropped");
-                    }}
-                  >
-                    <ToggleGroupItem value="notDropped" className="px-3">
-                      Keep
-                    </ToggleGroupItem>
-                    <ToggleGroupItem value="flagged" className="px-3">
-                      Flag
-                    </ToggleGroupItem>
-                    <ToggleGroupItem value="dropped" className="px-3">
-                      Drop
-                    </ToggleGroupItem>
-                  </ToggleGroup>
+                  {canEdit && (
+                    <ToggleGroup
+                      type="single"
+                      variant="outline"
+                      spacing={0}
+                      value={
+                        selectedUid in roundGroups[0]
+                          ? "notDropped"
+                          : selectedUid in roundGroups[1]
+                          ? "flagged"
+                          : "dropped"
+                      }
+                      onValueChange={(v) => {
+                        if (v) setStatus(selectedUid, v as "dropped" | "flagged" | "notDropped");
+                      }}
+                    >
+                      <ToggleGroupItem value="notDropped" className="px-3">
+                        Keep
+                      </ToggleGroupItem>
+                      <ToggleGroupItem value="flagged" className="px-3">
+                        Flag
+                      </ToggleGroupItem>
+                      <ToggleGroupItem value="dropped" className="px-3">
+                        Drop
+                      </ToggleGroupItem>
+                    </ToggleGroup>
+                  )}
+                  {published && <Badge variant="outline">Published · Read-only</Badge>}
                 </div>
               )}
               <div className="flex items-center gap-4 border-b bg-background px-6 py-5">

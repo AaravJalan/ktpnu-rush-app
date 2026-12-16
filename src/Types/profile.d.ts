@@ -20,6 +20,7 @@ declare type ProfileType = {
   admin?: boolean;
   readonly?: boolean;
   dropped?: boolean;
+  pending_drop?: boolean;
   flagged?: boolean;
   stage?: number;
   cs?: boolean;

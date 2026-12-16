@@ -1,49 +1,41 @@
 import { FirebaseContext } from "@framework/FirebaseContext";
-import { onAuthStateChanged, signOut } from "firebase/auth";
-import { useContext, useEffect, useState, useRef } from "react";
+import { onAuthStateChanged, signOut, type User } from "firebase/auth";
+import { useContext, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { isNorthwesternEmail } from "@delib/voterAccess";
 
-export default function CheckLogin(props: { setUser: any; delibs: boolean }) {
+export default function CheckLogin(props: { setUser: (user: User | null) => void; delibs: boolean }): null {
   const { auth } = useContext(FirebaseContext);
   const navigate = useNavigate();
   const { setUser, delibs } = props;
-  const [loading, setLoading] = useState(true);
-  const hasRedirected = useRef(false);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user: any) => {
-      if (user) {
-        try {
-          await user.getIdToken(true);
-          setLoading(false);
-          setUser(user);
-          hasRedirected.current = false;
-        } catch {
+    let active = true;
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (!active) return;
+      if (!user) {
+        setUser(null);
+        navigate(delibs ? "/login#delibs" : "/login", { replace: true });
+        return;
+      }
+      try {
+        const token = await user.getIdTokenResult();
+        if (!active || auth.currentUser !== user) return;
+        if (token.signInProvider !== "google.com" || !user.emailVerified || !isNorthwesternEmail(user.email)) {
+          setUser(null);
           await signOut(auth);
+          return;
         }
-      } else {
-        setLoading(false);
-        if (!hasRedirected.current) {
-          hasRedirected.current = true;
-          if (delibs) {
-            navigate("/login#delibs", { replace: true });
-          } else {
-            navigate("/login", { replace: true });
-          }
-        }
+        setUser(user);
+      } catch {
+        if (active && auth.currentUser === user) await signOut(auth);
       }
     });
-
-    return () => unsubscribe();
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [auth, delibs, navigate, setUser]);
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <p>Loading...</p>
-      </div>
-    );
-  }
 
   return null;
 }

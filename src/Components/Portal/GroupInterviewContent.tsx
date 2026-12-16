@@ -1,9 +1,6 @@
 import SlotScreen from "@portal/SlotScreen";
-import { BookingCard, useBooking, useSelectTime, type Booking, type Slot } from "@portal/TimeSelections";
+import { BookingCard, useBooking, type Slot } from "@portal/TimeSelections";
 import { Couch, PingPong, Vignette } from "@portal/SocialGroupBackground";
-import { useContext, useEffect, useState } from "react";
-import { httpsCallable } from "firebase/functions";
-import { FirebaseContext } from "@framework/FirebaseContext";
 import { formatDate, useRushConfig } from "@framework/RushConfigContext";
 
 const RINGED = [
@@ -32,29 +29,6 @@ export const PLANETS = [
   { color: "#7ee08a", art: PLAIN },
   { color: "#ff8fab", art: SPOTTY },
 ];
-
-function useSlots(type: "social" | "group", booking?: Booking | null) {
-  const { functions } = useContext(FirebaseContext);
-  const { techEmail = "ktpnorthwesterntech@gmail.com" } = useRushConfig();
-  const [times, setTimes] = useState<Slot[] | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    if (booking !== null) return;
-    httpsCallable(functions, "getGITimes")({ type })
-      .then((res: any) => setTimes(res.data))
-      .catch(() => setFailed(true));
-  }, [functions, type, booking]);
-
-  const status = failed
-    ? `Couldn't load slots. Refresh or email ${techEmail}`
-    : !times
-      ? "Loading slots..."
-      : times.length === 0
-        ? "No slots open. Check back soon"
-        : null;
-  return { times: times ?? [], status };
-}
 
 function Planets(props: { times: Slot[]; onSelect: (t: Slot) => void }) {
   return (
@@ -91,18 +65,14 @@ function Checklist(props: { times: Slot[]; onSelect: (t: Slot) => void }) {
 export default function GroupInterviewContent(props: { userDBEntry: ProfileType }) {
   const { dates, rooms, techEmail = "ktpnorthwesterntech@gmail.com" } = useRushConfig();
   const tips = ["Business casual", `Need to reschedule? Email ${techEmail}`];
-  const socialBooking = useBooking("social_nights");
-  const groupBooking = useBooking("group_interviews");
-  const social = useSlots("social", socialBooking);
-  const group = useSlots("group", groupBooking);
-  const selectSocial = useSelectTime("social_interviews", props.userDBEntry);
-  const selectGroup = useSelectTime("group_interviews", props.userDBEntry);
+  const social = useBooking("social_nights", props.userDBEntry);
+  const group = useBooking("group_interviews", props.userDBEntry);
 
   return (
     <div className="px-4 pt-6 pb-8 md:px-8 md:pt-8">
       <p className="mb-8 text-center font-mono text-sm text-[#d8c4ff] sm:text-base md:mb-8 lg:text-lg">
         Congrats, we&apos;d like to invite you to our social night and group interview!
-        {!(socialBooking && groupBooking) && (
+        {!(social.booking && group.booking) && (
           <>
             <br />
             Please select a time for both events below.
@@ -117,11 +87,11 @@ export default function GroupInterviewContent(props: { userDBEntry: ProfileType 
           title="SOCIAL NIGHT"
           blurb="Hang out and get to know the chapter!"
           details={`${formatDate(dates.socialNight, true)} - ${rooms?.socialNight || "Tech F281"} - Business Casual`}
-          selected={socialBooking && <BookingCard booking={socialBooking} date={formatDate(dates.socialNight, true)} />}
+          selected={social.booking && <BookingCard booking={social.booking} date={formatDate(dates.socialNight, true)} />}
           tips={["No laptop required", ...tips]}
           status={social.status}
         >
-          <Planets times={social.times} onSelect={selectSocial} />
+          <Planets times={social.times} onSelect={social.selectTime} />
         </SlotScreen>
         <Vignette>
           <PingPong />
@@ -140,11 +110,11 @@ export default function GroupInterviewContent(props: { userDBEntry: ProfileType 
             </>
           }
           details={`${formatDate(dates.groupInterviews, true)} - ${rooms?.groupInterviews || "Tech M345"} - Business Casual`}
-          selected={groupBooking && <BookingCard booking={groupBooking} date={formatDate(dates.groupInterviews, true)} />}
+          selected={group.booking && <BookingCard booking={group.booking} date={formatDate(dates.groupInterviews, true)} />}
           tips={["Bring a charged laptop", ...tips]}
           status={group.status}
         >
-          <Checklist times={group.times} onSelect={selectGroup} />
+          <Checklist times={group.times} onSelect={group.selectTime} />
         </SlotScreen>
         <Vignette>
           <Couch />

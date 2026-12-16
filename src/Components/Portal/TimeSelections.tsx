@@ -1,7 +1,7 @@
 import { FirebaseContext } from "@framework/FirebaseContext";
 import { useRushConfig } from "@framework/RushConfigContext";
 import { httpsCallable } from "firebase/functions";
-import { get, ref } from "firebase/database";
+import { onValue, ref } from "firebase/database";
 import { useContext, useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import { Button } from "@/Components/ui/button";
@@ -17,23 +17,117 @@ export type Slot = { time: string; location: string; i: number; j: number; date?
 type Interviewer = { name: string; phone?: string };
 export type Booking = { time: string; location: string; interviewers: Interviewer[] };
 
-export function useBooking(event: "coffee_chats" | "social_nights" | "group_interviews" | "indiv_interviews") {
+type BookingEvent = "coffee_chats" | "indiv_interviews" | "social_nights" | "group_interviews";
+const events: Record<BookingEvent, { list: string; reserve: string; type?: "social" | "group" }> = {
+  coffee_chats: { list: "getCCTimes", reserve: "reserveCCTime" },
+  indiv_interviews: { list: "getIndivTimes", reserve: "reserveIndivTime" },
+  social_nights: { list: "getGITimes", reserve: "reserveGITime", type: "social" },
+  group_interviews: { list: "getGITimes", reserve: "reserveGITime", type: "group" },
+};
+
+export function useBooking(event: BookingEvent, user: ProfileType) {
   const { auth, database, functions } = useContext(FirebaseContext);
-  const [booking, setBooking] = useState<Booking | null>();
+  const {
+    techEmail = "ktpnorthwesterntech@gmail.com",
+    contactEmail = "ktpnorthwestern@gmail.com",
+  } = useRushConfig();
   const uid = auth.currentUser?.uid;
+  const { list, reserve, type } = events[event];
+  const [booking, setBooking] = useState<Booking | null>();
+  const [times, setTimes] = useState<Slot[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
-    if (!uid) return;
-    (async () => {
-      const b = (await get(ref(database, `rush_bookings/${event}/${uid}`))).val();
-      if (!b) return setBooking(null);
-      setBooking({ ...b, interviewers: [] });
-      const res: any = await httpsCallable(functions, "getInterviewers")({ event });
-      setBooking({ ...b, interviewers: res.data });
-    })();
-  }, [database, functions, uid, event]);
+    if (!uid) return undefined;
+    let revision = 0;
+    const bookingRef = ref(database, `rush_bookings/${event}/${uid}`);
+    const unsubscribe = onValue(bookingRef, (snapshot) => {
+      const current = ++revision;
+      const saved = snapshot.val();
+      setBooking(saved ? { ...saved, interviewers: [] } : null);
+      if (!saved || type) return;
+      // Show the confirmed time immediately. Contact details can arrive later.
+      httpsCallable<{ event: string }, Interviewer[]>(functions, "getInterviewers")({ event })
+        .then(({ data }) => {
+          if (current === revision) setBooking({ ...saved, interviewers: data });
+        })
+        .catch((error) => console.error("Could not load interviewers", error));
+    }, () => setFailed(true));
+    return () => {
+      revision++;
+      unsubscribe();
+    };
+  }, [database, event, functions, type, uid]);
 
-  return booking;
+  useEffect(() => {
+    // Wait for Firebase to confirm there is no booking before reading Sheets.
+    if (booking !== null) return undefined;
+    let active = true;
+    setTimes(null);
+    setFailed(false);
+    httpsCallable<{ type: string } | undefined, Slot[]>(functions, list)(type ? { type } : undefined)
+      .then(({ data }) => { if (active) setTimes(data); })
+      .catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [booking, functions, list, type, refresh]);
+
+  async function selectTime(time: Slot) {
+    const confirmation = await Swal.fire({
+      icon: "info",
+      title: "Are you sure you want to select this time slot?",
+      text: "You will not be able to change this time slot after you select it." +
+        (type ? "" : " Enter your 10-digit phone number to confirm your selection."),
+      ...(type ? {} : {
+        input: "tel" as const,
+        inputAttributes: { inputmode: "numeric", autocomplete: "tel-national" },
+        inputValidator: (value: string) => /^[0-9]{10}$/.test(value)
+          ? undefined : "Enter exactly 10 digits without spaces or dashes.",
+      }),
+      showCancelButton: true,
+    });
+    if (!confirmation.isConfirmed) return;
+    const phone = confirmation.value;
+    Swal.fire({
+      icon: "info",
+      text: "Please wait while your timeslot is reserved...",
+      allowOutsideClick: false,
+      allowEscapeKey: false,
+      allowEnterKey: false,
+    });
+    Swal.showLoading();
+    try {
+      const payload = {
+        i: time.i,
+        name: user.fullName,
+        ...(type ? { type } : { phone }),
+        ...(event === "indiv_interviews" ? { j: time.j } : {}),
+      };
+      const result = await httpsCallable<typeof payload, boolean>(functions, reserve)(payload);
+      if (result.data) {
+        // The callable can finish before the listener delivers the saved room and contacts.
+        setBooking((saved) => saved ?? { time: time.time, location: time.location, interviewers: [] });
+        Swal.close();
+      } else {
+        setRefresh((n) => n + 1);
+        Swal.fire({ icon: "error", text: "This time slot is no longer available. Please try another time." });
+      }
+    } catch (error) {
+      Swal.fire({
+        icon: "error",
+        title: "Unable to reserve timeslot",
+        text: (error instanceof Error && error.message) ||
+          `We could not reserve your timeslot. Please try again. If this continues, contact ${contactEmail}.`,
+      });
+    }
+  }
+
+  const status = failed
+    ? `Couldn't load slots. Refresh or email ${techEmail}`
+    : !times
+      ? "Loading slots..."
+      : times.length === 0 ? "No slots open. Check back soon" : null;
+  return { booking, times: times ?? [], status, selectTime };
 }
 
 export function BookingCard(props: { booking: Booking; date: string }) {
@@ -56,139 +150,14 @@ export function BookingCard(props: { booking: Booking; date: string }) {
   );
 }
 
-export function useSelectTime(selectMethod: string, userDBEntry: ProfileType) {
-  const { functions } = useContext(FirebaseContext);
-  const { contactEmail = "ktpnorthwestern@gmail.com" } = useRushConfig();
-
-  function handleReservationResult(res: any) {
-    if (res.data) {
-      window.location.reload();
-    } else {
-      Swal.fire({
-        icon: "error",
-        text:
-          "This time slot is no longer available. Please refresh the page and try again.",
-      }).then(() => {
-        window.location.reload();
-      });
-    }
-  }
-
-  function handleReservationError(err: any) {
-    const errorMessage =
-      err?.message ||
-      `We could not reserve your timeslot. Please try again. If this continues, contact ${contactEmail}.`;
-    Swal.fire({
-      icon: "error",
-      title: "Unable to reserve timeslot",
-      text: errorMessage,
-    });
-  }
-
-  function selectTime(time: Slot) {
-    const coffeeOptions: any = {
-      icon: "info",
-      title: "Are you sure you want to select this time slot?",
-      text:
-        "You will not be able to change this time slot after you select it. Enter your phone number to confirm your selection.",
-      input: "text",
-      showCancelButton: true,
-    };
-    const indivOptions: any = {
-      icon: "info",
-      title: "Are you sure you want to select this time slot?",
-      text:
-        "You will not be able to change this time slot after you select it. Enter your phone number to confirm your selection.",
-      input: "text",
-      showCancelButton: true,
-    };
-    const groupOptions: any = {
-      icon: "info",
-      title: "Are you sure you want to select this time slot?",
-      text:
-        "You will not be able to change this time slot after you select it.",
-      showCancelButton: true,
-    };
-    const needsPhone =
-      selectMethod === "coffee_chats" ||
-      selectMethod === "indiv_interviews";
-    Swal.fire(
-      selectMethod === "coffee_chats"
-        ? coffeeOptions
-        : selectMethod === "indiv_interviews"
-          ? indivOptions
-          : groupOptions
-    ).then((res) => {
-      if (res.isConfirmed) {
-        if (
-          needsPhone &&
-          (!res.value || res.value.trim().length === 0)
-        ) {
-          Swal.fire({
-            icon: "error",
-            text: "Please enter a phone number to continue.",
-          });
-          return;
-        }
-        const phone = res.value;
-        Swal.fire({
-          icon: "info",
-          text: "Please wait while your timeslot is reserved...",
-          allowOutsideClick: false,
-          allowEscapeKey: false,
-          allowEnterKey: false,
-        });
-        Swal.showLoading();
-        if (selectMethod === "coffee_chats") {
-          httpsCallable(functions, "reserveCCTime")({
-            i: time.i,
-            name: userDBEntry.fullName,
-            phone,
-          })
-            .then(handleReservationResult)
-            .catch(handleReservationError);
-        } else if (selectMethod === "group_interviews") {
-          httpsCallable(functions, "reserveGITime")({
-            i: time.i,
-            name: userDBEntry.fullName,
-            type: "group",
-          })
-            .then(handleReservationResult)
-            .catch(handleReservationError);
-        } else if (selectMethod === "social_interviews") {
-          httpsCallable(functions, "reserveGITime")({
-            i: time.i,
-            name: userDBEntry.fullName,
-            type: "social",
-          })
-            .then(handleReservationResult)
-            .catch(handleReservationError);
-        } else {
-          httpsCallable(functions, "reserveIndivTime")({
-            i: time.i,
-            j: time.j,
-            name: userDBEntry.fullName,
-            phone,
-          })
-            .then(handleReservationResult)
-            .catch(handleReservationError);
-        }
-      }
-    });
-  }
-
-  return selectTime;
-}
-
 export default function TimeSelections(props: {
   times: Slot[];
-  userDBEntry: ProfileType;
-  selectMethod: string;
+  onSelect: (time: Slot) => void;
   name: string;
   layout?: "table" | "banner";
 }) {
   const layout = props.layout || "table";
-  const selectTime = useSelectTime(props.selectMethod, props.userDBEntry);
+  const selectTime = props.onSelect;
 
   if (layout === "banner") {
     const lines = (t: (typeof props.times)[number]) => [t.time, t.date ?? "", t.location].filter(Boolean);

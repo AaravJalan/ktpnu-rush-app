@@ -1,70 +1,36 @@
-import { useContext, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import type { User } from "firebase/auth";
+import { Navigate } from "react-router-dom";
 
 import CoffeeChatContent from "@portal/CoffeeChatContent";
 import CoffeeChatBackground from "@portal/CoffeeChatBackground";
 import SocialGroupBackground from "@portal/SocialGroupBackground";
 import SpacewalkBackground from "@portal/SpacewalkBackground";
-import Congrats from "@portal/Congrats";
 import NetworkingNightBackground from "@portal/NetworkingNightBackground";
 import GroupInterviewContent from "@portal/GroupInterviewContent";
 import IndivInterviewContent from "@portal/IndivInterviewContent";
-import Application from "@portal/Application";
 import Steps from "@portal/Steps";
 import Dropped from "@portal/Dropped";
-import { FirebaseContext } from "@framework/FirebaseContext";
 import SpaceshipBackground from "@framework/SpaceshipBackground";
 import PortalNav from "@framework/PortalNav";
-import { ROLE_TABS, useRole } from "@framework/roles";
-import { ref, child, get } from "firebase/database";
+import { ROLE_TABS, useAccess } from "@framework/roles";
+
+import Application from "@portal/Application";
+import Congrats from "@portal/Congrats";
 
 const fullNav = ROLE_TABS.rushee;
 const smallNav = fullNav.slice(0, 1);
 
-export default function PortalContainer(props: { user: any }) {
-  const { database } = useContext(FirebaseContext);
-  const navigate = useNavigate();
-  const role = useRole(props.user);
-  const [userDBEntry, setUserDBEntry]: [ProfileType, any] = useState(null);
-  const [userStage, setUserStage]: [number, any] = useState(-1);
-  const [activeNav, setActiveNav]:[string, any] = useState("rush");
-  const [nav, setNav] = useState(smallNav);
-  const [dropped, setDropped] = useState(false);
-  useEffect(() => {
-    if (role && role !== "rushee") navigate("/vote", { replace: true });
-  }, [role, navigate]);
-  useEffect(() => {
-    if (props.user && role === "rushee") {
-      get(child(ref(database), "rush_users/" + props.user.uid)).then(
-        (snapshot) => {
-          const dbEntry = snapshot.val();
-          if (dbEntry) {
-            if(dbEntry?.dropped) {
-              setDropped(true);
-            }
-            setUserDBEntry(dbEntry);
-            if (!dbEntry.completed_application) {
-              setUserStage(0);
-            } else if (dbEntry.completed_application && !dbEntry.stage) {
-              setUserStage(1);
-              setNav(fullNav);
-            } else {
-              setUserStage(dbEntry.stage);
-              setNav(fullNav);
-            }
-          } else {
-            // User not found in database, create initial entry
-            setUserStage(0);
-            setUserDBEntry({});
-          }
-        }
-      ).catch((error) => {
-        console.error("Error fetching user data:", error);
-        setUserStage(0);
-        setUserDBEntry({});
-      });
-    }
-  }, [props.user, database, role]);
+export default function PortalContainer(props: { user: User | null }) {
+  const access = useAccess(props.user, true);
+  const [activeNav, setActiveNav] = useState("rush");
+  if (access && access.role !== "rushee") return <Navigate to="/vote" replace />;
+
+  const userDBEntry = access?.profile;
+  const userStage = !userDBEntry ? -1
+    : userDBEntry.completed_application ? userDBEntry.stage || 1 : 0;
+  const nav = userDBEntry?.completed_application ? fullNav : smallNav;
+  const dropped = userDBEntry?.dropped;
   return (
     <>
       <div className="ktp-rush relative flex-1">
