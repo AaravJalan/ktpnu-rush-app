@@ -21,6 +21,13 @@ function isNuEmail(email) {
   return /@(u\.)?northwestern\.edu$/i.test(String(email || "").trim());
 }
 
+function isActiveMember(profile) {
+  if (!profile || profile.allowed === false) return false;
+  if (String(profile.role || "").trim().toLowerCase() === "alumni") return false;
+  if (String(profile.year || "").trim().toLowerCase() === "alumni") return false;
+  return true;
+}
+
 async function main() {
   const apply = process.argv.includes("--apply");
   const siteApp = admin.initializeApp(
@@ -40,6 +47,7 @@ async function main() {
   const members = {};
   const memberNames = {};
   for (const profile of Object.values(publicUsers)) {
+    if (!isActiveMember(profile)) continue;
     const email = profile?.email;
     if (!isNuEmail(email)) continue;
     const key = emailKey(email);
