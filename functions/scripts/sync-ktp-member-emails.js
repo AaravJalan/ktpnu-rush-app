@@ -23,7 +23,6 @@ function isNuEmail(email) {
 
 function isActiveMember(profile) {
   if (!profile || profile.allowed === false) return false;
-  if (String(profile.role || "").trim().toLowerCase() === "alumni") return false;
   if (String(profile.year || "").trim().toLowerCase() === "alumni") return false;
   return true;
 }
