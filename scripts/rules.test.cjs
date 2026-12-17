@@ -157,6 +157,15 @@ test("applicant, member and admin permissions", { timeout: 25000 }, async () => 
   await db(voter, "delib_votes_anon", undefined, false);
   await db(admin, "delib_votes");
   await db(admin, "delib_votes_anon");
+  await db(voter, "ktp_member_names", { [voter.key]: "QA Voter" });
+  await db(voter, "ktp_member_names/" + voter.key);
+  await db(voter, "ktp_member_names", { [voter.key]: "Overwrite" }, false);
+  await db(admin, "ktp_member_names", { [voter.key]: "Admin Update" });
+  await db(voter, "ktp_member_names", { [voter2.key]: "Other" }, false);
+  await db(applicant, "ktp_member_names", { [applicant.key]: "Applicant" }, false);
+  await db(voter, "ktp_member_names", undefined, false);
+  await db(readonlyUser, "ktp_member_names", undefined, false);
+  await db(admin, "ktp_member_names");
   const publish = (round, stage) => ({
     [`${path}/statusRound`]: round,
     [`${path}/stage`]: stage,

@@ -13,11 +13,14 @@ account() {
 }
 
 members=""
+member_names=""
 users=""
 account qa-admin qa.admin@u.northwestern.edu "QA Admin"
+member_names="\"qa,admin@u,northwestern,edu\":\"QA Admin\","
 for i in 1 2 3 4 5; do
   email="qa.voter-$i@u.northwestern.edu"
   members="$members\"qa,voter-$i@u,northwestern,edu\":true,"
+  member_names="$member_names\"qa,voter-$i@u,northwestern,edu\":\"QA Voter $i\","
   account "qa-voter-$i" "$email" "QA Voter $i"
 done
 
@@ -31,6 +34,7 @@ done
 
 curl -sf -X PATCH -H "$H" -d '{"qa,admin@u,northwestern,edu":true}' "$DB/admin_emails.json?$NS" > /dev/null
 curl -sf -X PATCH -H "$H" -d "{${members%,}}" "$DB/ktp_member_emails.json?$NS" > /dev/null
+curl -sf -X PATCH -H "$H" -d "{${member_names%,}}" "$DB/ktp_member_names.json?$NS" > /dev/null
 curl -sf -X PATCH -H "$H" -d "{${rushees%,}}" "$DB/rush_users.json?$NS" > /dev/null
 curl -sf -X POST -H "$H" -H "Content-Type: application/json" -d "{\"users\":[${users%,}]}" "$AUTH" > /dev/null
 

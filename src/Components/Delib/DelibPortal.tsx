@@ -44,12 +44,22 @@ import {
   isGoogleSignedIn,
 } from "@delib/voterAccess";
 
+function matchesGender(user: ProfileType, gender: "male" | "female") {
+  return (user.gender || "").trim().toLowerCase() === gender;
+}
+
+function matchesGrade(user: ProfileType, grade: "sophomore" | "freshman") {
+  return formatGrade(user.grade).trim().toLowerCase() === grade;
+}
+
 export default function DelibPortal(props: { user: any }) {
   const { auth, database, functions } = useContext(FirebaseContext);
   const { techEmail = "ktpnorthwesterntech@gmail.com" } = useRushConfig();
   const navigate = useNavigate();
   const [users, setUsers] = useState<Record<string, ProfileType> | null>(null);
   const [currNav, setCurrNav] = useState("All Applicants");
+  const [genderFilter, setGenderFilter] = useState<"male" | "female" | null>(null);
+  const [gradeFilter, setGradeFilter] = useState<"sophomore" | "freshman" | null>(null);
   const [currSearch, setCurrSearch] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
   const [sortMode, setSortMode] = useState<"alpha" | "round">("alpha");
@@ -64,6 +74,7 @@ export default function DelibPortal(props: { user: any }) {
   const isLocal = ["localhost", "127.0.0.1"].includes(window.location.hostname);
   const [allVotes, setAllVotes] = useState<Record<string, any>>({});
   const [allAnonVotes, setAllAnonVotes] = useState<Record<string, any>>({});
+  const [memberNames, setMemberNames] = useState<Record<string, string>>({});
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
   const scoresByRound = useMemo(() => {
     const next: Record<string, Record<string, StarScore>> = {};
@@ -186,11 +197,20 @@ export default function DelibPortal(props: { user: any }) {
       setAllAnonVotes(snap.val() || {});
     });
 
+    const memberNamesUnsub = onValue(
+      child(ref(database), "ktp_member_names"),
+      (snap) => {
+        setMemberNames(snap.val() || {});
+      },
+      () => {}
+    );
+
     return () => {
       usersUnsub();
       metaUnsub();
       votesUnsub();
       anonVotesUnsub();
+      memberNamesUnsub();
     };
   }, [database, props.user, hasPortalAccess]);
 
@@ -216,6 +236,28 @@ export default function DelibPortal(props: { user: any }) {
     }
     return groups;
   }, [users, round, published]);
+
+  const voterNamesByKey = useMemo(() => {
+    const names: Record<string, string> = {};
+    for (const profile of Object.values(users ?? {})) {
+      const email = typeof profile?.email === "string" ? profile.email : "";
+      const fullName =
+        typeof profile?.fullName === "string" ? profile.fullName.trim() : "";
+      if (email && fullName) {
+        names[emailKey(email)] = fullName;
+      }
+    }
+    for (const [key, name] of Object.entries(memberNames)) {
+      if (typeof name === "string" && name.trim()) {
+        names[key] = name.trim();
+      }
+    }
+    if (props.user?.email && props.user?.displayName?.trim()) {
+      const key = emailKey(props.user.email);
+      if (!names[key]) names[key] = props.user.displayName.trim();
+    }
+    return names;
+  }, [users, memberNames, props.user]);
 
   async function publishResults() {
     if (!round || !canEdit || Object.keys(roundGroups[1]).length) return;
@@ -414,15 +456,24 @@ export default function DelibPortal(props: { user: any }) {
     });
   }
 
+  const statusPool: Record<string, ProfileType> =
+    currNav === "All Applicants"
+      ? Object.assign({}, roundGroups[0], roundGroups[1], roundGroups[2])
+      : currNav === "Consideration"
+      ? roundGroups[0]
+      : currNav === "Flagged for Review"
+      ? roundGroups[1]
+      : roundGroups[2];
+
   const currGroup = (() => {
-    if (currNav === "All Applicants") {
-      return filterBySearch(
-        Object.assign({}, roundGroups[0], roundGroups[1], roundGroups[2])
-      );
+    if (!genderFilter && !gradeFilter) return filterBySearch(statusPool);
+    const filtered: Record<string, ProfileType> = {};
+    for (const [uid, user] of Object.entries(statusPool)) {
+      if (genderFilter && !matchesGender(user, genderFilter)) continue;
+      if (gradeFilter && !matchesGrade(user, gradeFilter)) continue;
+      filtered[uid] = user;
     }
-    if (currNav === "Consideration") return filterBySearch(roundGroups[0]);
-    if (currNav === "Flagged for Review") return filterBySearch(roundGroups[1]);
-    return filterBySearch(roundGroups[2]);
+    return filterBySearch(filtered);
   })();
 
   function sortedUids() {
@@ -513,17 +564,24 @@ export default function DelibPortal(props: { user: any }) {
   const selected: ProfileType | undefined = selectedUid
     ? allUsers[selectedUid]
     : undefined;
+
   const evaluations = selectedUid
     ? [
         ...Object.entries(allVotes[activeRoundId] || {})
           .filter(([, votes]: any) => votes?.[selectedUid]?.stars || votes?.[selectedUid]?.note)
-          .map(([voterKey, votes]: any) => ({
-            ...votes[selectedUid],
-            key: voterKey,
-            email: votes[selectedUid].anonymous
+          .map(([voterKey, votes]: any) => {
+            const vote = votes[selectedUid];
+            const email = voterKey.replace(/,/g, ".");
+            const displayName = vote.anonymous
               ? "Anonymous"
-              : voterKey.replace(/,/g, "."),
-          })),
+              : voterNamesByKey[voterKey] || email;
+            return {
+              ...vote,
+              key: voterKey,
+              email: vote.anonymous ? "Anonymous" : email,
+              displayName,
+            };
+          }),
         ...Object.entries(allAnonVotes[activeRoundId] || {})
           .filter(([, votes]: any) => votes?.[selectedUid]?.stars || votes?.[selectedUid]?.note)
           .map(([alias, votes]: any) => ({
@@ -531,6 +589,7 @@ export default function DelibPortal(props: { user: any }) {
             key: `anon-${alias}`,
             anonymous: true,
             email: "Anonymous",
+            displayName: "Anonymous",
           })),
       ]
     : [];
@@ -586,6 +645,37 @@ export default function DelibPortal(props: { user: any }) {
       idleClass: "border-rose-300 bg-rose-100 text-rose-950 hover:border-rose-400",
     },
   ];
+  const statusApplicants = Object.values(statusPool);
+  const demographicFilters = [
+    {
+      key: "male",
+      label: "Male",
+      count: statusApplicants.filter((u) => matchesGender(u, "male")).length,
+      active: genderFilter === "male",
+      onClick: () => setGenderFilter((prev) => (prev === "male" ? null : "male")),
+    },
+    {
+      key: "female",
+      label: "Female",
+      count: statusApplicants.filter((u) => matchesGender(u, "female")).length,
+      active: genderFilter === "female",
+      onClick: () => setGenderFilter((prev) => (prev === "female" ? null : "female")),
+    },
+    {
+      key: "freshman",
+      label: "Freshman",
+      count: statusApplicants.filter((u) => matchesGrade(u, "freshman")).length,
+      active: gradeFilter === "freshman",
+      onClick: () => setGradeFilter((prev) => (prev === "freshman" ? null : "freshman")),
+    },
+    {
+      key: "sophomore",
+      label: "Sophomore",
+      count: statusApplicants.filter((u) => matchesGrade(u, "sophomore")).length,
+      active: gradeFilter === "sophomore",
+      onClick: () => setGradeFilter((prev) => (prev === "sophomore" ? null : "sophomore")),
+    },
+  ];
 
   return (
     <div className="flex h-screen flex-col bg-muted">
@@ -603,12 +693,13 @@ export default function DelibPortal(props: { user: any }) {
             selected && selectedUid ? "hidden" : "flex min-h-0 flex-1 md:flex-none"
           )}
         >
-          <div className="flex flex-col gap-2 border-b p-4">
+          <div className="flex flex-col gap-1.5 border-b p-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">
               Deliberations
             </p>
             <div className="grid grid-cols-2 gap-2">
               <RoundSelect
+                size="sm"
                 value={activeRoundId}
                 published={publishedRounds}
                 onChange={(id) => {
@@ -620,7 +711,7 @@ export default function DelibPortal(props: { user: any }) {
                 type="button"
                 onClick={() => setCurrNav("All Applicants")}
                 className={cn(
-                  "flex h-8 w-full items-center justify-between rounded-lg border px-3 text-sm font-medium transition-colors",
+                  "flex h-7 w-full items-center justify-between rounded-md border px-2.5 text-xs font-medium transition-colors sm:text-[13px]",
                   currNav === "All Applicants"
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-input bg-background text-foreground hover:bg-muted"
@@ -637,7 +728,7 @@ export default function DelibPortal(props: { user: any }) {
                   type="button"
                   onClick={() => setCurrNav(f.nav)}
                   className={cn(
-                    "flex items-center justify-between rounded-md border px-2.5 py-2 transition-all",
+                    "flex h-7 items-center justify-between rounded-md border px-2.5 transition-all",
                     currNav === f.nav ? f.activeClass : f.idleClass
                   )}
                 >
@@ -646,22 +737,50 @@ export default function DelibPortal(props: { user: any }) {
                 </button>
               ))}
             </div>
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              spacing={0}
-              className="w-full"
-              value={sortMode}
-              onValueChange={(v) => v && setSortMode(v as "alpha" | "round")}
-            >
-              <ToggleGroupItem value="alpha" className="flex-1">
-                A–Z
-              </ToggleGroupItem>
-              <ToggleGroupItem value="round" className="flex-1">
-                Avg rating
-              </ToggleGroupItem>
-            </ToggleGroup>
-            <SearchInput value={currSearch} onChange={setCurrSearch} />
+            <div className="grid grid-cols-4 gap-1.5 text-[11px] font-medium sm:gap-2 sm:text-xs">
+              {demographicFilters.map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  aria-pressed={f.active}
+                  onClick={f.onClick}
+                  className={cn(
+                    "flex h-7 items-center justify-between rounded-md border px-2 transition-all sm:px-2.5",
+                    f.active
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-input bg-background text-foreground hover:bg-muted"
+                  )}
+                >
+                  <span className="truncate">{f.label}</span>
+                  <span className="ml-1 font-bold tabular-nums">{f.count}</span>
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-[5fr_3fr] items-center gap-2">
+              <div className="min-w-0">
+                <SearchInput
+                  value={currSearch}
+                  onChange={setCurrSearch}
+                  className="h-7 [&>input]:h-full [&>input]:py-0"
+                />
+              </div>
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                size="sm"
+                spacing={0}
+                className="grid w-full grid-cols-2"
+                value={sortMode}
+                onValueChange={(v) => v && setSortMode(v as "alpha" | "round")}
+              >
+                <ToggleGroupItem value="alpha" className="w-full px-2">
+                  A–Z
+                </ToggleGroupItem>
+                <ToggleGroupItem value="round" className="w-full px-2">
+                  Rating
+                </ToggleGroupItem>
+              </ToggleGroup>
+            </div>
             {published && (
               <p className="text-sm text-muted-foreground">Published · Read-only</p>
             )}
@@ -671,7 +790,7 @@ export default function DelibPortal(props: { user: any }) {
               </p>
             )}
             {published && !emailsCompleteRounds[activeRoundId] && isAdmin && !isLocal && !sendingRound && (
-              <Button variant="outline" onClick={async () => {
+              <Button variant="outline" size="sm" onClick={async () => {
                 const res = await Swal.fire({
                   title: `Resume ${round?.name} emails?`,
                   text: "Only unsent messages and confirmed failures will be attempted. Decisions stay locked.",
@@ -685,11 +804,11 @@ export default function DelibPortal(props: { user: any }) {
             )}
             {canEdit && (
               <div className="flex gap-2">
-                <Button variant="outline" className="flex-1" onClick={showRoundQr}>
+                <Button variant="outline" size="sm" className="flex-1" onClick={showRoundQr}>
                   <QrCodeIcon data-icon="inline-start" />
                   Share
                 </Button>
-                <Button className="flex-1" onClick={confirmPublish} disabled={!!sendingRound}>
+                <Button size="sm" className="flex-1" onClick={confirmPublish} disabled={!!sendingRound}>
                   <SendIcon data-icon="inline-start" />
                   Publish
                 </Button>
@@ -876,7 +995,20 @@ export default function DelibPortal(props: { user: any }) {
                       className="border-b p-4 text-sm"
                     >
                       <div className="flex justify-between gap-2 font-semibold">
-                        <span className="break-all">{e.email}</span>
+                        <span
+                          className={
+                            e.displayName === e.email && !e.anonymous
+                              ? "break-all"
+                              : "min-w-0 truncate"
+                          }
+                          title={
+                            !e.anonymous && e.displayName !== e.email
+                              ? e.email
+                              : undefined
+                          }
+                        >
+                          {e.displayName}
+                        </span>
                         <span className="shrink-0 tabular-nums">
                           {e.stars ? `${e.stars}/5` : "-"}
                         </span>

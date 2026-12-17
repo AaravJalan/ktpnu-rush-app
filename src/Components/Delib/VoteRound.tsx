@@ -259,8 +259,18 @@ function RoundBallot(props: { user: any; roundId?: string }) {
       }
 
       // Both paths must be known before any save, including named votes and clears.
+      const authName = (props.user?.displayName || "").trim().slice(0, 120);
+      const nameRef = ref(database, `ktp_member_names/${voterKey}`);
       const aliasRef = ref(database, `voter_aliases/${props.user.uid}`);
-      let alias = (await get(aliasRef)).val();
+      const [aliasSnap, nameSnap] = await Promise.all([
+        get(aliasRef),
+        authName ? get(nameRef).catch((): null => null) : Promise.resolve(null),
+      ]);
+      if (cancelled) return;
+      if (authName && nameSnap && !nameSnap.exists()) {
+        set(nameRef, authName).catch(() => {});
+      }
+      let alias = aliasSnap.val();
       if (cancelled) return;
       if (alias === null) {
         alias = generateUuid();

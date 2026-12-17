@@ -55,10 +55,11 @@ export function RoundSelect(props: {
   value: string;
   published: Record<string, boolean>;
   onChange: (id: string) => void;
+  size?: "sm" | "default";
 }) {
   return (
     <Select value={props.value} onValueChange={props.onChange}>
-      <SelectTrigger className="w-full">
+      <SelectTrigger size={props.size} className="w-full">
         <SelectValue />
       </SelectTrigger>
       <SelectContent position="popper">
@@ -81,9 +82,10 @@ export function RoundSelect(props: {
 export function SearchInput(props: {
   value: string;
   onChange: (value: string) => void;
+  className?: string;
 }) {
   return (
-    <InputGroup>
+    <InputGroup className={props.className}>
       <InputGroupAddon>
         <SearchIcon />
       </InputGroupAddon>
