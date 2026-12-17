@@ -21,6 +21,12 @@ function isNuEmail(email) {
   return /@(u\.)?northwestern\.edu$/i.test(String(email || "").trim());
 }
 
+function isActiveMember(profile) {
+  if (!profile || profile.allowed === false) return false;
+  if (String(profile.year || "").trim().toLowerCase() === "alumni") return false;
+  return true;
+}
+
 async function main() {
   const apply = process.argv.includes("--apply");
   const siteApp = admin.initializeApp(
@@ -38,19 +44,35 @@ async function main() {
 
   const publicUsers = (await siteApp.database().ref("public_users").get()).val() || {};
   const members = {};
+  const memberNames = {};
   for (const profile of Object.values(publicUsers)) {
+    if (!isActiveMember(profile)) continue;
     const email = profile?.email;
-    if (isNuEmail(email)) members[emailKey(email)] = true;
+    if (!isNuEmail(email)) continue;
+    const key = emailKey(email);
+    members[key] = true;
+    const name = String(
+      profile?.fullName ||
+      profile?.name ||
+      profile?.displayName ||
+      [profile?.firstName, profile?.lastName].filter(Boolean).join(" ")
+    ).trim();
+    if (name) memberNames[key] = name.slice(0, 120);
   }
 
-  console.log(`Found ${Object.keys(members).length} NU member emails on nuKTPsite`);
+  console.log(
+    `Found ${Object.keys(members).length} NU member emails (${Object.keys(memberNames).length} with names) on nuKTPsite`
+  );
   if (!apply) {
     console.log("Dry run only. Re-run with --apply to write ktp_member_emails on rush-ktp-903f6.");
     process.exit(0);
   }
 
   await rushApp.database().ref("ktp_member_emails").set(members);
-  console.log("Wrote ktp_member_emails on rush-ktp-903f6");
+  if (Object.keys(memberNames).length > 0) {
+    await rushApp.database().ref("ktp_member_names").update(memberNames);
+  }
+  console.log("Wrote ktp_member_emails and ktp_member_names on rush-ktp-903f6");
   process.exit(0);
 }
 
