@@ -85,8 +85,8 @@ export default function Application(props: {
   const [photoURL, setPhotoURL] = useState(props.userEntry.PfpURL);
   const [photoPreview, setPhotoPreview] = useState<string>();
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
-  const [gender, setGender] = useState("Female");
-  const [grade, setGrade] = useState("Freshman");
+  const [gender, setGender] = useState(props.userEntry.gender ?? "");
+  const [grade, setGrade] = useState(props.userEntry.grade ?? "");
   const [majors, setMajors] = useState<string[]>([]);
   const [majorQuery, setMajorQuery] = useState("");
   const [minors, setMinors] = useState<string[]>([]);
@@ -119,8 +119,6 @@ export default function Application(props: {
     if (props.userEntry.fullName) {
       nameRef.current.value = props.userEntry.fullName || "";
       hometownRef.current.value = props.userEntry.hometown || "";
-      setGender(props.userEntry.gender || "Female");
-      setGrade(props.userEntry.grade || "Freshman");
       setMajors(
         (props.userEntry.major || "")
           .split(",")
@@ -323,6 +321,7 @@ export default function Application(props: {
       hometownRef.current.setAttribute("aria-invalid", "true");
       skip = true;
     }
+    if (!ps.gender || !ps.grade) skip = true;
     if (!ps.major) {
       majorRef.current.setAttribute("aria-invalid", "true");
       skip = true;
@@ -548,15 +547,20 @@ export default function Application(props: {
                     </div>
                     <div className="col-span-6 sm:col-span-2">
                       <Label htmlFor="gender">
-                        Gender
+                        Gender <span className="text-red-600">*</span>
                       </Label>
                       <Select
                         value={gender}
                         onValueChange={setGender}
                         disabled={props.readonly}
                       >
-                        <SelectTrigger id="gender" className="mt-2 w-full">
-                          <SelectValue />
+                        <SelectTrigger
+                          id="gender"
+                          aria-required="true"
+                          aria-invalid={showFailureNotif && !gender}
+                          className="mt-2 w-full"
+                        >
+                          <SelectValue placeholder="Select gender" />
                         </SelectTrigger>
                         <SelectContent position="popper">
                           <SelectGroup>
@@ -642,8 +646,13 @@ export default function Application(props: {
                         onValueChange={setGrade}
                         disabled={props.readonly}
                       >
-                        <SelectTrigger id="grade" className="mt-2 w-full">
-                          <SelectValue />
+                        <SelectTrigger
+                          id="grade"
+                          aria-required="true"
+                          aria-invalid={showFailureNotif && !grade}
+                          className="mt-2 w-full"
+                        >
+                          <SelectValue placeholder="Select grade" />
                         </SelectTrigger>
                         <SelectContent position="popper">
                           <SelectGroup>

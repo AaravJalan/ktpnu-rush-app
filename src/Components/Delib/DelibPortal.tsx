@@ -356,11 +356,9 @@ export default function DelibPortal(props: { user: any }) {
             searchTerm === "cs") ||
           (user.major.toLowerCase().includes("cs") &&
             searchTerm === "computer science") ||
-          (searchTerm === "male" &&
-            !user.gender.toLowerCase().includes("female")) ||
-          (searchTerm === "female" &&
-            user.gender.toLowerCase().includes("female")) ||
-          user.grade.toLowerCase().includes(searchTerm)
+          (searchTerm === "male" && matchesGender(user, "male")) ||
+          (searchTerm === "female" && matchesGender(user, "female")) ||
+          (user.grade || "").toLowerCase().includes(searchTerm)
         ) {
           filteredUsers[uid] = user;
         }
