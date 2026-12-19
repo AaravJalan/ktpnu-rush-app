@@ -419,6 +419,7 @@ function RoundBallot(props: { user: any; roundId?: string }) {
         tabs={ROLE_TABS[role === "admin" ? "admin" : "voter"]}
         active="vote"
         onSelect={(key) => key === "delibs" && navigate("/delibs")}
+        pfp={allUsers[props.user?.uid]?.PfpURL}
         email={props.user?.email}
       />
       <div className="flex min-h-0 flex-1 flex-col md:hidden">

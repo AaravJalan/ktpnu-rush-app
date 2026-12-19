@@ -86,12 +86,6 @@ export default function DelibPortal(props: { user: any }) {
     });
     return next;
   }, [allVotes, allAnonVotes]);
-  const DEFAULT_PFP =
-    "data:image/svg+xml;utf8," +
-    encodeURIComponent(
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#d3c6e4"><circle cx="12" cy="12" r="12" fill="#4e2a84"/><circle cx="12" cy="9" r="3.5" fill="#d3c6e4"/><path d="M5.5 19.5c1.5-3 4-4.5 6.5-4.5s5 1.5 6.5 4.5" fill="#d3c6e4"/></svg>'
-    );
-  const [profPicImg, setProfPicImg] = useState(DEFAULT_PFP);
   const [adminChecked, setAdminChecked] = useState(false);
   const [hasPortalAccess, setHasPortalAccess] = useState(false);
 
@@ -131,9 +125,6 @@ export default function DelibPortal(props: { user: any }) {
         }
         setIsAdmin(allowed);
         setHasPortalAccess(allowed);
-        if (currUser?.PfpURL) {
-          setProfPicImg(currUser.PfpURL);
-        }
         setAdminChecked(true);
       })
       .catch(() => {
@@ -160,9 +151,6 @@ export default function DelibPortal(props: { user: any }) {
           const currUser: ProfileType = users[props.user.uid];
           if (currUser.admin) {
             setIsAdmin(true);
-          }
-          if (currUser.PfpURL) {
-            setProfPicImg(currUser.PfpURL);
           }
         }
       },
@@ -683,7 +671,7 @@ export default function DelibPortal(props: { user: any }) {
         tabs={ROLE_TABS.admin}
         active="delibs"
         onSelect={(key) => key === "vote" && navigate("/vote")}
-        pfp={profPicImg}
+        pfp={users?.[props.user?.uid]?.PfpURL}
         email={props.user?.email}
       />
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
