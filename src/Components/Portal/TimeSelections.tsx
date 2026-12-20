@@ -160,11 +160,20 @@ export default function TimeSelections(props: {
   const selectTime = props.onSelect;
 
   if (layout === "banner") {
-    const lines = (t: (typeof props.times)[number]) => [t.time, t.date ?? "", t.location].filter(Boolean);
+    const lines = (t: Slot) => [t.time, t.location].filter(Boolean);
     const w = Math.max(...props.times.flatMap(lines).map((l) => l.length));
+    // The ASCII border and its inner spaces add four monospace characters.
+    const slotWidth = w + 4;
     return (
       <ScrollArea className="@container [&_[data-slot=scroll-area-viewport]]:max-h-[44vh]">
-        <div className="grid justify-center gap-3 pr-3 @md:grid-cols-[auto_auto]">
+        <div
+          className={`mx-auto grid w-[100cqw] justify-center gap-x-3 gap-y-[9px] px-1.5 font-mono leading-[18px] ${slotWidth > 20 ? "sm:text-[13px]" : ""}`}
+          style={{
+            gridTemplateColumns: `repeat(auto-fit, ${slotWidth}ch)`,
+            // Cap at three columns with two gaps and a half-gap on each side.
+            maxWidth: `calc(${3 * slotWidth}ch + 2.25rem + 1px)`,
+          }}
+        >
           {props.times.map((time) => (
             <button
               key={`${time.i}-${time.j}-${time.time}`}
