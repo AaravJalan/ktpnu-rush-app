@@ -10,6 +10,18 @@ export default function ApplicantDetails(props: {
   user: ProfileType;
   hideAvatar?: boolean;
 }) {
+  const { user } = props;
+  const details = [
+    ["Full name", user.fullName, "hidden"],
+    ["Email Address", user.email, "max-md:col-span-full"],
+    ["Gender", user.gender || "—", "max-md:col-span-7"],
+    ["Grade", GRADE_LABELS[user.grade] || user.grade || "—", "max-md:col-span-5"],
+    ["Major", user.major, "max-md:col-span-7"],
+    ["Minor", user.minor || "None", "max-md:col-span-5"],
+    ["GPA", user.gpa, "max-md:col-span-7"],
+    ["Hometown", user.hometown, "max-md:col-span-5"],
+  ];
+
   return (
     <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg">
       {!props.hideAvatar && (
@@ -21,107 +33,69 @@ export default function ApplicantDetails(props: {
           ></img>
         </div>
       )}
-      <div className="border-t border-gray-200 px-4 py-5 sm:p-0">
-        <dl className="sm:divide-y sm:divide-gray-200">
-          <div className="py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:py-5 sm:px-6">
-            <dt className="text-sm font-medium text-gray-500">Full name</dt>
-            <dd className="mt-1 text-sm text-gray-900 sm:col-span-2 sm:mt-0">
-              {props.user.fullName}
-            </dd>
-          </div>
-          <div className="py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:py-5 sm:px-6">
-            <dt className="text-sm font-medium text-gray-500">Email Address</dt>
-            <dd className="mt-1 text-sm text-gray-900 sm:col-span-2 sm:mt-0">
-              {props.user.email}
-            </dd>
-          </div>
-          <div className="py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:py-5 sm:px-6">
-            <dt className="text-sm font-medium text-gray-500">Gender</dt>
-            <dd className="mt-1 text-sm text-gray-900 sm:col-span-2 sm:mt-0">
-              {props.user.gender}
-            </dd>
-          </div>
-          <div className="py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:py-5 sm:px-6">
-            <dt className="text-sm font-medium text-gray-500">Grade</dt>
-            <dd className="mt-1 text-sm text-gray-900 sm:col-span-2 sm:mt-0">
-              {GRADE_LABELS[props.user.grade] ?? props.user.grade}
-            </dd>
-          </div>
-          <div className="py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:py-5 sm:px-6">
-            <dt className="text-sm font-medium text-gray-500">Major</dt>
-            <dd className="mt-1 text-sm text-gray-900 sm:col-span-2 sm:mt-0">
-              {props.user.major}
-            </dd>
-          </div>
-          <div className="py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:py-5 sm:px-6">
-            <dt className="text-sm font-medium text-gray-500">Minor(s)</dt>
-            <dd className="mt-1 text-sm text-gray-900 sm:col-span-2 sm:mt-0">
-              {props.user.minor || "None"}
-            </dd>
-          </div>
-          <div className="py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:py-5 sm:px-6">
-            <dt className="text-sm font-medium text-gray-500">GPA</dt>
-            <dd className="mt-1 text-sm text-gray-900 sm:col-span-2 sm:mt-0">
-              {props.user.gpa}
-            </dd>
-          </div>
-          <div className="py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:py-5 sm:px-6">
-            <dt className="text-sm font-medium text-gray-500">Hometown</dt>
-            <dd className="mt-1 text-sm text-gray-900 sm:col-span-2 sm:mt-0">
-              {props.user.hometown}
-            </dd>
-          </div>
-          <div className="py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:py-5 sm:px-6">
+      <div className="border-t border-gray-200 px-4 md:px-0">
+        <dl className="grid grid-cols-12 gap-x-4 gap-y-3 border-b border-gray-200 py-3 md:block md:divide-y md:divide-gray-200 md:py-0">
+          {details.map(([label, value, mobileClass = ""]) => (
+            <div key={label} className={`${mobileClass} min-w-0 md:grid md:grid-cols-3 md:gap-4 md:px-6 md:py-5`}>
+              <dt className="text-sm font-medium text-gray-500">{label}</dt>
+              <dd className="mt-1 text-sm wrap-anywhere text-gray-900 md:col-span-2 md:mt-0">
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <dl className="divide-y divide-gray-200">
+          <div className="py-2.5 md:grid md:grid-cols-3 md:gap-4 md:py-5 md:px-6">
             <dt className="text-sm font-medium text-gray-500">
               Briefly describe your tech interest
             </dt>
-            <dd className="mt-1 text-sm text-gray-900 sm:col-span-2 sm:mt-0">
+            <dd className="mt-1 text-sm text-gray-900 md:col-span-2 md:mt-0">
               {props.user.techInterest}
             </dd>
           </div>
-          <div className="py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:py-5 sm:px-6">
+          <div className="py-2.5 md:grid md:grid-cols-3 md:gap-4 md:py-5 md:px-6">
             <dt className="text-sm font-medium text-gray-500">
               Why do you want to join KTP?
             </dt>
-            <dd className="mt-1 text-sm text-gray-900 sm:col-span-2 sm:mt-0">
+            <dd className="mt-1 text-sm text-gray-900 md:col-span-2 md:mt-0">
               {props.user.whyKTP}
             </dd>
           </div>
-          <div className="py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:py-5 sm:px-6">
+          <div className="py-2.5 md:grid md:grid-cols-3 md:gap-4 md:py-5 md:px-6">
             <dt className="text-sm font-medium text-gray-500">
               What is a brand or company you resonate with?
             </dt>
-            <dd className="mt-1 text-sm text-gray-900 sm:col-span-2 sm:mt-0">
+            <dd className="mt-1 text-sm text-gray-900 md:col-span-2 md:mt-0">
               {props.user.brandCompany}
             </dd>
           </div>
-          <div className="py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:py-5 sm:px-6">
+          <div className="py-2.5 md:grid md:grid-cols-3 md:gap-4 md:py-5 md:px-6">
             <dt className="text-sm font-medium text-gray-500">
               What do you believe has been the most influential scientific/technological breakthrough of the last 100 years and why?
             </dt>
-            <dd className="mt-1 text-sm text-gray-900 sm:col-span-2 sm:mt-0">
+            <dd className="mt-1 text-sm text-gray-900 md:col-span-2 md:mt-0">
               {props.user.scientificBreakthrough}
             </dd>
           </div>
-          <div className="py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:py-5 sm:px-6">
+          <div className="py-2.5 md:grid md:grid-cols-3 md:gap-4 md:py-5 md:px-6">
             <dt className="text-sm font-medium text-gray-500">
               What is a passion of yours, unrelated to your major/classes/tech, that you would love to teach a class about?
             </dt>
-            <dd className="mt-1 text-sm text-gray-900 sm:col-span-2 sm:mt-0">
+            <dd className="mt-1 text-sm text-gray-900 md:col-span-2 md:mt-0">
               {props.user.passion}
             </dd>
           </div>
-          <div className="py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:py-5 sm:px-6">
+          <div className="py-2.5 md:grid md:grid-cols-3 md:gap-4 md:py-5 md:px-6">
             <dt className="text-sm font-medium text-gray-500">
               Tell us a fun fact about yourself.
             </dt>
-            <dd className="mt-1 text-sm text-gray-900 sm:col-span-2 sm:mt-0">
+            <dd className="mt-1 text-sm text-gray-900 md:col-span-2 md:mt-0">
               {props.user.funFact}
             </dd>
           </div>
-          <div className="py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:py-5 sm:px-6">
+          <div className="py-2.5 md:grid md:grid-cols-3 md:gap-4 md:py-5 md:px-6">
             <dt className="text-sm font-medium text-gray-500">Links</dt>
-            <dd className="mt-1 text-sm text-gray-900 sm:col-span-2 sm:mt-0">
+            <dd className="mt-1 text-sm text-gray-900 md:col-span-2 md:mt-0">
               <ul
                 className="divide-y divide-gray-200 rounded-md border border-gray-200"
               >

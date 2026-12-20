@@ -75,7 +75,11 @@ test("applicant, member and admin permissions", { timeout: 25000 }, async () => 
   }
   await db(applicant, path, { email: admin.email }, false);
   await db(applicant, path, { fullName: "Test" });
-  await db(applicant, path, { fullName: "Test", email: applicant.email, completed_application: true });
+  await db(applicant, path, { gender: "", grade: "" }); // Drafts can be incomplete.
+  const submission = { fullName: "Test", email: applicant.email, completed_application: true };
+  await db(applicant, path, { ...submission, gender: "Male" }, false);
+  await db(applicant, path, { ...submission, grade: "Junior" }, false);
+  await db(applicant, path, { ...submission, gender: "Other", grade: "Junior" });
   await db(applicant, path, { completed_application: false }, false);
   await db(null, "rush_config", { applicationDeadlineMs: 1 });
   await db(lateApplicant, latePath, { fullName: "Too Late" }, false);

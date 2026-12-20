@@ -14,7 +14,7 @@ function Room() {
         <rect y="226" width="560" height="2" />
         <rect y="206" width="560" height="1" />
       </g>
-      <g transform="translate(36 120)">
+      <g className="hidden xl:block" transform="translate(30 120)">
         <rect x="11" y="-32" width="98" height="60" fill="#4e2a84" />
         <rect x="14" y="-29" width="92" height="54" fill="#160e27" />
         <g fill="#d8c4ff" fontFamily="JetBrains Mono, monospace">
@@ -40,9 +40,9 @@ function Room() {
           <rect x="80" y="97" width="4" height="5" />
         </g>
       </g>
-      <rect x="448" y="68" width="98" height="54" fill="#4e2a84" />
-      <rect x="451" y="71" width="92" height="48" fill="#160e27" />
-      <g fill="#d8c4ff" fontFamily="JetBrains Mono, monospace" fontSize="5.5" textAnchor="middle">
+      <g className="hidden xl:block" fill="#d8c4ff" fontFamily="JetBrains Mono, monospace" fontSize="5.5" textAnchor="middle">
+        <rect x="448" y="68" width="98" height="54" fill="#4e2a84" />
+        <rect x="451" y="71" width="92" height="48" fill="#160e27" />
         <text x="497" y="84" fontWeight="700" fill="#7ee08a">
           HAVE ANY QUESTIONS?
         </text>
@@ -151,10 +151,10 @@ export default function CoffeeChatBackground() {
   };
 
   return (
-    <div className="fixed inset-0 z-0 pointer-events-none bg-[#211235]">
-      <svg viewBox="0 0 560 315" className="block h-full w-full" preserveAspectRatio="xMidYMax slice" shapeRendering="crispEdges" aria-hidden="true">
+    <div className="fixed inset-0 z-0 pointer-events-none bg-[#30194d]">
+      <svg viewBox="0 0 560 315" className="absolute bottom-0 h-full w-full xl:max-h-[56.25vw]" preserveAspectRatio="xMidYMax slice" shapeRendering="crispEdges" aria-hidden="true">
         <Room />
-        <g transform="translate(440 254) scale(2)">
+        <g transform="translate(486 254) scale(2)">
           <g ref={scene}>
             <g transform="translate(-20 0)">
               <Astronaut />

@@ -69,7 +69,7 @@ export function RoundSelect(props: {
             return (
               <SelectItem key={r.id} value={r.id} disabled={!open}>
                 {r.name}
-                {!open ? " (locked)" : props.published[r.id] ? " (published)" : ""}
+                {!open ? " (Locked)" : props.published[r.id] ? " (Published)" : ""}
               </SelectItem>
             );
           })}

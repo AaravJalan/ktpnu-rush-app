@@ -52,8 +52,8 @@ const functions = getFunctions(app);
 
 const provider = new GoogleAuthProvider();
 provider.addScope("https://www.googleapis.com/auth/userinfo.profile");
-// Prefer Northwestern Google accounts for rush + delibs voting.
-provider.setCustomParameters({ hd: "u.northwestern.edu" });
+// Firebase sign-out leaves the browser's Google session active.
+provider.setCustomParameters({ hd: "u.northwestern.edu", prompt: "select_account" });
 
 if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
   connectDatabaseEmulator(database, "127.0.0.1", 9000);

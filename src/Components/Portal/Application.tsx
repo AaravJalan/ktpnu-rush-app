@@ -7,6 +7,7 @@ import Swal from "sweetalert2";
 import FailureNotif from "@portal/FailureNotif";
 import { CheckCircle2Icon, CircleHelpIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { compressProfilePhoto } from "@/lib/compressProfilePhoto";
 import { Button } from "@/Components/ui/button";
 import { Input } from "@/Components/ui/input";
 import { Textarea } from "@/Components/ui/textarea";
@@ -85,8 +86,8 @@ export default function Application(props: {
   const [photoURL, setPhotoURL] = useState(props.userEntry.PfpURL);
   const [photoPreview, setPhotoPreview] = useState<string>();
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
-  const [gender, setGender] = useState("Female");
-  const [grade, setGrade] = useState("Freshman");
+  const [gender, setGender] = useState(props.userEntry.gender ?? "");
+  const [grade, setGrade] = useState(props.userEntry.grade ?? "");
   const [majors, setMajors] = useState<string[]>([]);
   const [majorQuery, setMajorQuery] = useState("");
   const [minors, setMinors] = useState<string[]>([]);
@@ -119,8 +120,6 @@ export default function Application(props: {
     if (props.userEntry.fullName) {
       nameRef.current.value = props.userEntry.fullName || "";
       hometownRef.current.value = props.userEntry.hometown || "";
-      setGender(props.userEntry.gender || "Female");
-      setGrade(props.userEntry.grade || "Freshman");
       setMajors(
         (props.userEntry.major || "")
           .split(",")
@@ -189,9 +188,12 @@ export default function Application(props: {
         throw new Error("Please choose a photo smaller than 10 MB.");
       }
       if (!pfpRef.current) return;
-      setPhotoPreview(URL.createObjectURL(file));
-      const path = `rush_pfps/${props.user.uid}.${extension}`;
-      const snapshot = await uploadBytes(sRef(storage, path), file, { contentType });
+      const photo = await compressProfilePhoto(file);
+      setPhotoPreview(URL.createObjectURL(photo));
+      const path = `rush_pfps/${props.user.uid}.${photo === file ? extension : "jpg"}`;
+      const snapshot = await uploadBytes(sRef(storage, path), photo, {
+        contentType: photo.type || contentType,
+      });
       const url = await getDownloadURL(snapshot.ref);
       await update(ref(database, `rush_users/${props.user.uid}`), { PfpURL: url });
       setPhotoURL(url);
@@ -323,6 +325,7 @@ export default function Application(props: {
       hometownRef.current.setAttribute("aria-invalid", "true");
       skip = true;
     }
+    if (!ps.gender || !ps.grade) skip = true;
     if (!ps.major) {
       majorRef.current.setAttribute("aria-invalid", "true");
       skip = true;
@@ -548,15 +551,20 @@ export default function Application(props: {
                     </div>
                     <div className="col-span-6 sm:col-span-2">
                       <Label htmlFor="gender">
-                        Gender
+                        Gender <span className="text-red-600">*</span>
                       </Label>
                       <Select
                         value={gender}
                         onValueChange={setGender}
                         disabled={props.readonly}
                       >
-                        <SelectTrigger id="gender" className="mt-2 w-full">
-                          <SelectValue />
+                        <SelectTrigger
+                          id="gender"
+                          aria-required="true"
+                          aria-invalid={showFailureNotif && !gender}
+                          className="mt-2 w-full"
+                        >
+                          <SelectValue placeholder="Select gender" />
                         </SelectTrigger>
                         <SelectContent position="popper">
                           <SelectGroup>
@@ -642,8 +650,13 @@ export default function Application(props: {
                         onValueChange={setGrade}
                         disabled={props.readonly}
                       >
-                        <SelectTrigger id="grade" className="mt-2 w-full">
-                          <SelectValue />
+                        <SelectTrigger
+                          id="grade"
+                          aria-required="true"
+                          aria-invalid={showFailureNotif && !grade}
+                          className="mt-2 w-full"
+                        >
+                          <SelectValue placeholder="Select grade" />
                         </SelectTrigger>
                         <SelectContent position="popper">
                           <SelectGroup>
@@ -674,7 +687,7 @@ export default function Application(props: {
                     </div>
                     <div className="col-span-6 sm:col-span-3">
                       <Label htmlFor="major">
-                        Major(s) <span className="text-red-600">*</span>
+                        {props.readonly ? "Major" : "Major(s)"} <span className="text-red-600">*</span>
                       </Label>
                       {!props.readonly && (
                         <Input
@@ -721,7 +734,7 @@ export default function Application(props: {
                       )}
                     </div>
                     <div className="col-span-6 sm:col-span-3">
-                      <Label htmlFor="minor">Minor(s)</Label>
+                      <Label htmlFor="minor">{props.readonly ? "Minor" : "Minor(s)"}</Label>
                       {!props.readonly && (
                         <Input
                           type="text"

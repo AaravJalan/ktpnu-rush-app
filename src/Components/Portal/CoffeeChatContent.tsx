@@ -15,6 +15,7 @@ export default function CoffeeChatContent(props: { userDBEntry: ProfileType }) {
     <div className="flex flex-col items-center gap-4 px-4 pt-6 pb-8">
       <SlotScreen
         title="COFFEE CHATS"
+        wideSlots
         blurb={
           <>
             Congrats, we&apos;d like to invite you to a coffee chat!
@@ -28,7 +29,7 @@ export default function CoffeeChatContent(props: { userDBEntry: ProfileType }) {
       >
         <TimeSelections times={times} onSelect={selectTime} name="Coffee Chat times" layout="banner" />
       </SlotScreen>
-      <div className="pointer-events-auto flex w-full max-w-xl flex-col gap-3 font-mono text-xs text-[#d8c4ff] sm:text-sm lg:hidden">
+      <div className="pointer-events-auto flex w-full max-w-xl flex-col gap-3 font-mono text-xs text-[#d8c4ff] sm:text-sm xl:hidden">
         <div className="border-[3px] border-[#4e2a84] bg-[#160e27] px-5 py-3">
           <p className="text-center font-bold text-[#7ee08a]">
             ALL TIMES ON {formatDate(dates.coffeeChats).toUpperCase()}

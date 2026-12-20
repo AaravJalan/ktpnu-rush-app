@@ -345,6 +345,9 @@ exports.reserveIndivTime = onCall(reservationOptions, async ({ data, auth }) => 
   }
   return reserveSlot(auth, "indiv_interviews", i, gdocIdIndiv, async (user) => {
     const signup = contact(user.fullName, data.phone);
+    const majors = typeof user.major === "string"
+      ? user.major.split(",").map((major) => major.trim()).filter(Boolean).join(", ")
+      : "";
     const rowData = await loadIndivGrid();
     const slot = indivSlots(rowData, user).find((s) => s.i === i && s.j === data.j);
     if (!slot) return false;
@@ -352,7 +355,7 @@ exports.reserveIndivTime = onCall(reservationOptions, async ({ data, auth }) => 
     return {
       updates: [{
         range: seatRange,
-        values: [[signup]],
+        values: [[majors ? `${signup} - ${majors}` : signup]],
       }],
       rollback: [{
         range: seatRange,
