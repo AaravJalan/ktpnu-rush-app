@@ -14,7 +14,7 @@ function Room() {
         <rect y="226" width="560" height="2" />
         <rect y="206" width="560" height="1" />
       </g>
-      <g className="hidden xl:block" transform="translate(3 120)">
+      <g className="hidden xl:block" transform="translate(30 120)">
         <rect x="11" y="-32" width="98" height="60" fill="#4e2a84" />
         <rect x="14" y="-29" width="92" height="54" fill="#160e27" />
         <g fill="#d8c4ff" fontFamily="JetBrains Mono, monospace">
