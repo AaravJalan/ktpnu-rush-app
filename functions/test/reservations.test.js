@@ -129,6 +129,23 @@ const individualGrid = {
   },
 };
 
+test.each([
+  ["Physics", "Alex Rivera (3125550100) - Physics"],
+  ["Computer Science,Physics, Math", "Alex Rivera (3125550100) - Computer Science, Physics, Math"],
+  ["  ", "Alex Rivera (3125550100)"],
+  [undefined, "Alex Rivera (3125550100)"],
+])("individual signup uses the saved majors %j in the Sheets cell", async (major, expected) => {
+  mockDB.set("rush_users/alex", {
+    completed_application: true, fullName: "Alex Rivera", stage: 4, major,
+  });
+  mockRequest.mockResolvedValue(individualGrid);
+  expect(await reserveIndivTime.run({
+    auth: login("alex"),
+    data: { i: 19, j: 1, phone: "3125550100", major: "ignored" },
+  })).toBe(true);
+  expect(mockRequest.mock.calls[1][0].data.data).toEqual([{ range: "B20", values: [[expected]] }]);
+});
+
 test("only one applicant can claim an individual interview", async () => {
   mockRequest.mockResolvedValue(individualGrid);
   const results = await Promise.all([
