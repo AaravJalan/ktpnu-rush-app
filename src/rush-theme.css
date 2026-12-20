@@ -260,8 +260,8 @@ textarea {
   min-width: 7rem;
   padding: 0;
   border-radius: var(--terminal-radius);
-  background: transparent;
-  box-shadow: 0 6px 18px #21123540;
+  background: #fff;
+  box-shadow: none;
 }
 .rush-sign-out {
   display: flex;
@@ -269,17 +269,20 @@ textarea {
   justify-content: center;
   min-height: 2.5rem;
   padding: 0.5rem 1rem;
-  border: 1px solid #f5e5ff;
+  border: 1px solid #d1d5db;
   border-radius: var(--terminal-radius);
-  background: linear-gradient(110deg, #f5d7ef, var(--rush-lilac));
-  color: var(--rush-panel);
+  background: #fff;
+  color: var(--rush-ink);
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
-.rush-sign-out:is(:hover, :focus-visible, [data-highlighted]) {
-  background: linear-gradient(110deg, #f5c3e8, #c5a6fa);
-  box-shadow: inset 0 0 0 2px var(--rush-purple);
+.rush-sign-out:hover {
+  background: #f9fafb;
+}
+.rush-sign-out:focus-visible {
+  outline: 2px solid var(--rush-purple);
+  outline-offset: -2px;
 }
 .ktp-rush .rush-nav .rush-nav-panel {
   background: var(--rush-panel);

@@ -70,9 +70,9 @@ function VoteHeader(props: {
   }
 
   return (
-    <div className="sticky top-0 z-10 grid grid-cols-[auto_1fr] items-start gap-x-4 gap-y-3 border-b bg-background p-4 md:gap-x-6 md:p-5">
-      <div className="md:row-span-2">
-        <Avatar className="h-20 w-20 shrink-0 shadow-sm md:h-28 md:w-28 lg:h-32 lg:w-32">
+    <div className="sticky top-0 z-10 grid grid-cols-[auto_1fr] items-start gap-x-4 gap-y-2 border-b bg-background px-4 py-3 md:gap-x-6 md:gap-y-3 md:p-5">
+      <div className="self-center md:row-span-2">
+        <Avatar className="size-16 shrink-0 shadow-sm md:size-28 lg:size-32">
           <AvatarImage
             src={props.applicant.PfpURL}
             alt={props.applicant.fullName ? `${props.applicant.fullName} profile` : "Applicant profile"}
@@ -89,7 +89,7 @@ function VoteHeader(props: {
       </div>
       <div className="flex min-w-0 flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="truncate text-lg font-bold md:text-xl">{props.applicant.fullName}</h2>
+          <h2 className="min-w-0 text-lg font-bold wrap-anywhere md:truncate md:text-xl">{props.applicant.fullName}</h2>
           <span className="shrink-0 text-xs text-muted-foreground md:hidden">
             {props.readOnly
               ? "Read-only"
@@ -415,17 +415,19 @@ function RoundBallot(props: { user: any; roundId?: string }) {
 
   return (
     <div className="flex h-screen flex-col bg-muted">
-      <PortalNav
-        tabs={ROLE_TABS[role === "admin" ? "admin" : "voter"]}
-        active="vote"
-        onSelect={(key) => key === "delibs" && navigate("/delibs")}
-        pfp={allUsers[props.user?.uid]?.PfpURL}
-        email={props.user?.email}
-      />
+      <div className="hidden shrink-0 md:block">
+        <PortalNav
+          tabs={ROLE_TABS[role === "admin" ? "admin" : "voter"]}
+          active="vote"
+          onSelect={(key) => key === "delibs" && navigate("/delibs")}
+          pfp={allUsers[props.user?.uid]?.PfpURL}
+          email={props.user?.email}
+        />
+      </div>
       <div className="flex min-h-0 flex-1 flex-col md:hidden">
-        <div className="flex flex-col gap-2 border-b bg-background px-3 py-3.5">
-          <div className="flex items-center gap-2">
-            <div className="w-40 shrink-0 [&_button]:!h-10">
+        <div className="flex flex-col gap-2 border-b bg-background px-3 py-1.5">
+          <div className="grid grid-cols-[3fr_5fr] items-center gap-2">
+            <div className="min-w-0 [&_button]:!h-10 [&_[data-slot=select-value]]:block [&_[data-slot=select-value]]:truncate">
               <RoundSelect
                 value={roundId}
                 published={published}
@@ -435,13 +437,13 @@ function RoundBallot(props: { user: any; roundId?: string }) {
                 }}
               />
             </div>
-            <div className="min-w-0 flex-1 [&_[data-slot=input-group]]:h-10">
+            <div className="min-w-0 [&_[data-slot=input-group]]:h-10">
               <SearchInput value={search} onChange={setSearch} />
             </div>
           </div>
           {isPublished && unlocked && canVote && (
             <p className="text-xs text-muted-foreground">
-              Round published — votes are read-only.
+              Read-only Votes (Round Published)
             </p>
           )}
           {unlocked && canVote && search.trim() && (
@@ -482,7 +484,7 @@ function RoundBallot(props: { user: any; roundId?: string }) {
                   type="button"
                   onClick={() => setSelectedUid(a.uid)}
                   className={cn(
-                    "flex h-20 w-1/5 min-w-[4.5rem] shrink-0 flex-col items-center justify-center gap-1.5 border-r border-border/60 px-1 transition-colors last:border-r-0",
+                    "flex h-17 w-[19%] min-w-0 shrink-0 flex-col items-center justify-center gap-1 border-r border-border/60 px-1 transition-colors last:border-r-0",
                     active
                       ? "bg-background text-foreground shadow-[inset_0_-2px_0_0_var(--color-primary)]"
                       : "text-muted-foreground hover:text-foreground"
@@ -567,7 +569,7 @@ function RoundBallot(props: { user: any; roundId?: string }) {
           <SearchInput value={search} onChange={setSearch} />
           {isPublished && unlocked && canVote && (
             <p className="text-xs text-muted-foreground">
-              Round published — votes are read-only.
+              Read-only Votes (Round Published)
             </p>
           )}
         </div>

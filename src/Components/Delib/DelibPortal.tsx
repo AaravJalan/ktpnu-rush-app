@@ -665,13 +665,15 @@ export default function DelibPortal(props: { user: any }) {
 
   return (
     <div className="flex h-screen flex-col bg-muted">
-      <PortalNav
-        tabs={ROLE_TABS.admin}
-        active="delibs"
-        onSelect={(key) => key === "vote" && navigate("/vote")}
-        pfp={users?.[props.user?.uid]?.PfpURL}
-        email={props.user?.email}
-      />
+      <div className="hidden shrink-0 md:block">
+        <PortalNav
+          tabs={ROLE_TABS.admin}
+          active="delibs"
+          onSelect={(key) => key === "vote" && navigate("/vote")}
+          pfp={users?.[props.user?.uid]?.PfpURL}
+          email={props.user?.email}
+        />
+      </div>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <aside
           className={cn(
@@ -889,7 +891,6 @@ export default function DelibPortal(props: { user: any }) {
                 <ArrowLeftIcon className="size-4" />
                 Back
               </Button>
-              <span className="truncate text-sm font-semibold">{selected.fullName}</span>
             </div>
             <main className="bg-background md:flex-1 md:overflow-y-auto">
               {isAdmin && (
@@ -961,7 +962,7 @@ export default function DelibPortal(props: { user: any }) {
                   </AvatarFallback>
                 </Avatar>
                 <div className="min-w-0">
-                  <h2 className="truncate text-xl font-bold">{selected.fullName}</h2>
+                  <h2 className="text-xl font-bold wrap-anywhere md:truncate">{selected.fullName}</h2>
                   <p className="mt-0.5 truncate text-sm text-muted-foreground">
                     {[selected.major, formatGrade(selected.grade)].filter(Boolean).join(" · ") || "—"}
                   </p>

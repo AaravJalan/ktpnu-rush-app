@@ -7,6 +7,7 @@ import Swal from "sweetalert2";
 import FailureNotif from "@portal/FailureNotif";
 import { CheckCircle2Icon, CircleHelpIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { compressProfilePhoto } from "@/lib/compressProfilePhoto";
 import { Button } from "@/Components/ui/button";
 import { Input } from "@/Components/ui/input";
 import { Textarea } from "@/Components/ui/textarea";
@@ -187,9 +188,12 @@ export default function Application(props: {
         throw new Error("Please choose a photo smaller than 10 MB.");
       }
       if (!pfpRef.current) return;
-      setPhotoPreview(URL.createObjectURL(file));
-      const path = `rush_pfps/${props.user.uid}.${extension}`;
-      const snapshot = await uploadBytes(sRef(storage, path), file, { contentType });
+      const photo = await compressProfilePhoto(file);
+      setPhotoPreview(URL.createObjectURL(photo));
+      const path = `rush_pfps/${props.user.uid}.${photo === file ? extension : "jpg"}`;
+      const snapshot = await uploadBytes(sRef(storage, path), photo, {
+        contentType: photo.type || contentType,
+      });
       const url = await getDownloadURL(snapshot.ref);
       await update(ref(database, `rush_users/${props.user.uid}`), { PfpURL: url });
       setPhotoURL(url);
@@ -683,7 +687,7 @@ export default function Application(props: {
                     </div>
                     <div className="col-span-6 sm:col-span-3">
                       <Label htmlFor="major">
-                        Major(s) <span className="text-red-600">*</span>
+                        {props.readonly ? "Major" : "Major(s)"} <span className="text-red-600">*</span>
                       </Label>
                       {!props.readonly && (
                         <Input
@@ -730,7 +734,7 @@ export default function Application(props: {
                       )}
                     </div>
                     <div className="col-span-6 sm:col-span-3">
-                      <Label htmlFor="minor">Minor(s)</Label>
+                      <Label htmlFor="minor">{props.readonly ? "Minor" : "Minor(s)"}</Label>
                       {!props.readonly && (
                         <Input
                           type="text"
