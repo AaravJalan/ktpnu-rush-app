@@ -35,7 +35,7 @@ import VoteRound from "@delib/VoteRound";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDbjH0UAEJRoOzFKhj9mcuTEeAFtPfilnw",
-  authDomain: "rush-ktp-903f6.firebaseapp.com",
+  authDomain: "rush.ktpnu.com",
   databaseURL: "https://rush-ktp-903f6-default-rtdb.firebaseio.com",
   projectId: "rush-ktp-903f6",
   storageBucket: "rush-ktp-903f6.firebasestorage.app",
