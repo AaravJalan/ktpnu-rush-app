@@ -4,12 +4,13 @@ const {
   HttpsError: IdentityHttpsError,
 } = require("firebase-functions/v2/identity");
 const { defineString, defineSecret } = require("firebase-functions/params");
-const admin = require("firebase-admin");
+const { initializeApp } = require("firebase-admin/app");
+const { getDatabase } = require("firebase-admin/database");
 const { JWT } = require("google-auth-library");
 const nodemailer = require("nodemailer");
 const { withLock } = require("./reservation-lock");
 
-admin.initializeApp({
+initializeApp({
   databaseURL: "https://rush-ktp-903f6-default-rtdb.firebaseio.com/",
 });
 
@@ -26,9 +27,10 @@ const sendinbluePassword = defineSecret("SENDINBLUE_PASSWORD");
 const GI_SIGNUP_START_COL = 2;
 const GI_CAPACITY_PER_ROW = 25;
 const GI_SIGNUP_END_COL = GI_SIGNUP_START_COL + GI_CAPACITY_PER_ROW - 1;
-const rush_users = admin.database().ref("rush_users");
+const db = getDatabase();
+const rush_users = db.ref("rush_users");
 
-const rush_bookings = admin.database().ref("rush_bookings");
+const rush_bookings = db.ref("rush_bookings");
 const booked = async (uid, event) => (await rush_bookings.child(event).child(uid).get()).exists();
 const book = (uid, event, booking) => rush_bookings.child(event).child(uid).set(booking);
 
@@ -144,7 +146,7 @@ function contact(name, phone) {
 async function reserveSlot(auth, event, row, docId, prepare) {
   requireLogin(auth);
   const { uid } = auth;
-  const locks = admin.database().ref(`rush_slot_locks/${event}`);
+  const locks = db.ref(`rush_slot_locks/${event}`);
   const deadline = Date.now() + reservationOptions.timeoutSeconds * 1000;
 
   // One booking per applicant, even when two tabs select different rows.
@@ -396,7 +398,7 @@ exports.getInterviewers = onCall(sheetsOptions, async (request) => {
 async function getGIRoom(type) {
   const key = type === "social" ? "socialNight" : "groupInterviews";
   const fallback = type === "social" ? "Tech F281" : "Tech M345";
-  const snap = await admin.database().ref(`rush_config/rooms/${key}`).get();
+  const snap = await db.ref(`rush_config/rooms/${key}`).get();
   return snap.val() || fallback;
 }
 
@@ -475,7 +477,7 @@ exports.publishResults = onCall(
     const callerSnap = await rush_users.child(auth.uid).get();
     const emailKey = String(auth.token?.email || "").trim().toLowerCase().replace(/\./g, ",");
     const adminEmailSnap = emailKey
-      ? await admin.database().ref(`admin_emails/${emailKey}`).get()
+      ? await db.ref(`admin_emails/${emailKey}`).get()
       : null;
     if (callerSnap.val()?.admin !== true && adminEmailSnap?.val() !== true) {
       throw new HttpsError("permission-denied", "Admin access required.");
@@ -484,7 +486,7 @@ exports.publishResults = onCall(
     const roundId = request.data?.roundId;
     const nextStage = roundStages.get(roundId);
     if (!nextStage) throw new HttpsError("invalid-argument", "Select a valid results round.");
-    const round = (await admin.database().ref(`delib_rounds/${roundId}`).get()).val();
+    const round = (await db.ref(`delib_rounds/${roundId}`).get()).val();
     if (round?.published !== true || !Number.isSafeInteger(round.publishedAt) ||
         !round.participants || typeof round.participants !== "object") {
       throw new HttpsError("failed-precondition", "No published recipient list for this round.");
@@ -493,10 +495,10 @@ exports.publishResults = onCall(
     const counts = { sent: 0, alreadySent: 0, failed: 0, unconfirmed: 0 };
     if (isEmulator) return counts;
     const contactEmail =
-      (await admin.database().ref("rush_config/contactEmail").get()).val() ||
+      (await db.ref("rush_config/contactEmail").get()).val() ||
       "ktpnorthwestern@gmail.com";
     const users = (await rush_users.get()).val() || {};
-    const deliveries = admin.database().ref(`result_emails/${roundId}/${round.publishedAt}`);
+    const deliveries = db.ref(`result_emails/${roundId}/${round.publishedAt}`);
     const transporter = getTransporter();
     const seen = new Set();
     try {
@@ -538,7 +540,7 @@ exports.publishResults = onCall(
       }
       if (counts.failed === 0 && counts.unconfirmed === 0) {
         try {
-          await admin.database().ref(`delib_rounds/${roundId}/emailsComplete`).set(true);
+          await db.ref(`delib_rounds/${roundId}/emailsComplete`).set(true);
         } catch (error) {
           console.error("Failed to mark emailsComplete", roundId, error.message);
         }
