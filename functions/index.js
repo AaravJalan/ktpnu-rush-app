@@ -328,9 +328,10 @@ function indivSlots(rowData, user) {
     if (!location || !/\d/.test(label)) continue;
 
     const j = 1;
-    const interviewers = [cells[2], cells[3]].filter((c) => c?.formattedValue);
-    if (cells[j]?.formattedValue || !interviewers.length) continue;
-    if (user.cs && !interviewers.some(isBlue)) continue;
+    if (cells[j]?.formattedValue) continue;
+    // Unstaffed slots are open to everyone. Match CS applicants once interviewers are assigned.
+    const interviewers = [cells[2], cells[3]].filter((c) => c?.formattedValue?.trim());
+    if (user.cs && interviewers.length && !interviewers.some(isBlue)) continue;
 
     slots.push({ time: label, location, i, j });
   }

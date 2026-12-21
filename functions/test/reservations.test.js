@@ -146,6 +146,28 @@ test.each([
   expect(mockRequest.mock.calls[1][0].data.data).toEqual([{ range: "B20", values: [[expected]] }]);
 });
 
+test.each([false, true])("individual slots can be listed and booked before staffing (cs=%s)", async (cs) => {
+  mockDB.set("rush_users/alex", {
+    completed_application: true, fullName: "Alex Rivera", stage: 4, cs,
+  });
+  const auth = login("alex");
+  const rowData = [
+    { values: [{ formattedValue: "Friday / Lobby" }] },
+    { values: [{ formattedValue: "9am" }] },
+    { values: [{ formattedValue: "10am" }, { formattedValue: "Taken" }] },
+    { values: [{ formattedValue: "11am" }, {}, { formattedValue: "Lee" }] },
+    { values: [{ formattedValue: "12pm" }, {}, {}, {
+      formattedValue: "Sam", effectiveFormat: { backgroundColor: { blue: 1 } },
+    }] },
+  ];
+  mockRequest.mockResolvedValue({ data: { sheets: [{ data: [{ rowData }] }] } });
+  const slots = await getIndivTimes.run({ auth });
+  expect(slots.map(slot => slot.time)).toEqual(cs ? ["9am", "12pm"] : ["9am", "11am", "12pm"]);
+  expect(await reserveIndivTime.run({ auth, data: { i: 20, j: 1, phone: "3125550100" } })).toBe(false);
+  expect(await reserveIndivTime.run({ auth, data: { i: 19, j: 1, phone: "3125550100" } })).toBe(true);
+  expect(mockBooking).toHaveBeenCalledWith({ time: "9am", location: "Lobby", row: 19, col: 1 });
+});
+
 test("only one applicant can claim an individual interview", async () => {
   mockRequest.mockResolvedValue(individualGrid);
   const results = await Promise.all([
