@@ -496,7 +496,7 @@ export default function DelibPortal(props: { user: any }) {
         `<p style="margin-bottom:10px;">Advances under-consideration applicants in <strong>${activeRound?.name || "this round"}</strong> and finalizes pending drops. Type <strong>${confirmLabel}</strong> to confirm:</p>` +
         (isLocal
           ? '<p style="color:#5c4a72;font-size:13px;">Localhost dry run — emails are never sent.</p>'
-          : `<p>This emails both advanced and dropped applicants from this round only. ${considerationCount + droppedCount} decisions in total. Test accounts are skipped.</p>`),
+          : ""),
       input: "text",
       inputPlaceholder: confirmLabel,
       inputValue: "",
