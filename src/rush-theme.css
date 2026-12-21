@@ -133,7 +133,9 @@ textarea {
   height: var(--rush-field-height) !important;
   min-height: var(--rush-field-height) !important;
 }
-.ktp-rush .rush-application--readonly .rush-program-tag {
+.ktp-rush .rush-program-tag,
+.ktp-rush label[for="photo-upload"],
+.ktp-rush label[for="resume-upload"] {
   min-height: var(--rush-field-height);
 }
 .ktp-rush [data-slot="input-group"] {

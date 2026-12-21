@@ -829,7 +829,7 @@ export default function Application(props: {
                         <Label htmlFor="resume">
                           Resume <span className="text-red-600">*</span>
                         </Label>
-                        <div className="mt-2 flex items-center">
+                        <div className="mt-2 flex flex-wrap items-start gap-x-3 gap-y-1">
                           <Button variant="outline" asChild>
                             <label htmlFor="resume-upload" ref={resumeRef}>
                               <span>{uploadingResume ? "Uploading…" : "Upload from device"}</span>
@@ -849,8 +849,8 @@ export default function Application(props: {
                             </label>
                           </Button>
                           {resumeName && (
-                            <div className="flex pl-3">
-                              <p className="text-sm font-medium">{resumeName}</p>
+                            <div className="flex min-h-[var(--rush-field-height)] min-w-0 flex-[1_1_9rem] items-center">
+                              <p className="wrap-anywhere text-sm font-medium">{resumeName}</p>
                               <CheckCircle2Icon className="ml-1.5 size-5 shrink-0 text-green-600" />
                             </div>
                           )}
