@@ -17,7 +17,8 @@ jest.mock("google-auth-library", () => ({
     request = mockRequest;
   },
 }));
-jest.mock("firebase-admin", () => {
+jest.mock("firebase-admin/app", () => ({ initializeApp: jest.fn() }));
+jest.mock("firebase-admin/database", () => {
   const ref = (path) => ({
     child: (key) => ref(`${path}/${key}`),
     get: async () => ({ exists: () => mockDB.has(path), val: () => mockDB.get(path) }),
@@ -33,11 +34,7 @@ jest.mock("firebase-admin", () => {
       return { committed: true };
     },
   });
-  return {
-    initializeApp: jest.fn(),
-    credential: { cert: jest.fn() },
-    database: () => ({ ref }),
-  };
+  return { getDatabase: () => ({ ref }) };
 });
 
 process.env.GDOC_ID_CC = "coffee";
@@ -346,6 +343,16 @@ describe("round result email", () => {
   const addresses = () => mockMail.mock.calls.map(([mail]) => mail.to).sort();
   beforeEach(() => mockDB.set("admin_emails/exec@u,northwestern,edu", true));
 
+  test("an email-listed admin with an ordinary applicant profile receives their own round result once", async () => {
+    const profile = applicant("exec", 2);
+    mockDB.set("rush_users/exec", profile);
+    mockDB.set("rush_users", { exec: profile });
+    publish("networking", ["exec"]);
+    expect(await send("networking")).toMatchObject({ sent: 1, failed: 0 });
+    expect(await send("networking")).toMatchObject({ sent: 0, alreadySent: 1 });
+    expect(addresses()).toEqual(["exec@u.northwestern.edu"]);
+  });
+
   test("requires admin access and a valid published roster", async () => {
     await expect(send("coffee")).rejects.toMatchObject({ code: "failed-precondition" });
     mockDB.set("delib_rounds/coffee", { published: true, publishedAt: 123 });
@@ -453,5 +460,40 @@ describe("round result email", () => {
     await expect(send("coffee")).rejects.toThrow("Database unavailable");
     expect(await send("coffee")).toMatchObject({ sent: 0, unconfirmed: 1 });
     expect(mockMail).toHaveBeenCalledTimes(1);
+  });
+
+  test("formats replyTo from config and HTML-escapes applicant names", async () => {
+    mockDB.set("rush_config/contactEmail", "rush-help@ktpnu.com");
+    mockDB.set("rush_users", {
+      ada: { ...applicant("ada", 3), fullName: "Ada <O'Brien> & Co" },
+    });
+    publish("coffee", ["ada"]);
+    expect(await send("coffee")).toEqual({ sent: 1, alreadySent: 0, failed: 0, unconfirmed: 0 });
+    expect(mockMail).toHaveBeenCalledWith(expect.objectContaining({
+      from: "KTP Northwestern <rush@ktpnu.com>",
+      replyTo: "rush-help@ktpnu.com",
+      to: "ada@u.northwestern.edu",
+      subject: "KTP Application Update",
+      html: expect.stringContaining("Hello Ada &lt;O'Brien&gt; &amp; Co,"),
+    }));
+  });
+
+  test("short-circuits in emulator mode without opening an SMTP transport", async () => {
+    mockDB.set("rush_users", { ada: applicant("ada", 3) });
+    publish("coffee", ["ada"]);
+    const createTransportSpy = jest.spyOn(require("nodemailer"), "createTransport");
+    let emuPublish;
+    process.env.FUNCTIONS_EMULATOR = "true";
+    try {
+      jest.isolateModules(() => {
+        ({ publishResults: emuPublish } = require("../index"));
+      });
+      expect(await emuPublish.run({ auth: login("exec"), data: { roundId: "coffee" } }))
+        .toEqual({ sent: 0, alreadySent: 0, failed: 0, unconfirmed: 0 });
+      expect(createTransportSpy).not.toHaveBeenCalled();
+    } finally {
+      process.env.FUNCTIONS_EMULATOR = "false";
+      createTransportSpy.mockRestore();
+    }
   });
 });

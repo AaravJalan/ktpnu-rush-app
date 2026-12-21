@@ -7,12 +7,12 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "src"),
-      "@images": path.resolve(__dirname, "src/Assets/Images"),
-      "@login": path.resolve(__dirname, "src/Components/Login"),
-      "@portal": path.resolve(__dirname, "src/Components/Portal"),
-      "@delib": path.resolve(__dirname, "src/Components/Delib"),
-      "@framework": path.resolve(__dirname, "src/Components/Framework"),
+      "@": path.resolve(import.meta.dirname, "src"),
+      "@images": path.resolve(import.meta.dirname, "src/Assets/Images"),
+      "@login": path.resolve(import.meta.dirname, "src/Components/Login"),
+      "@portal": path.resolve(import.meta.dirname, "src/Components/Portal"),
+      "@delib": path.resolve(import.meta.dirname, "src/Components/Delib"),
+      "@framework": path.resolve(import.meta.dirname, "src/Components/Framework"),
     },
   },
   server: {

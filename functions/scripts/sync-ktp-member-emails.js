@@ -8,7 +8,8 @@
  * Reads ktp-site RTDB with Application Default / GOOGLE_APPLICATION_CREDENTIALS,
  * writes to rush-ktp-903f6 (or emulator if FIREBASE_DATABASE_EMULATOR_HOST is set).
  */
-const admin = require("firebase-admin");
+const { initializeApp } = require("firebase-admin/app");
+const { getDatabase } = require("firebase-admin/database");
 
 function emailKey(email) {
   return String(email || "")
@@ -29,20 +30,20 @@ function isActiveMember(profile) {
 
 async function main() {
   const apply = process.argv.includes("--apply");
-  const siteApp = admin.initializeApp(
+  const siteApp = initializeApp(
     {
       databaseURL: "https://ktp-site-default-rtdb.firebaseio.com/",
     },
     "ktp-site-sync"
   );
-  const rushApp = admin.initializeApp(
+  const rushApp = initializeApp(
     {
       databaseURL: "https://rush-ktp-903f6-default-rtdb.firebaseio.com/",
     },
     "rush-ktp-sync"
   );
 
-  const publicUsers = (await siteApp.database().ref("public_users").get()).val() || {};
+  const publicUsers = (await getDatabase(siteApp).ref("public_users").get()).val() || {};
   const members = {};
   const memberNames = {};
   for (const profile of Object.values(publicUsers)) {
@@ -68,15 +69,19 @@ async function main() {
     process.exit(0);
   }
 
-  await rushApp.database().ref("ktp_member_emails").set(members);
+  await getDatabase(rushApp).ref("ktp_member_emails").set(members);
   if (Object.keys(memberNames).length > 0) {
-    await rushApp.database().ref("ktp_member_names").update(memberNames);
+    await getDatabase(rushApp).ref("ktp_member_names").update(memberNames);
   }
   console.log("Wrote ktp_member_emails and ktp_member_names on rush-ktp-903f6");
   process.exit(0);
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+module.exports = { emailKey, isNuEmail, isActiveMember, main };
+
+if (require.main === module) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

@@ -1,4 +1,4 @@
-import useWindowSize from "react-use/lib/useWindowSize";
+import useWindowSize from "react-use/esm/useWindowSize";
 import Confetti from "react-confetti";
 import { useState } from "react";
 import Swal, { SweetAlertOptions } from "sweetalert2";
