@@ -1,4 +1,5 @@
 declare type RushConfig = {
+  applicationsOpen?: boolean;
   cycleName: string;
   applicationDeadline: string;
   techEmail?: string;

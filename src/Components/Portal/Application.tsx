@@ -78,7 +78,12 @@ export default function Application(props: {
 
   const database = useContext(FirebaseContext).database;
   const storage = useContext(FirebaseContext).storage;
-  const { applicationDeadline, cycleName, contactEmail = "ktpnorthwestern@gmail.com" } = useRushConfig();
+  const {
+    applicationDeadline,
+    cycleName,
+    contactEmail = "ktpnorthwestern@gmail.com",
+    techEmail = "ktpnorthwesterntech@gmail.com",
+  } = useRushConfig();
 
   const [showFailureNotif, setFailureNotif] = useState(false);
   const [resumeName, setResumeName] = useState(props.userEntry.ResumeURL ? "Saved resume" : "");
@@ -404,7 +409,7 @@ export default function Application(props: {
             Swal.fire({
               icon: "error",
               title: "Error submitting application",
-              text: `Please email ${contactEmail} if this issue persists.`,
+              text: `Please email ${techEmail} if this issue persists.`,
             });
             return;
           }
@@ -461,7 +466,7 @@ export default function Application(props: {
       Swal.fire({
         icon: "error",
         title: "Error saving responses",
-        text: `Please try again. If this continues, email ${contactEmail}.`,
+        text: `Please try again. If this continues, email ${techEmail}.`,
       });
     }
   }
