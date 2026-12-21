@@ -5,7 +5,7 @@ import { ref, update } from "firebase/database";
 import { getDownloadURL, ref as sRef, uploadBytes } from "firebase/storage";
 import Swal from "sweetalert2";
 import FailureNotif from "@portal/FailureNotif";
-import { CheckCircle2Icon, CircleHelpIcon } from "lucide-react";
+import { CalendarDays, CheckCircle2Icon, CircleHelpIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { compressProfilePhoto } from "@/lib/compressProfilePhoto";
 import { Button } from "@/Components/ui/button";
@@ -26,6 +26,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/Components/ui/select";
+
+const deadlineFormatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Chicago",
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZoneName: "short",
+});
 
 const programTagClassName =
   "rush-program-tag inline-flex items-center gap-1 rounded-[4px] border border-[#c4b4d8] bg-[#f0eaf8] px-2.5 py-1 text-xs font-medium text-[#30194d]";
@@ -84,6 +94,7 @@ export default function Application(props: {
     contactEmail = "ktpnorthwestern@gmail.com",
     techEmail = "ktpnorthwesterntech@gmail.com",
   } = useRushConfig();
+  const deadline = Date.parse(applicationDeadline);
 
   const [showFailureNotif, setFailureNotif] = useState(false);
   const [resumeName, setResumeName] = useState(props.userEntry.ResumeURL ? "Saved resume" : "");
@@ -482,6 +493,15 @@ export default function Application(props: {
                     <h1 className="text-lg font-bold text-blue-900">
                       Welcome to KTP's {cycleName} Rush Application!
                     </h1>
+                    {Number.isFinite(deadline) && (
+                      <p className="mt-3.5 flex items-start gap-[9px] border-l-[3px] border-[#4e2a84] bg-[#f6f1fc] px-[13px] py-2.5 text-[15px] leading-[22px] text-[#30194d]">
+                        <CalendarDays aria-hidden="true" size={17} className="mt-0.5 shrink-0 text-[#4e2a84]" />
+                        <span>
+                          <strong>Application deadline:</strong>{" "}
+                          <time dateTime={applicationDeadline}>{deadlineFormatter.format(deadline)}</time>.
+                        </span>
+                      </p>
+                    )}
                     <p className="mt-3 text-sm text-gray-700">
                       We are Northwestern's premiere pre-professional technical fraternity and offer the best opportunities for students pursuing tech careers. We look forward to getting to know you and potentially welcoming you to our organization.
                     </p>
