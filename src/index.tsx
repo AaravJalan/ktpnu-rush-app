@@ -77,22 +77,34 @@ function RouteFallback() {
 }
 
 function Full() {
-  const [user, setUser] = useState<User | null>(null);
-  const [rushConfig, setRushConfig] = useState<RushConfig | null>(null);
+  const [rushConfig, setRushConfig] = useState<RushConfig | null>();
   useEffect(
-    () => onValue(ref(database, "rush_config"), (s) => setRushConfig(s.val())),
+    () => onValue(ref(database, "rush_config"), (s) => setRushConfig(s.val()), () => setRushConfig(null)),
     []
   );
-  const page = (content: ReactNode) => rushConfig ? (
+  if (rushConfig === undefined) return <RouteFallback />;
+  if (rushConfig?.applicationsOpen !== true) {
+    return (
+      <main className="ktp-rush rush-login">
+        <div className="rush-login-panel flex items-center justify-center px-4 text-center">
+          <h1 className="text-2xl font-semibold text-inherit! sm:text-3xl">Applications not open yet</h1>
+        </div>
+      </main>
+    );
+  }
+  return (
     <RushConfigContext.Provider value={rushConfig}>
-      {content}
+      <PortalRoutes />
     </RushConfigContext.Provider>
-  ) : <RouteFallback />;
+  );
+}
 
+function PortalRoutes() {
+  const [user, setUser] = useState<User | null>(null);
   const protectedPage = (content: ReactNode, delibs = false) => (
     <>
       <CheckLogin setUser={setUser} delibs={delibs} />
-      {page(content)}
+      {content}
     </>
   );
 
@@ -106,7 +118,7 @@ function Full() {
               <Footer />
             </>
           )} />
-          <Route path="/login" element={page(<Login />)} />
+          <Route path="/login" element={<Login />} />
           <Route path="/delibs" element={protectedPage(<DelibPortal user={user} />, true)} />
           <Route path="/vote/:roundId?" element={protectedPage(<VoteRound user={user} />, true)} />
           <Route path="/*" element={<Navigate to="/" replace />} />
