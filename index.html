@@ -2,6 +2,14 @@
 <html lang="en">
   <head>
     <script>
+      if (
+        ["rush-ktp-903f6.web.app", "rush-ktp-903f6.firebaseapp.com"].includes(location.hostname) &&
+        !location.pathname.startsWith("/__/")
+      ) {
+        location.replace("https://rush.ktpnu.com" + location.pathname + location.search + location.hash);
+      }
+    </script>
+    <script>
       window.dataLayer = window.dataLayer || [];
       function gtag() {
         dataLayer.push(arguments);
