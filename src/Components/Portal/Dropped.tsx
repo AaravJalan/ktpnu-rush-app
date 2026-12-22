@@ -30,7 +30,7 @@ export default function Dropped() {
             </p>
             <a
               className="mt-4 inline-block border border-[#7ee08a] bg-[#7ee08a]/10 px-4 py-2 font-semibold text-[#7ee08a] transition-colors hover:bg-[#7ee08a] hover:text-[#160e27]"
-              href="https://docs.google.com/forms/d/e/1FAIpQLSfmNG3iS2jciW7Hv3NmwdMv8TrKpTt-1fZa2B6LA3OM2VaTLA/viewform?usp=header"
+              href="https://docs.google.com/forms/d/e/1FAIpQLSeX2Qc65vk-iDyNGnzxTx7svRDfdrusF9-bW1Ddt_1gFdOFbA/viewform"
               target="_blank"
               rel="noopener noreferrer"
             >
