@@ -51,6 +51,36 @@ export function formatGrade(grade?: string) {
   return grade ? GRADE_LABELS[grade] ?? grade : "";
 }
 
+export type FilterOption<T extends string> = { value: T; label: string; count?: number; dot?: string };
+
+export function FilterSelect<T extends string>(props: {
+  label: string;
+  value: T;
+  onChange: (value: T) => void;
+  options: FilterOption<T>[];
+}) {
+  return (
+    <Select value={props.value} onValueChange={(v) => props.onChange(v as T)}>
+      <SelectTrigger size="sm" aria-label={props.label} className="w-full">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent position="popper">
+        <SelectGroup>
+          {props.options.map((o) => (
+            <SelectItem key={o.value} value={o.value}>
+              {o.dot && <span className={cn("size-2 rounded-full", o.dot)} />}
+              {o.label}
+              {o.count !== undefined && (
+                <span className="text-muted-foreground tabular-nums">{o.count}</span>
+              )}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    </Select>
+  );
+}
+
 export function RoundSelect(props: {
   value: string;
   published: Record<string, boolean>;

@@ -25,7 +25,7 @@ import {
   CardTitle,
 } from "@/Components/ui/card";
 import { ToggleGroup, ToggleGroupItem } from "@/Components/ui/toggle-group";
-import { ApplicantRow, RoundSelect, SearchInput, formatGrade, ratingBadgeClass } from "@delib/Sidebar";
+import { ApplicantRow, FilterSelect, RoundSelect, SearchInput, formatGrade, ratingBadgeClass } from "@delib/Sidebar";
 import PortalNav from "@framework/PortalNav";
 import { ROLE_TABS } from "@framework/roles";
 import { FirebaseContext } from "@framework/FirebaseContext";
@@ -58,8 +58,8 @@ export default function DelibPortal(props: { user: any }) {
   const navigate = useNavigate();
   const [users, setUsers] = useState<Record<string, ProfileType> | null>(null);
   const [currNav, setCurrNav] = useState("All Applicants");
-  const [genderFilter, setGenderFilter] = useState<"male" | "female" | null>(null);
-  const [gradeFilter, setGradeFilter] = useState<"sophomore" | "freshman" | null>(null);
+  const [genderFilter, setGenderFilter] = useState<"all" | "male" | "female">("all");
+  const [gradeFilter, setGradeFilter] = useState<"all" | "sophomore" | "freshman">("all");
   const [currSearch, setCurrSearch] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
   const [sortMode, setSortMode] = useState<"alpha" | "round">("alpha");
@@ -452,11 +452,10 @@ export default function DelibPortal(props: { user: any }) {
       : roundGroups[2];
 
   const currGroup = (() => {
-    if (!genderFilter && !gradeFilter) return filterBySearch(statusPool);
     const filtered: Record<string, ProfileType> = {};
     for (const [uid, user] of Object.entries(statusPool)) {
-      if (genderFilter && !matchesGender(user, genderFilter)) continue;
-      if (gradeFilter && !matchesGrade(user, gradeFilter)) continue;
+      if (genderFilter !== "all" && !matchesGender(user, genderFilter)) continue;
+      if (gradeFilter !== "all" && !matchesGrade(user, gradeFilter)) continue;
       filtered[uid] = user;
     }
     return filterBySearch(filtered);
@@ -608,60 +607,9 @@ export default function DelibPortal(props: { user: any }) {
   const flaggedCount = Object.keys(roundGroups[1]).length;
   const droppedCount = Object.keys(roundGroups[2]).length;
   const totalCount = considerationCount + flaggedCount + droppedCount;
-  const statusFilters = [
-    {
-      nav: "Consideration",
-      label: published ? "Advanced" : "Consideration",
-      count: considerationCount,
-      activeClass: "border-green-600 bg-green-100 text-green-950 ring-2 ring-green-600/30",
-      idleClass: "border-green-300 bg-green-100 text-green-950 hover:border-green-400",
-    },
-    {
-      nav: "Flagged for Review",
-      label: "Flagged",
-      count: flaggedCount,
-      activeClass: "border-amber-600 bg-amber-100 text-amber-950 ring-2 ring-amber-600/30",
-      idleClass: "border-amber-300 bg-amber-100 text-amber-950 hover:border-amber-400",
-    },
-    {
-      nav: "Dropped",
-      label: "Dropped",
-      count: droppedCount,
-      activeClass: "border-rose-600 bg-rose-100 text-rose-950 ring-2 ring-rose-600/30",
-      idleClass: "border-rose-300 bg-rose-100 text-rose-950 hover:border-rose-400",
-    },
-  ];
   const statusApplicants = Object.values(statusPool);
-  const demographicFilters = [
-    {
-      key: "male",
-      label: "Male",
-      count: statusApplicants.filter((u) => matchesGender(u, "male")).length,
-      active: genderFilter === "male",
-      onClick: () => setGenderFilter((prev) => (prev === "male" ? null : "male")),
-    },
-    {
-      key: "female",
-      label: "Female",
-      count: statusApplicants.filter((u) => matchesGender(u, "female")).length,
-      active: genderFilter === "female",
-      onClick: () => setGenderFilter((prev) => (prev === "female" ? null : "female")),
-    },
-    {
-      key: "freshman",
-      label: "Freshman",
-      count: statusApplicants.filter((u) => matchesGrade(u, "freshman")).length,
-      active: gradeFilter === "freshman",
-      onClick: () => setGradeFilter((prev) => (prev === "freshman" ? null : "freshman")),
-    },
-    {
-      key: "sophomore",
-      label: "Sophomore",
-      count: statusApplicants.filter((u) => matchesGrade(u, "sophomore")).length,
-      active: gradeFilter === "sophomore",
-      onClick: () => setGradeFilter((prev) => (prev === "sophomore" ? null : "sophomore")),
-    },
-  ];
+  const countGender = (g: "male" | "female") => statusApplicants.filter((u) => matchesGender(u, g)).length;
+  const countGrade = (g: "freshman" | "sophomore") => statusApplicants.filter((u) => matchesGrade(u, g)).length;
 
   return (
     <div className="flex h-screen flex-col bg-muted">
@@ -681,93 +629,67 @@ export default function DelibPortal(props: { user: any }) {
             selected && selectedUid ? "hidden" : "flex min-h-0 flex-1 md:flex-none"
           )}
         >
-          <div className="flex flex-col gap-1.5 border-b p-4">
+          <div className="flex flex-col gap-2 border-b p-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">
               Deliberations
             </p>
-            <div className="grid grid-cols-2 gap-2">
-              <RoundSelect
-                size="sm"
-                value={activeRoundId}
-                published={publishedRounds}
-                onChange={(id) => {
-                  setSelectedUid(null);
-                  setActiveRoundId(id);
-                }}
+            <RoundSelect
+              size="sm"
+              value={activeRoundId}
+              published={publishedRounds}
+              onChange={(id) => {
+                setSelectedUid(null);
+                setActiveRoundId(id);
+              }}
+            />
+            <div className="grid grid-cols-3 gap-2">
+              <FilterSelect
+                label="Status"
+                value={currNav}
+                onChange={setCurrNav}
+                options={[
+                  { value: "All Applicants", label: "All statuses", count: totalCount },
+                  { value: "Consideration", label: published ? "Advanced" : "Consideration", count: considerationCount, dot: "bg-green-600" },
+                  { value: "Flagged for Review", label: "Flagged", count: flaggedCount, dot: "bg-amber-500" },
+                  { value: "Dropped", label: "Dropped", count: droppedCount, dot: "bg-rose-600" },
+                ]}
               />
-              <button
-                type="button"
-                onClick={() => setCurrNav("All Applicants")}
-                className={cn(
-                  "flex h-7 w-full items-center justify-between rounded-md border px-2.5 text-xs font-medium transition-colors sm:text-[13px]",
-                  currNav === "All Applicants"
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-input bg-background text-foreground hover:bg-muted"
-                )}
-              >
-                <span className="truncate">All Applicants</span>
-                <span className="ml-1 font-bold tabular-nums">{totalCount}</span>
-              </button>
+              <FilterSelect
+                label="Gender"
+                value={genderFilter}
+                onChange={setGenderFilter}
+                options={[
+                  { value: "all", label: "All genders", count: statusApplicants.length },
+                  { value: "male", label: "Male", count: countGender("male") },
+                  { value: "female", label: "Female", count: countGender("female") },
+                ]}
+              />
+              <FilterSelect
+                label="Grade"
+                value={gradeFilter}
+                onChange={setGradeFilter}
+                options={[
+                  { value: "all", label: "All grades", count: statusApplicants.length },
+                  { value: "freshman", label: "Freshman", count: countGrade("freshman") },
+                  { value: "sophomore", label: "Sophomore", count: countGrade("sophomore") },
+                ]}
+              />
             </div>
-            <div className="grid grid-cols-3 gap-2 text-xs font-medium">
-              {statusFilters.map((f) => (
-                <button
-                  key={f.nav}
-                  type="button"
-                  onClick={() => setCurrNav(f.nav)}
-                  className={cn(
-                    "flex h-7 items-center justify-between rounded-md border px-2.5 transition-all",
-                    currNav === f.nav ? f.activeClass : f.idleClass
-                  )}
-                >
-                  <span className="truncate">{f.label}</span>
-                  <span className="ml-1 font-bold tabular-nums">{f.count}</span>
-                </button>
-              ))}
-            </div>
-            <div className="grid grid-cols-4 gap-1.5 text-[11px] font-medium sm:gap-2 sm:text-xs">
-              {demographicFilters.map((f) => (
-                <button
-                  key={f.key}
-                  type="button"
-                  aria-pressed={f.active}
-                  onClick={f.onClick}
-                  className={cn(
-                    "flex h-7 items-center justify-between rounded-md border px-2 transition-all sm:px-2.5",
-                    f.active
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-input bg-background text-foreground hover:bg-muted"
-                  )}
-                >
-                  <span className="truncate">{f.label}</span>
-                  <span className="ml-1 font-bold tabular-nums">{f.count}</span>
-                </button>
-              ))}
-            </div>
-            <div className="grid grid-cols-[5fr_3fr] items-center gap-2">
-              <div className="min-w-0">
-                <SearchInput
-                  value={currSearch}
-                  onChange={setCurrSearch}
-                  className="h-7 [&>input]:h-full [&>input]:py-0"
-                />
-              </div>
-              <ToggleGroup
-                type="single"
-                variant="outline"
-                size="sm"
-                spacing={0}
-                className="grid w-full grid-cols-2"
+            <div className="grid grid-cols-[1fr_auto] gap-2">
+              <SearchInput
+                value={currSearch}
+                onChange={setCurrSearch}
+                className="h-7 [&>input]:h-full [&>input]:py-0"
+              />
+              <FilterSelect
+                label="Sort"
                 value={sortMode}
-                onValueChange={(v) => v && setSortMode(v as "alpha" | "round")}
-              >
-                <ToggleGroupItem value="alpha" className="w-full px-2">
-                  A–Z
-                </ToggleGroupItem>
-                <ToggleGroupItem value="round" className="w-full px-2">
-                  Rating
-                </ToggleGroupItem>
-              </ToggleGroup>
+                onChange={setSortMode}
+                options={[
+                  { value: "alpha", label: "Sort: A–Z" },
+                  { value: "round", label: "Sort: Rating" },
+                ]}
+              />
             </div>
             {published && (
               <p className="text-sm text-muted-foreground">Published · Read-only</p>
@@ -791,12 +713,12 @@ export default function DelibPortal(props: { user: any }) {
               </Button>
             )}
             {canEdit && (
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" className="flex-1" onClick={showRoundQr}>
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="outline" size="sm" onClick={showRoundQr}>
                   <QrCodeIcon data-icon="inline-start" />
                   Share
                 </Button>
-                <Button size="sm" className="flex-1" onClick={confirmPublish} disabled={!!sendingRound}>
+                <Button size="sm" onClick={confirmPublish} disabled={!!sendingRound}>
                   <SendIcon data-icon="inline-start" />
                   Publish
                 </Button>
@@ -894,7 +816,7 @@ export default function DelibPortal(props: { user: any }) {
             </div>
             <main className="bg-background md:flex-1 md:overflow-y-auto">
               {isAdmin && (
-                <div className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background px-4 sm:px-6">
+                <div className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background px-4 sm:px-6 md:hidden">
                   <span className="flex flex-1 items-center gap-1 text-sm font-medium">
                     {statusIcon(selectedUid)}
                     {selectedUid in roundGroups[0]
